@@ -1,11 +1,13 @@
 ﻿# 工账 · 打包 Android APK（WebView 外壳 + assets/app）
 # 注意：aapt2 不支持中文路径，构建在 %TEMP%\gz-apk-build 下进行，产物复制回 dist/。
 # 用法：pwsh -File tools/build-apk.ps1
-#       pwsh -File tools/build-apk.ps1 -Debuggable -OutName gongzhang-webview-1.19.0-test.apk
+#       pwsh -File tools/build-apk.ps1 -Debuggable -OutName gongzhang-webview-1.23.0-test.apk
 #       （-Debuggable 仅用于真机自动化测试：开启 WebView 远程调试，产物不得对外发布）
+# 版本号单一来源：android-shell/AndroidManifest.xml（versionCode / versionName）。
+#                   本脚本不再用 --version-code/--version-name 覆盖，避免两处版本漂移。
 param(
   [switch]$Debuggable,
-  [string]$OutName = 'gongzhang-webview-1.19.0.apk'
+  [string]$OutName = 'gongzhang-webview-1.23.0.apk'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -66,7 +68,7 @@ $d8cmd = '"' + $bt + '\d8.bat" --lib "' + $androidJar + '" --min-api 26 --output
 if ($LASTEXITCODE -ne 0) { throw 'd8 failed' }
 
 Write-Host '== aapt2 link =='
-& "$bt\aapt2.exe" link -o "$work\base.apk" -I "$androidJar" --manifest "$work\AndroidManifest.xml" -R "$work\res.zip" -A "$assets" --min-sdk-version 26 --target-sdk-version 36 --version-code 1190000 --version-name 1.19.0 --auto-add-overlay
+& "$bt\aapt2.exe" link -o "$work\base.apk" -I "$androidJar" --manifest "$work\AndroidManifest.xml" -R "$work\res.zip" -A "$assets" --min-sdk-version 26 --target-sdk-version 36 --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 Write-Host '== 加入 classes.dex（保留 resources.arsc 的 STORED 压缩方式） =='

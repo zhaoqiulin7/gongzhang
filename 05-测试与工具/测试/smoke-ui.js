@@ -57,6 +57,44 @@ const previews = fs.readdirSync(APP).filter(x => /^preview-.*\.html$/.test(x));
 check(previews.length >= 30, '预览页 ' + previews.length + ' >= 30');
 for (const f of CORE_FILES) check(fs.existsSync(path.join(APP, f)), '核心文件存在: ' + f);
 
+/* ── 版本号一致性（A-01）：Manifest 为 Android 侧单一来源，GZ.VERSION 为前端单一来源 ── */
+const MANIFEST = path.join(ROOT, '03-源码', '交付版-WebView', 'android-shell', 'AndroidManifest.xml');
+const BUILD_PS1 = path.join(ROOT, '05-测试与工具', '构建脚本', 'build-apk.ps1');
+const utilSrc = fs.readFileSync(path.join(APP, 'js', 'util.js'), 'utf8');
+const gzVer = (utilSrc.match(/GZ\.VERSION\s*=\s*'([^']+)'/) || [])[1];
+if (fs.existsSync(MANIFEST)) {
+  const mf = fs.readFileSync(MANIFEST, 'utf8');
+  const mfName = (mf.match(/android:versionName="([^"]+)"/) || [])[1];
+  const mfCode = (mf.match(/android:versionCode="(\d+)"/) || [])[1];
+  check(!!mfName && !!mfCode, 'Manifest 含 versionName/versionCode');
+  check(!!gzVer, 'util.js 定义 GZ.VERSION');
+  check(!!mfName && mfName === gzVer, '版本号一致: Manifest ' + mfName + ' = GZ.VERSION ' + gzVer);
+  check(!!mfCode && /^\d+$/.test(mfCode), 'versionCode 为纯数字: ' + mfCode);
+  if (gzVer) {
+    const parts = gzVer.split('.').map(Number);
+    const expectedCode = parts[0] * 1000000 + parts[1] * 10000 + (parts[2] || 0) * 100;
+    check(Number(mfCode) === expectedCode, 'versionCode 与 versionName 匹配: ' + mfCode + '（应 ' + expectedCode + '）');
+  }
+  if (fs.existsSync(BUILD_PS1)) {
+    const bd = fs.readFileSync(BUILD_PS1, 'utf8');
+    const cmdLines = bd.split(/\r?\n/).filter(l => /aapt2/.test(l) && !/^\s*#/.test(l));
+    check(!cmdLines.some(l => /--version-(name|code)\s/.test(l)), '构建脚本不覆盖版本号（单一来源）');
+  }
+  /* 页面里不得再写死版本号：v1.x.y 或 '1.x.y' 必须等于 GZ.VERSION */
+  const stale = [];
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) return walk(p);
+    if (!e.name.endsWith('.js')) return;
+    const text = fs.readFileSync(p, 'utf8');
+    for (const re of [/v(1\.\d+\.\d+)/g, /'(1\.\d+\.\d+)'/g, /"(1\.\d+\.\d+)"/g]) {
+      for (const m of text.matchAll(re)) if (m[1] !== gzVer) stale.push(path.relative(APP, p) + ':' + m[1]);
+    }
+  });
+  walk(path.join(APP, 'js'));
+  check(stale.length === 0, '无写死版本号' + (stale.length ? '：' + stale.slice(0, 5).join(', ') : ''));
+}
+
 const hashes = {};
 for (const f of CORE_FILES) hashes[f] = sha256(path.join(APP, f));
 const payload = { version: 1, screens: Array.from(registered).sort(), previews: previews.length, hashes };

@@ -25,6 +25,8 @@ const argOf = (name, dflt) => {
 };
 const shotDir = argOf('--shot-dir', path.join(__dirname, '截图-生产包'));
 const apkPath = argOf('--apk', '');
+/* 预期版本：默认跟随当前发版号；换包时用 EXPECT_VERSION=1.24.0 覆盖 */
+const EXPECT_VERSION = process.env.EXPECT_VERSION || '1.23.0';
 const doInstall = !process.argv.includes('--no-install');
 fs.mkdirSync(shotDir, { recursive: true });
 
@@ -332,12 +334,12 @@ T('P1', '安装流程：全新安装生产包（无残留、版本正确、无 d
   const res = out.replace(/\r/g, '').trim();
   const pkg = shSafe(`dumpsys package ${PKG} | grep -E "versionName=|flags=\\[" | head -2`);
   await shot('P1-安装完成');
-  const ok = res.indexOf('Success') >= 0 && pkg.indexOf('versionName=1.19.0') >= 0 &&
+  const ok = res.indexOf('Success') >= 0 && pkg.indexOf('versionName=' + EXPECT_VERSION) >= 0 &&
     pkg.indexOf('DEBUGGABLE') < 0;
   return {
     pass: ok && absent === 'absent',
     actual: `安装输出「${res}」；MIUI确认弹窗自动点击=${clicked ? '是' : '否'}；包信息 ${pkg.replace(/\n/g, ' ')}`,
-    expected: '全新安装 Success；版本 1.19.0；flags 中无 DEBUGGABLE（生产包特征）'
+    expected: `全新安装 Success；版本 ${EXPECT_VERSION}；flags 中无 DEBUGGABLE（生产包特征）`
   };
 });
 

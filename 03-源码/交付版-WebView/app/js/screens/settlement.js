@@ -130,7 +130,7 @@
     try {
       if (window.AndroidBridge && AndroidBridge.appVersion) return AndroidBridge.appVersion();
     } catch (e) {}
-    return '1.19.0';
+    return GZ.VERSION;
   }
   function nowStamp() {
     var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };

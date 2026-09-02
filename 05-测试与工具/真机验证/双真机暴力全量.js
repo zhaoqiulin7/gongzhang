@@ -318,7 +318,7 @@ async function runRound(round, meta) {
 
   await flow('backup', async () => {
     const r = await evaluate(`(function(){
-      var b=GZ.backup.build(GZ.store.get(),'1.19.0');
+      var b=GZ.backup.build(GZ.store.get(),GZ.VERSION);
       return JSON.stringify({txns:b.manifest.row_counts.txns,bytes:b.manifest.bytes,check:b.manifest.checksum.length});
     })()`);
     const o = JSON.parse(r);

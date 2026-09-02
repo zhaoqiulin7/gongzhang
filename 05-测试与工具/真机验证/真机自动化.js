@@ -408,7 +408,7 @@ T('D4', '备份导出→清空→导入往返（数据可恢复）', async () =>
   const r = await ev(`
     var db=GZ.store.get();
     var before={txns:db.txns.length, stl:db.settlements.length, lines:db.settlementLines.length, books:db.priceBooks.length};
-    var built=GZ.backup.build(db,'1.19.0');
+    var built=GZ.backup.build(db,GZ.VERSION);
     var data=GZ.backup.validate({manifest:built.manifest,payload:built.payload});
     var snap=JSON.stringify(data);
     GZ.store.clearAll();
