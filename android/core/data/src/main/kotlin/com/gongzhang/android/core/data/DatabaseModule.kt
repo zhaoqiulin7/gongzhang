@@ -53,6 +53,9 @@ object DatabaseModule {
     @Provides @Singleton fun settlements(dao: SettlementDao, txnDao: TxnDao, dates: DateProvider) =
         SettlementRepository(dao, txnDao, dates)
 
+    @Provides @Singleton fun reconciliation(txnDao: TxnDao, nodeDao: NodeDao, settlementDao: SettlementDao, dates: DateProvider) =
+        ReconciliationRepository(txnDao, nodeDao, settlementDao, dates)
+
     @Provides @Singleton fun projects(projectDao: ProjectDao, nodeDao: NodeDao, dates: DateProvider) =
         ProjectRepository(projectDao, nodeDao, dates)
 }

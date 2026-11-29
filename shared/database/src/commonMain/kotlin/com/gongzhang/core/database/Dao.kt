@@ -48,6 +48,9 @@ interface TxnDao {
     @Update
     suspend fun update(txn: Txn)
 
+    @Query("UPDATE txn SET settle_state = 'SETTLED', settled_on = :on WHERE id = :id")
+    suspend fun markSettled(id: String, on: String)
+
     @Query("UPDATE txn SET deleted_at = :at WHERE id = :id")
     suspend fun softDelete(id: String, at: String)
 }

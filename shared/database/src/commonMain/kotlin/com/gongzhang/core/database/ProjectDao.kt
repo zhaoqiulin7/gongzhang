@@ -23,6 +23,9 @@ interface ProjectDao {
 
 @Dao
 interface NodeDao {
+    @Query("SELECT * FROM project_node ORDER BY project_id, seq")
+    fun observeAllNodes(): Flow<List<ProjectNode>>
+
     @Query("SELECT * FROM project_node WHERE project_id = :projectId ORDER BY seq")
     fun observeByProject(projectId: String): Flow<List<ProjectNode>>
 
@@ -64,6 +67,9 @@ interface SettlementDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertLines(lines: List<SettlementLine>)
+
+    @Query("SELECT s.*, COALESCE((SELECT SUM(t.amount_cents) FROM txn t WHERE t.settlement_id = s.id AND t.type = 'EXPENSE' AND t.deleted_at IS NULL), 0) AS paidCents FROM settlement s WHERE s.deleted_at IS NULL")
+    fun observeWithPaid(): Flow<List<SettlementPaidRow>>
 
     @Query("SELECT COALESCE(SUM(amount_cents), 0) FROM txn WHERE settlement_id = :id AND type = 'EXPENSE' AND deleted_at IS NULL")
     fun observePaid(id: String): Flow<Long>

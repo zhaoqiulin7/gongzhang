@@ -21,6 +21,7 @@ import com.gongzhang.android.core.data.DemoSeeder
 import com.gongzhang.feature.entry.EntryScreen
 import com.gongzhang.feature.home.HomeScreen
 import com.gongzhang.feature.ledger.LedgerScreen
+import com.gongzhang.feature.reconciliation.ReconciliationScreen
 import com.gongzhang.feature.project.ProjectDetailScreen
 import com.gongzhang.feature.project.ProjectFormScreen
 import com.gongzhang.feature.project.ProjectListScreen
@@ -64,6 +65,7 @@ private fun AppNav() {
                 NavigationBarItem(selected = route == "ledger", onClick = { nav.navigate("ledger") { launchSingleTop = true } }, label = { Text("流水") }, icon = {})
                 NavigationBarItem(selected = route == "entry", onClick = { nav.navigate("entry") { launchSingleTop = true } }, label = { Text("记一笔") }, icon = {})
                 NavigationBarItem(selected = route?.startsWith("projects") == true, onClick = { nav.navigate("projects") { launchSingleTop = true } }, label = { Text("项目") }, icon = {})
+                NavigationBarItem(selected = route == "reconciliation", onClick = { nav.navigate("reconciliation") { launchSingleTop = true } }, label = { Text("对账") }, icon = {})
             }
         },
     ) { padding ->
@@ -81,6 +83,7 @@ private fun AppNav() {
             composable("projects/{id}") { ProjectDetailScreen(onBack = { nav.popBackStack() }, onSettlements = { nav.navigate("settlements") }) }
             composable("settlements") { SettlementListScreen(onOpen = { id -> nav.navigate("settlements/$id") }) }
             composable("settlements/{id}") { SettlementDetailScreen(onBack = { nav.popBackStack() }) }
+            composable("reconciliation") { ReconciliationScreen() }
         }
     }
 }
