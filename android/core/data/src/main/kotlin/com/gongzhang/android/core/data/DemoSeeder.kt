@@ -1,6 +1,9 @@
 package com.gongzhang.android.core.data
 
+import android.content.Context
 import com.gongzhang.core.database.*
+import dagger.hilt.android.qualifiers.ApplicationContext
+import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -9,10 +12,12 @@ import javax.inject.Singleton
 /** 首次启动写入演示账本，数值与 docs/architecture/schema/seed.json 对齐。 */
 @Singleton
 class DemoSeeder @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val accountDao: AccountDao,
     private val projectDao: ProjectDao,
     private val nodeDao: NodeDao,
     private val txnDao: TxnDao,
+    private val settlementDao: SettlementDao,
 ) {
     suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
         if (accountDao.count() > 0) return@withContext
