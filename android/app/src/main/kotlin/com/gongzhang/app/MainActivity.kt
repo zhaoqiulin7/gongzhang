@@ -23,6 +23,7 @@ import com.gongzhang.feature.home.HomeScreen
 import com.gongzhang.feature.ledger.LedgerScreen
 import com.gongzhang.feature.data.DataScreen
 import com.gongzhang.feature.master.MasterScreen
+import com.gongzhang.feature.master.SettingsScreen
 import com.gongzhang.feature.reconciliation.ReconciliationScreen
 import com.gongzhang.feature.project.ProjectDetailScreen
 import com.gongzhang.feature.project.ProjectFormScreen
@@ -91,7 +92,8 @@ private fun AppNav() {
             composable("pricebooks/{bookId}") { PriceItemsScreen(onBack = { nav.popBackStack() }) }
             composable("settlements/{id}") { SettlementDetailScreen(onBack = { nav.popBackStack() }) }
             composable("reconciliation") { ReconciliationScreen() }
-            composable("master") { MasterScreen(onData = { nav.navigate("data") }) }
+            composable("master") { MasterScreen(onData = { nav.navigate("data") }, onSettings = { nav.navigate("settings") }) }
+            composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
             composable("data") { DataScreen(onBack = { nav.popBackStack() }) }
         }
     }
