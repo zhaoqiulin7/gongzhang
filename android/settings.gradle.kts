@@ -9,7 +9,7 @@ rootProject.name = "gongzhang"
 
 include(":android:app")
 include(":android:core:data", ":android:core:designsystem")
-include(":android:feature:home", ":android:feature:entry", ":android:feature:ledger", ":android:feature:project", ":android:feature:settlement", ":android:feature:reconciliation", ":android:feature:master")
+include(":android:feature:home", ":android:feature:entry", ":android:feature:ledger", ":android:feature:project", ":android:feature:settlement", ":android:feature:reconciliation", ":android:feature:master", ":android:feature:data")
 
 include(":shared:model", ":shared:domain", ":shared:data-api", ":shared:data", ":shared:database", ":shared:export")
 project(":shared:model").projectDir = file("../shared/model")
@@ -29,3 +29,4 @@ project(":android:feature:project").projectDir = file("feature/project")
 project(":android:feature:settlement").projectDir = file("feature/settlement")
 project(":android:feature:reconciliation").projectDir = file("feature/reconciliation")
 project(":android:feature:master").projectDir = file("feature/master")
+project(":android:feature:data").projectDir = file("feature/data")

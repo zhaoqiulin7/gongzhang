@@ -49,7 +49,7 @@ class MasterViewModel @Inject constructor(
 }
 
 @Composable
-fun MasterScreen(viewModel: MasterViewModel = hiltViewModel()) {
+fun MasterScreen(onData: () -> Unit = {}, viewModel: MasterViewModel = hiltViewModel()) {
     val s by viewModel.state.collectAsState()
     Scaffold(containerColor = GzColors.Canvas) { padding ->
         LazyColumn(Modifier.padding(padding).padding(horizontal = 16.dp)) {
@@ -71,6 +71,8 @@ fun MasterScreen(viewModel: MasterViewModel = hiltViewModel()) {
                     trailing = a.balance.yuan(),
                 )
             }
+            item { GzSectionHeader("数据") }
+            item { GzRow("数据与备份", "导出 CSV / 备份 / 快照 / 回收站", "进入", onClick = onData) }
             item { GzSectionHeader("档案") }
             item {
                 GzRow("往来对象", "工人 / 班组 / 供应商 / 业主", "${s.counts.parties} 个")
