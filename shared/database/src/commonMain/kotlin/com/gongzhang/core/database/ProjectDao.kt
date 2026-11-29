@@ -53,7 +53,7 @@ interface SettlementDao {
     @Query("SELECT * FROM settlement WHERE id = :id")
     fun observeById(id: String): Flow<Settlement?>
 
-    @Query("SELECT * FROM settlement_line WHERE settlement_id = :id ORDER BY sort")
+    @Query("SELECT * FROM settlement_line WHERE settlement_id = :id ORDER BY seq")
     fun observeLines(id: String): Flow<List<SettlementLine>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
