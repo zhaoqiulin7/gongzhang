@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gongzhang.android.core.data.BackupService
 import com.gongzhang.android.core.data.ExportService
 import com.gongzhang.core.designsystem.*
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,6 +29,7 @@ data class DataUiState(
 @HiltViewModel
 class DataViewModel @Inject constructor(
     private val exportService: ExportService,
+    private val backupService: BackupService,
 ) : ViewModel() {
     private val _state = MutableStateFlow(DataUiState(dbSizeKb = exportService.databaseSizeKb()))
     val state: StateFlow<DataUiState> = _state.asStateFlow()
@@ -38,6 +40,18 @@ class DataViewModel @Inject constructor(
             runCatching { exportService.exportCsv() }
                 .onSuccess { _state.value = _state.value.copy(exporting = false, message = "已导出：" + it.name) }
                 .onFailure { _state.value = _state.value.copy(exporting = false, message = "导出失败：" + it.message) }
+        }
+    }
+
+    fun backup() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(exporting = true, message = null)
+            runCatching { backupService.createBackup() }
+                .onSuccess {
+                    backupService.share(it)
+                    _state.value = _state.value.copy(exporting = false, message = "已生成：" + it.name)
+                }
+                .onFailure { e -> _state.value = _state.value.copy(exporting = false, message = "备份失败：" + e.message) }
         }
     }
 
@@ -73,9 +87,9 @@ fun DataScreen(onBack: () -> Unit, viewModel: DataViewModel = hiltViewModel()) {
             Spacer(Modifier.height(12.dp))
             GzCard {
                 Text("完整备份 / 导入", style = GzType.CardTitle)
-                Text(".gzj 容器与加密备份将在下一步接入；当前仅支持 CSV 导出。", style = GzType.Caption, color = GzColors.Muted)
+                Text(".gzj 容器含数据库与 manifest，可发微信/QQ；恢复需重启替换数据库，暂未开放。", style = GzType.Caption, color = GzColors.Muted)
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("完整备份（待接入）") }
+                OutlinedButton(onClick = viewModel::backup, enabled = !s.exporting, modifier = Modifier.fillMaxWidth()) { Text("完整备份 .gzj") }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("从备份导入（待接入）") }
             }
