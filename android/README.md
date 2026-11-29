@@ -116,3 +116,9 @@ schema: 19 tables / 19 entities / 9 views / 9 view SQL · PASS
 - 门禁内容：`:shared:domain:jvmTest` → `:android:app:assembleDebug`（顺带导 schema）→ 校验 `schemas/.../1.json`（version=1、19 entities、无 views）→ lint → detekt → 纯度/schema/演示数据。
 - 本地门禁：`android/tools/ci_local.ps1`（单测 + 纯度 + schema + 数据），完全离线可跑，已通过。
 - 待联网：Gradle 依赖、Android 编译、真实 schema 导出；ECS 构建机待用户名/IP。
+
+### 决策：Android 编译交给 GitHub Actions（2026-11-29）
+
+- ECS 仅 1 GB 内存，`kspDebugKotlinAndroid` 阶段 swap 抖动、SSH 失联，不适合跑 Android 编译。
+- 因此：Android/Compose/Room 编译与 `schemas/1.json` 导出全部由 GitHub Actions（ubuntu-latest，16 GB）执行；ECS 只保留 KMP `jvmTest`。
+- CI 产物：`debug-apk-and-schema`（APK、`schemas/**`、lint 报告），在 Actions 运行页下载。
