@@ -71,7 +71,6 @@ private fun AppNav() {
             NavigationBar {
                 NavigationBarItem(selected = route == "home", onClick = { nav.navigate("home") { launchSingleTop = true } }, label = { Text("首页") }, icon = {})
                 NavigationBarItem(selected = route == "ledger", onClick = { nav.navigate("ledger") { launchSingleTop = true } }, label = { Text("流水") }, icon = {})
-                NavigationBarItem(selected = route == "entry", onClick = { nav.navigate("entry") { launchSingleTop = true } }, label = { Text("记一笔") }, icon = {})
                 NavigationBarItem(selected = route?.startsWith("projects") == true, onClick = { nav.navigate("projects") { launchSingleTop = true } }, label = { Text("项目") }, icon = {})
                 NavigationBarItem(selected = route == "reconciliation", onClick = { nav.navigate("reconciliation") { launchSingleTop = true } }, label = { Text("对账") }, icon = {})
                 NavigationBarItem(selected = route == "master", onClick = { nav.navigate("master") { launchSingleTop = true } }, label = { Text("我的") }, icon = {})

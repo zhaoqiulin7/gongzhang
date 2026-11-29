@@ -3,6 +3,7 @@ package com.gongzhang.feature.home
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +60,12 @@ class HomeViewModel @Inject constructor(
 @Composable
 fun HomeScreen(onAdd: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
-    Scaffold(containerColor = GzColors.Canvas) { padding ->
+    Scaffold(
+        containerColor = GzColors.Canvas,
+        floatingActionButton = {
+            FloatingActionButton(onClick = onAdd) { Text("+", style = GzType.Title) }
+        },
+    ) { padding ->
         LazyColumn(Modifier.padding(padding).padding(horizontal = 16.dp)) {
             item {
                 Spacer(Modifier.height(16.dp))
