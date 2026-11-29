@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>单价条目 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .unit-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+  .unit{display:grid;place-items:center;height:44px;border-radius:var(--r-sm);
+    background:var(--surface);border:1px solid var(--line);font-size:var(--t-12);font-weight:700;color:var(--ink-2)}
+  .unit--on{background:var(--world-800);border-color:var(--world-800);color:var(--on-green)}
+  .price-in{display:flex;align-items:baseline;gap:6px}
+  .price-in .pre{font-size:var(--t-17);font-weight:700;color:var(--ink-2)}
+  .price-in input{font-size:var(--t-19);font-weight:800;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+  .price-in .suf{font-size:var(--t-12);color:var(--muted);margin-left:auto;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="pricebook.html" aria-label="返回单价体系"><i class="ic ic--24 ic-back"></i></a>
+    <div class="grow">
+      <h1>单价条目</h1>
+      <div class="appsub">泥工师傅 · 2025 标准价</div>
+    </div>
+    <span class="badge b-neutral b-lg">新增</span>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <section class="card">
+    <div class="card-bd">
+      <div class="field">
+        <label class="field-lb" for="f-name">施工项目名称 <span class="req">*</span></label>
+        <div class="field-in field-in--lg">
+          <input id="f-name" type="text" value="60*120 地砖铺贴" placeholder="例如：60*120 地砖铺贴">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-lb" for="f-zone">常用区域</label>
+        <div class="field-in">
+          <input id="f-zone" type="text" value="主卫" placeholder="可空；填单时会默认带出">
+          <i class="ic ic--16 ic-chd" style="color:var(--muted)"></i>
+        </div>
+        <div class="chips" style="padding:8px 0 0;gap:6px">
+          <a class="chip chip--on" href="pricebook-item.html">主卫</a>
+          <a class="chip" href="pricebook-item.html">屋顶</a>
+          <a class="chip" href="pricebook-item.html">客餐厅</a>
+          <a class="chip" href="pricebook-item.html">厨房</a>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <label class="field-lb">计量单位 <span class="req">*</span></label>
+        <div class="unit-grid">
+          <a class="unit unit--on" href="pricebook-item.html">㎡</a>
+          <a class="unit" href="pricebook-item.html">m</a>
+          <a class="unit" href="pricebook-item.html">个</a>
+          <a class="unit" href="pricebook-item.html">项</a>
+          <a class="unit" href="pricebook-item.html">步</a>
+          <a class="unit" href="pricebook-item.html">根</a>
+          <a class="unit" href="pricebook-item.html">工天</a>
+          <a class="unit" href="pricebook-item.html">套</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-bd">
+      <div class="field" style="margin-bottom:0">
+        <label class="field-lb" for="f-price">单价 <span class="req">*</span></label>
+        <div class="field-in field-in--lg price-in">
+          <span class="pre">¥</span>
+          <input id="f-price" type="text" value="65.00" inputmode="decimal">
+          <span class="suf">元 / ㎡</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-bd">
+      <div class="field">
+        <label class="field-lb" for="f-note">备注</label>
+        <div class="field-in">
+          <input id="f-note" type="text" placeholder="含找平？不含阴阳角？">
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between;align-items:flex-start;padding-top:2px">
+        <div>
+          <div class="t14 b6">启用</div>
+          <div class="t11 muted" style="margin-top:2px">停用后不出现在结算单的选择里，历史单据不受影响</div>
+        </div>
+        <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用该条目"></span>
+      </div>
+    </div>
+  </section>
+
+  <p class="note">单价是参考价。填进结算单时会存一份快照，之后改这里不会改动已建的单据；被引用过的条目只能停用，不能删除。</p>
+
+</main>
+
+<div class="dock">
+  <div class="actionbar">
+    <a class="btn btn--ghost del" href="pricebook.html" style="flex:0 0 96px">删除</a>
+    <a class="btn btn--primary" href="pricebook.html"><i class="ic ic--18 ic-check"></i>保存条目</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

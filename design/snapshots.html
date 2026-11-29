@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN" data-state="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:有快照, empty:没有快照">
+<title>本地快照 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .cap{display:flex;align-items:center;gap:6px;font-size:var(--t-11);color:var(--muted);padding:0 var(--s4) var(--s4)}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回"><i class="ic ic--24 ic-back"></i></a>
+    <h1>本地快照</h1>
+    <span class="badge b-neutral b-lg">2 / 7</span>
+    <div class="appbar-r"><a class="btn btn--sm btn--ghost" href="snapshots.html">新建</a></div>
+  </header>
+</div>
+
+<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">
+
+  <div class="hint hint--info">
+    <i class="ic ic--16 ic-e-clock" style="flex-shrink:0;margin-top:1px"></i>
+    <span>快照只存在这台手机上，用于撤销误操作和升级回滚，不跨设备。要换机请用「完整备份」。</span>
+  </div>
+
+  <div class="only-data">
+    <div class="sec-hd">
+      <div class="sec-t">已保存<span class="n">2 份</span></div>
+      <span class="sec-meta">最多 7 份</span>
+    </div>
+
+    <section class="card">
+      <div class="snap">
+        <span class="icb"><i class="ic ic--16 ic-e-snaps"></i></span>
+        <div class="b">
+          <div class="t">2025-11-29 09:12</div>
+          <div class="s">自动 · 升级前 · 16 笔流水 · 4 个项目<br>2.1 MB · 校验通过</div>
+        </div>
+        <div class="acts">
+          <a class="btn btn--sm btn--ghost" href="snapshots.html">恢复</a>
+        </div>
+      </div>
+      <div class="snap">
+        <span class="icb"><i class="ic ic--16 ic-e-snaps"></i></span>
+        <div class="b">
+          <div class="t">2025-11-25 18:40</div>
+          <div class="s">手动 · 对账前 · 15 笔流水 · 4 个项目<br>2.0 MB · 校验通过</div>
+        </div>
+        <div class="acts">
+          <a class="btn btn--sm btn--ghost" href="snapshots.html">恢复</a>
+        </div>
+      </div>
+      <div class="card-ft">
+        <a class="card-link" href="snapshots.html"><i class="ic ic--18 ic-plus"></i>立即创建一份快照</a>
+      </div>
+    </section>
+
+    <section class="card note-card">
+      <div class="t">自动快照规则</div>
+      <div class="s">
+        版本升级前、导入备份前、批量删除前各自动存一份；最多保留 7 份，超出按时间淘汰最旧。<br>
+        恢复某份快照会覆盖当前数据，恢复前会先自动存一份「恢复前」快照。
+      </div>
+    </section>
+
+    <div class="cap"><i class="ic ic--14 ic-check"></i>这 2 份都已通过完整性校验</div>
+  </div>
+
+  <!-- 空态 -->
+  <section class="only-empty">
+    <div class="card" style="margin-top:var(--s4)">
+      <div class="empty">
+        <i class="ic ic-e-snaps empty-ico"></i>
+        <p class="empty-t">还没有快照</p>
+        <p class="empty-s">快照是账本在本机的副本，误删或升级出问题时可回退。建议每周手动存一份。</p>
+        <a class="btn btn--primary" href="snapshots.html"><i class="ic ic--18 ic-plus"></i>创建第一份</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="app.js" defer></script>
+</body>
+</html>

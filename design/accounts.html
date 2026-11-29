@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>结算账户 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .total{padding:var(--s4)}
+  .total .k{font-size:var(--t-12);color:var(--muted);display:flex;align-items:center;gap:6px}
+  .total .v{font-size:var(--t-30);font-weight:800;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .total .n{font-size:var(--t-11);color:var(--muted);margin-top:4px}
+  .acc{display:flex;align-items:center;gap:var(--s3);padding:13px var(--s4);min-height:62px}
+  .acc + .acc{border-top:1px solid var(--line-soft)}
+  .acc:active{background:var(--surface-2)}
+  .acc .b{flex:1;min-width:0}
+  .acc .t{font-size:var(--t-14);font-weight:600;display:flex;align-items:center;gap:5px}
+  .acc .s{font-size:var(--t-11);color:var(--muted);margin-top:2px}
+  .acc .amt{font-size:var(--t-14);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .acc.closed .t,.acc.closed .amt{color:var(--muted)}
+  .acc.closed .icb{background:var(--surface-3);color:var(--muted);border-color:var(--line-soft)}
+  .rule{margin:var(--s3) var(--s4) 0;padding:10px var(--s3);border-radius:var(--r-sm);
+    background:var(--warn-50);border:1px solid var(--warn-100);font-size:var(--t-11);
+    color:var(--warn-700);line-height:1.7;display:flex;gap:6px}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回"><i class="ic ic--24 ic-back"></i></a>
+    <h1>结算账户</h1>
+    <span class="badge b-neutral b-lg">5 个</span>
+    <div class="appbar-r"><a class="btn btn--sm btn--ghost" href="account-form.html">新增</a></div>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <section class="card">
+    <div class="total">
+      <div class="k"><i class="ic ic--14 ic-eye"></i>总可用余额<span class="badge b-neutral">现金口径</span></div>
+      <div class="v">¥186,050.00</div>
+      <div class="n">5 个账户（1 个已注销）· 合计不含已注销 · 上月末 139,300.00</div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:var(--s3)">
+    <a class="acc" href="account-form.html">
+      <span class="icb">建</span>
+      <div class="b"><div class="t">建设银行卡<span class="badge b-neutral">银行卡</span></div><div class="s">开户期初 ¥20,000.00 · 2025-01-01</div></div>
+      <span class="amt">¥171,922.45</span>
+    </a>
+    <a class="acc" href="account-form.html">
+      <span class="icb">微</span>
+      <div class="b"><div class="t">微信零钱<span class="badge b-neutral">微信</span></div><div class="s">开户期初 ¥12,877.55 · 2025-01-01</div></div>
+      <span class="amt">¥11,527.55</span>
+    </a>
+    <a class="acc" href="account-form.html">
+      <span class="icb">招</span>
+      <div class="b"><div class="t">招商银行卡<span class="badge b-neutral">银行卡</span></div><div class="s">开户期初 ¥15,000.00 · 2025-01-01</div></div>
+      <span class="amt">¥2,600.00</span>
+    </a>
+    <a class="acc" href="account-form.html">
+      <span class="icb">现</span>
+      <div class="b"><div class="t">现金<span class="badge b-neutral">现金</span></div><div class="s">开户期初 ¥0.00 · 2025-01-01</div></div>
+      <span class="amt">¥0.00</span>
+    </a>
+    <a class="acc closed" href="account-form.html">
+      <span class="icb">旧</span>
+      <div class="b"><div class="t">旧工资卡<span class="badge b-neutral">已注销</span></div><div class="s">2025-03-01 注销 · 历史仍可查</div></div>
+      <span class="amt">¥0.00</span>
+    </a>
+  </section>
+
+  <a class="card" href="account-form.html" style="display:flex;align-items:center;gap:var(--s2);padding:14px var(--s4)">
+    <i class="ic ic--18 ic-plus" style="color:var(--world-800)"></i>
+    <span class="t14 b6">新增结算账户</span>
+    <i class="ic ic--16 ic-chr-s" style="color:var(--muted);margin-left:auto"></i>
+  </a>
+
+  <div class="rule">
+    <i class="ic ic--16 ic-bell" style="flex-shrink:0;margin-top:1px"></i>
+    <span>注销账户前余额必须为 0。不为 0 时提供「转出到其他账户」，转完才能注销；注销后不再计入总余额。</span>
+  </div>
+
+  <p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s2);line-height:1.7">
+    账户余额 = 期初 + 收入 − 支出 ± 调账，由流水实时算出。
+  </p>
+</main>
+
+<div class="dock">
+  <div class="actionbar">
+    <a class="btn btn--ghost" href="categories.html">分类库</a>
+    <a class="btn btn--primary" href="account-form.html"><i class="ic ic--18 ic-plus"></i>新增账户</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

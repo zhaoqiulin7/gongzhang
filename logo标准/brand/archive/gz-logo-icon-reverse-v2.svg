@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" shape-rendering="geometricPrecision">
+  <title>工账 Logo · 方向 A 定稿 · 深底反白变体</title>
+  <defs>
+    <clipPath id="gz-card-clip-rev" clipPathUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="432" height="432" rx="96" ry="96"/>
+    </clipPath>
+  </defs>
+  <!-- 深松绿实心底 -->
+  <rect x="0" y="0" width="432" height="432" rx="96" fill="#1E4A38"/>
+  <!-- 暗部书脊：与卡片轮廓共用几何裁切 -->
+  <g clip-path="url(#gz-card-clip-rev)">
+    <rect x="-8" y="-8" width="80" height="448" fill="#163828"/>
+  </g>
+  <!-- 账格线：米白低透明 -->
+  <rect x="96" y="140" width="312" height="8" rx="4" fill="#FDFAF3" opacity=".18"/>
+  <rect x="96" y="284" width="312" height="8" rx="4" fill="#FDFAF3" opacity=".18"/>
+  <!-- 反白工字 + 朱红底横 -->
+  <rect x="164" y="120" width="176" height="48" rx="24" fill="#FDFAF3"/>
+  <rect x="230" y="120" width="44" height="168" rx="22" fill="#FDFAF3"/>
+  <rect x="164" y="264" width="176" height="48" rx="24" fill="#C0392B"/>
+</svg>

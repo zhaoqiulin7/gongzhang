@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN" data-state="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:往来对账, todo:收付款待办, empty:已结清">
+<title>对账待办 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .rchd{display:flex;align-items:center;gap:10px;padding:0 var(--pad) 11px}
+  .rchd .tt{font-size:var(--t-17);font-weight:800;letter-spacing:-.01em;line-height:1.25}
+  .rchd .st{font-size:var(--t-11);color:var(--muted);margin-top:1px}
+
+  .ckbox{width:20px;height:20px;border-radius:5px;border:1.5px solid var(--line-strong);
+    background:var(--surface);flex-shrink:0;display:grid;place-items:center;color:transparent}
+  .ckbox.on{background:var(--world-800);border-color:var(--link);color:var(--on-green)}
+
+  .cp{margin-bottom:var(--s3)}
+  .cp-hd{display:flex;align-items:center;gap:var(--s2);padding:11px var(--s3) 11px var(--s4);border-bottom:1px solid var(--line-soft)}
+  .cp-n{font-size:var(--t-14);font-weight:700;display:flex;align-items:center;gap:5px;line-height:1.3}
+  .cp-s{font-size:var(--t-11);color:var(--muted);margin-top:1px}
+  .cp-amt{text-align:right;flex-shrink:0}
+  .cp-amt .k{font-size:var(--t-11);color:var(--muted)}
+  .cp-amt .v{font-size:var(--t-14);font-weight:700;white-space:nowrap}
+  .cp-btn{width:40px;height:40px;display:grid;place-items:center;border-radius:var(--r-xs);
+    border:1px solid var(--line);background:var(--surface);color:var(--ink-2);flex-shrink:0}
+  .cp-btn:active{background:var(--surface-2)}
+
+  .cp-item{display:flex;align-items:center;gap:var(--s2);padding:11px var(--s4)}
+  .cp-item + .cp-item{border-top:1px solid var(--line-soft)}
+  .ci-t{font-size:var(--t-14);font-weight:600;display:flex;align-items:center;gap:5px}
+  .ci-s{font-size:var(--t-11);color:var(--muted);margin-top:2px;line-height:1.45}
+  .ci-s .d{display:inline-flex;align-items:center;gap:3px}
+  .ci-r{display:flex;align-items:center;gap:4px;flex-shrink:0}
+  .ci-r .v{font-size:var(--t-14);font-weight:700;white-space:nowrap}
+
+  /* 收付款待办 */
+  .tk{display:flex;align-items:flex-start;gap:var(--s2);padding:12px var(--s4)}
+  .tk + .tk{border-top:1px solid var(--line-soft)}
+  .tk-t{font-size:var(--t-14);font-weight:600;line-height:1.35}
+  .tk-s{font-size:var(--t-11);color:var(--muted);margin-top:3px;line-height:1.45}
+  .tk-r{text-align:right;flex-shrink:0}
+  .tk-r .v{font-size:var(--t-14);font-weight:700;white-space:nowrap}
+  .tk-r .b{margin-top:5px;display:flex;justify-content:flex-end}
+
+  /* 状态 */
+  .seg-rc{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+  [data-state="todo"] .seg-rc{background:transparent;color:var(--ink-2);box-shadow:none}
+  [data-state="todo"] .seg-td{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+  [data-state="default"] .only-todo{display:none}
+  [data-state="todo"] .only-default{display:none}
+  [data-state="todo"] .only-todo{display:block}
+  .only-todo{display:none}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <div class="rchd">
+    <img class="brandmark" src="assets/brand/gz-logo-icon-small-reverse.svg" alt="工账" width="34" height="34">
+    <div class="grow">
+      <div class="tt">对账待办</div>
+      <div class="st">转账严格不参与对账与损益</div>
+    </div>
+    <span class="badge b-neutral b-lg">现金口径</span>
+  </div>
+</div>
+
+<main class="main main--withtab main--tight">
+
+  <div class="seg seg-2" style="margin-bottom:var(--s3)">
+    <a class="seg-i seg-rc" href="reconciliation.html">
+      <i class="ic ic--16 ic-tab-me"></i>往来对账 <span class="c">4</span>
+    </a>
+    <a class="seg-i seg-td" href="reconciliation.html?state=todo">
+      <i class="ic ic--16 ic-e-clock"></i>收付款待办 <span class="c">7</span>
+    </a>
+  </div>
+
+  <!-- ── 往来对账 ───────────────────────────── -->
+  <div class="only-default">
+
+    <section class="card">
+      <div class="card-hd">
+        <h2><i class="ic ic--18 ic-e-book"></i>未结清对账总览</h2>
+        <span class="r">未结单位 4 家</span>
+      </div>
+      <div class="card-bd" style="padding:var(--s3) var(--s4)">
+        <div class="tiles" style="margin-top:0">
+          <div class="tile">
+            <div class="tile-k"><i class="ic ic--14 ic-arr" style="transform:rotate(45deg)"></i>总应收</div>
+            <div class="tile-v num muted">¥0.00</div>
+          </div>
+          <div class="tile tile--out">
+            <div class="tile-k"><i class="ic ic--14 ic-arr" style="transform:rotate(-45deg)"></i>总应付</div>
+            <div class="tile-v num minus">¥20,550.00</div>
+          </div>
+          <div class="tile">
+            <div class="tile-k"><i class="ic ic--14 ic-e-book"></i>未结净额</div>
+            <div class="tile-v num minus">¥20,550.00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:var(--s3);padding:var(--s3) var(--s4)">
+      <div class="row" style="gap:var(--s2)">
+        <span class="t12 muted" style="flex-shrink:0">类型</span>
+        <div class="chips" style="padding:0;overflow:visible">
+          <a class="chip chip--on" href="#">全部</a>
+          <a class="chip" href="#">工人</a>
+          <a class="chip" href="#">班组</a>
+          <a class="chip" href="#">供应商</a>
+        </div>
+      </div>
+      <div class="row" style="gap:var(--s2);margin-top:var(--s2)">
+        <div class="field-in" style="flex:0 0 138px">
+          <span class="t14 b6">全部项目</span>
+          <i class="ic ic--16 ic-chd" style="margin-left:auto;color:var(--muted)"></i>
+        </div>
+        <div class="field-in" style="flex:1">
+          <i class="ic ic--16 ic-search" style="color:var(--muted)"></i>
+          <input type="search" placeholder="搜单位 / 项目 / 科目" aria-label="搜索对账">
+        </div>
+      </div>
+    </section>
+
+    <!-- 金牌管业 -->
+    <section class="card cp" id="cp-jinpai" style="margin-top:var(--s3)">
+      <div class="cp-hd">
+        <span class="ckbox"></span>
+        <div class="grow">
+          <div class="cp-n">金牌管业 <span class="badge b-neutral">供应商</span></div>
+          <div class="cp-s">未结 1 笔 · 最早 05-15 逾期 3 天</div>
+        </div>
+        <div class="cp-amt">
+          <div class="k">未结金额</div>
+          <div class="v num minus">¥7,800.00</div>
+        </div>
+        <a class="btn btn--sm btn--ghost" href="reconciliation.html" style="flex-shrink:0">催收</a>
+      </div>
+      <a class="cp-item" href="transaction-detail.html">
+        <span class="ckbox"></span>
+        <div class="grow">
+          <div class="ci-t">五金电料 <span class="badge b-warn">未结清</span></div>
+          <div class="ci-s">保利天悦 12-201 · 皮尔萨 PPR 双层管<span class="d"> · <i class="ic ic--14" style="--i:url(assets/icons/icon_empty_calendar.svg)"></i>2025-05-15</span></div>
+        </div>
+        <div class="ci-r">
+          <span class="v num minus">¥7,800.00</span>
+          <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+        </div>
+      </a>
+    </section>
+
+    <!-- 木工老张 -->
+    <section class="card cp" id="cp-mugong">
+      <div class="cp-hd">
+        <span class="ckbox"></span>
+        <div class="grow">
+          <div class="cp-n">木工老张 <span class="badge b-neutral">工人</span></div>
+          <div class="cp-s">未结 1 笔 · 约定 05-18 结清</div>
+        </div>
+        <div class="cp-amt">
+          <div class="k">未结金额</div>
+          <div class="v num minus">¥5,300.00</div>
+        </div>
+        <a class="btn btn--sm btn--ghost" href="reconciliation.html" style="flex-shrink:0">催收</a>
+      </div>
+      <a class="cp-item" href="transaction-detail.html">
+        <span class="ckbox"></span>
+        <div class="grow">
+          <div class="ci-t">工人工费 <span class="badge b-warn">未结清</span></div>
+          <div class="ci-s">保利天悦 12-201 · 客厅悬浮吊顶工费<span class="d"> · <i class="ic ic--14" style="--i:url(assets/icons/icon_empty_calendar.svg)"></i>2025-05-18</span></div>
+        </div>
+        <div class="ci-r">
+          <span class="v num minus">¥5,300.00</span>
+          <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+        </div>
+      </a>
+    </section>
+
+    <!-- 泥工老李班组 -->
+    <section class="card cp" id="cp-nigong">
+      <div class="cp-hd">
+        <span class="ckbox"></span>
+        <div class="grow">
+          <div class="cp-n">泥工老李班组 <span class="badge b-neutral">班组</span></div>
+          <div class="cp-s">未结 1 笔 · 约定 05-17 结清</div>
+        </div>
+        <div class="cp-amt">
+          <div class="k">未结金额</div>
+          <div class="v num minus">¥4,600.00</div>
+        </div>
+        <a class="btn btn--sm btn--ghost" href="reconciliation.html" style="flex-shrink:0">催收</a>
+      </div>
+      <a class="cp-item" href="transaction-detail.html">
+        <span class="ckbox"></span>
+        <div class="grow">
+          <div class="ci-t">工人工费 <span class="badge b-warn">未结清</span></div>
+          <div class="ci-s">绿城西溪诚园 5-802 · 主卫干湿分离铺贴<span class="d"> · <i class="ic ic--14" style="--i:url(assets/icons/icon_empty_calendar.svg)"></i>2025-05-17</span></div>
+        </div>
+        <div class="ci-r">
+          <span class="v num minus">¥4,600.00</span>
+          <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+        </div>
+      </a>
+    </section>
+
+    <!-- 瓷砖东哥 -->
+    <section class="card cp" id="cp-cizhuan">
+      <div class="cp-hd">
+        <span class="ckbox"></span>
+        <div class="grow">
+          <div class="cp-n">瓷砖东哥 <span class="badge b-neutral">供应商</span></div>
+          <div class="cp-s">未结 1 笔 · 待业主确认</div>
+        </div>
+        <div class="cp-amt">
+          <div class="k">未结金额</div>
+          <div class="v num minus">¥2,850.00</div>
+        </div>
+        <a class="btn btn--sm btn--ghost" href="reconciliation.html" style="flex-shrink:0">催收</a>
+      </div>
+      <a class="cp-item" href="transaction-detail.html">
+        <span class="ckbox"></span>
+        <div class="grow">
+          <div class="ci-t">泥工辅材 <span class="badge b-warn">待确认</span></div>
+          <div class="ci-s">保利天悦 12-201 · 海螺 PO42.5 水泥 30 包<span class="d"> · <i class="ic ic--14" style="--i:url(assets/icons/icon_empty_calendar.svg)"></i>2025-05-18</span></div>
+        </div>
+        <div class="ci-r">
+          <span class="v num minus">¥2,850.00</span>
+          <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+        </div>
+      </a>
+    </section>
+
+    <p class="t11 muted" style="text-align:center;padding:var(--s2) 0 var(--s1)">对账只算未结清收付 · 转账与已结清款项不参与</p>
+  </div>
+
+  <!-- ── 收付款待办 ─────────────────────────── -->
+  <div class="only-todo">
+    <section class="card">
+      <div class="card-bd" style="padding:var(--s3) var(--s4)">
+        <div class="stat-grid">
+          <div class="stat stat--out">
+            <div class="k">待付 5 笔 <span class="tag">含结算单</span></div>
+            <div class="v num">¥39,796.60</div>
+          </div>
+          <div class="stat stat--in">
+            <div class="k">待收 2 笔 <span class="tag">合同口径</span></div>
+            <div class="v num">¥167,000.00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:var(--s3)">
+      <a class="tk" href="transaction-detail.html">
+        <span class="badge b-accent" style="margin-top:2px">逾期</span>
+        <div class="grow">
+          <div class="tk-t">金牌管业供销部 · 五金电料</div>
+          <div class="tk-s">保利天悦 12-201 · 约定 05-15 结清，已逾期 3 天</div>
+        </div>
+        <div class="tk-r">
+          <div class="v num minus">¥7,800.00</div>
+          <div class="b"><span class="btn btn--sm btn--ghost" data-settle>结清</span></div>
+        </div>
+      </a>
+      <a class="tk" href="transaction-detail.html">
+        <span class="badge b-warn" style="margin-top:2px">待付</span>
+        <div class="grow">
+          <div class="tk-t">木工老张 · 工人工费</div>
+          <div class="tk-s">保利天悦 12-201 · 约定 05-18 结清</div>
+        </div>
+        <div class="tk-r">
+          <div class="v num minus">¥5,300.00</div>
+          <div class="b"><span class="btn btn--sm btn--ghost" data-settle>结清</span></div>
+        </div>
+      </a>
+      <a class="tk" href="transaction-detail.html">
+        <span class="badge b-warn" style="margin-top:2px">待付</span>
+        <div class="grow">
+          <div class="tk-t">泥工老李班组 · 工人工费</div>
+          <div class="tk-s">绿城西溪诚园 5-802 · 约定 05-17 结清</div>
+        </div>
+        <div class="tk-r">
+          <div class="v num minus">¥4,600.00</div>
+          <div class="b"><span class="btn btn--sm btn--ghost" data-settle>结清</span></div>
+        </div>
+      </a>
+      <a class="tk" href="transaction-detail.html">
+        <span class="badge b-neutral" style="margin-top:2px">待确认</span>
+        <div class="grow">
+          <div class="tk-t">瓷砖东哥 · 泥工辅材</div>
+          <div class="tk-s">保利天悦 12-201 · 已付，待业主确认入账</div>
+        </div>
+        <div class="tk-r">
+          <div class="v num minus">¥2,850.00</div>
+          <div class="b"><span class="btn btn--sm btn--ghost" data-settle>确认</span></div>
+        </div>
+      </a>
+      <a class="tk" href="project-detail.html">
+        <span class="badge b-neutral" style="margin-top:2px">待收</span>
+        <div class="grow">
+          <div class="tk-t">保利天悦 · 泥瓦节点款</div>
+          <div class="tk-s">应收进度款 · 约定 05-24 交付，还有 6 天</div>
+        </div>
+        <div class="tk-r">
+          <div class="v num plus">¥114,000.00</div>
+          <div class="b"><span class="btn btn--sm btn--ghost">催收</span></div>
+        </div>
+      </a>
+      <a class="tk" href="project-detail.html">
+        <span class="badge b-accent" style="margin-top:2px">逾期</span>
+        <div class="grow">
+          <div class="tk-t">保利天悦 · 水电节点款</div>
+          <div class="tk-s">已收 42,000 / 95,000 · 约定 05-12，已逾期 6 天</div>
+        </div>
+        <div class="tk-r">
+          <div class="v num plus">¥53,000.00</div>
+          <div class="b"><span class="btn btn--sm btn--ghost">催收</span></div>
+        </div>
+      </a>
+      <a class="tk" href="settlement.html">
+        <span class="badge b-warn" style="margin-top:2px">结算单</span>
+        <div class="grow">
+          <div class="tk-t">泥工师傅 · 结算单待付</div>
+          <div class="tk-s">保利天悦 12-201 · 已付 4,227.55 / 23,474.15</div>
+        </div>
+        <div class="tk-r">
+          <div class="v num minus">¥19,246.60</div>
+          <div class="b"><span class="btn btn--sm btn--ghost">去付款</span></div>
+        </div>
+      </a>
+    </section>
+
+    <p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s1)">结清后自动移出待办，流水与损益同步更新</p>
+  </div>
+
+  <!-- 空状态 -->
+  <section class="only-empty">
+    <div class="card mt2">
+      <div class="empty">
+        <i class="ic ic-e-clear empty-ico"></i>
+        <p class="empty-t">往来款项全部结清</p>
+        <p class="empty-s">当前没有未结清的收付款。结清的记录会留在流水与快照里，可随时回溯。</p>
+        <a class="btn btn--ghost" href="transactions.html">查看已结清流水</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="dock">
+  <a class="fab" href="entry.html" aria-label="记一笔"><i class="ic ic-fab ic--24"></i></a>
+  <nav class="tabbar" aria-label="主导航">
+    <a class="tab" href="home.html">
+      <i class="ic tab-ico off ic-tab-home"></i><i class="ic tab-ico on ic-tab-home-on"></i>
+      <span class="tab-lb">首页</span>
+    </a>
+    <a class="tab" href="transactions.html">
+      <i class="ic tab-ico off ic-tab-flow"></i><i class="ic tab-ico on ic-tab-flow-on"></i>
+      <span class="tab-lb">流水</span>
+    </a>
+    <a class="tab" href="projects.html">
+      <i class="ic tab-ico off ic-tab-pj"></i><i class="ic tab-ico on ic-tab-pj-on"></i>
+      <span class="tab-lb">项目</span>
+    </a>
+    <a class="tab on" href="reconciliation.html" aria-current="page">
+      <i class="ic tab-ico off ic-tab-rec"></i><i class="ic tab-ico on ic-tab-rec-on"></i>
+      <span class="tab-badge num">7</span>
+      <span class="tab-lb">对账</span>
+    </a>
+    <a class="tab" href="profile.html">
+      <i class="ic tab-ico off ic-tab-me"></i><i class="ic tab-ico on ic-tab-me-on"></i>
+      <span class="tab-lb">我的</span>
+    </a>
+  </nav>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

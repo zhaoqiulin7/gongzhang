@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  工账 GONGZHANG · 定稿 v3 · 小尺寸版（16–32px 专用，深底反白）
+  几何与小尺寸浅底版一致，只换明暗。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" shape-rendering="geometricPrecision">
+  <title>工账 Logo · 定稿 v3 · 小尺寸反白</title>
+  <defs>
+    <clipPath id="gz-sm-rev-clip" clipPathUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="432" height="432" rx="96" ry="96"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="432" height="432" rx="96" fill="#1E4A38"/>
+
+  <g clip-path="url(#gz-sm-rev-clip)">
+    <rect x="-8" y="-8" width="72" height="448" fill="#0F2A1D"/>
+  </g>
+
+  <rect x="132" y="112" width="232" height="60" rx="30" fill="#FDFAF3"/>
+  <rect x="218" y="112" width="60" height="208" rx="30" fill="#FDFAF3"/>
+  <rect x="132" y="260" width="232" height="60" rx="30" fill="#E8604A"/>
+</svg>

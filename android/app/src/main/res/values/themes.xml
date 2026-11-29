@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Gongzhang" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#1E4A38</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

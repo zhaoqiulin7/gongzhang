@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN" data-state="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:一切正常, issue:有 1 项需处理">
+<title>存储自检 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);padding:0 var(--s4) var(--s4)}
+  .g{padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line-soft)}
+  .g .k{font-size:var(--t-11);color:var(--muted)}
+  .g .v{font-size:var(--t-14);font-weight:700;margin-top:2px}
+  .chk{display:flex;align-items:center;gap:var(--s3);padding:12px var(--s4);min-height:56px}
+  .chk + .chk{border-top:1px solid var(--line-soft)}
+  .chk .st{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;
+    background:var(--ok-50);color:var(--ok-700)}
+  .chk.warn .st{background:var(--warn-50);color:var(--warn-700)}
+  .chk .b{flex:1}
+  .chk .t{font-size:var(--t-14);font-weight:600}
+  .chk .s{font-size:var(--t-11);color:var(--muted);margin-top:2px}
+  .chk .fix{flex-shrink:0}
+  [data-state="issue"] .only-ok{display:none}
+  .only-issue{display:none}
+  [data-state="issue"] .only-issue{display:block}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回"><i class="ic ic--24 ic-back"></i></a>
+    <h1>存储自检</h1>
+    <span class="badge b-ok b-lg only-ok">正常</span>
+    <span class="badge b-warn b-lg only-issue">1 项待处理</span>
+  </header>
+</div>
+
+<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">
+
+  <section class="card">
+    <div class="hero">
+      <div class="hero-k"><i class="ic ic--14 ic-check"></i>最近一次检查 · 今天 09:30</div>
+      <div class="hero-v only-ok">一切正常</div>
+      <div class="hero-v only-issue" style="color:var(--warn-700)">有 1 项需要处理</div>
+      <div class="hero-s only-ok">数据库、附件、引用关系都完好，账目不受影响。</div>
+      <div class="hero-s only-issue">发现 2 个没有被引用的附件文件，不影响账目，可一键清理。</div>
+    </div>
+    <div class="grid">
+      <div class="g"><div class="k">数据库完整性</div><div class="v" style="color:var(--ok-700)">通过</div></div>
+      <div class="g"><div class="k">附件缺失</div><div class="v">0 张</div></div>
+      <div class="g only-issue"><div class="k">孤儿文件</div><div class="v" style="color:var(--warn-700)">2 个</div></div>
+      <div class="g only-ok"><div class="k">孤儿文件</div><div class="v">0 个</div></div>
+      <div class="g"><div class="k">可用空间</div><div class="v">12.4 GB</div></div>
+    </div>
+  </section>
+
+  <div class="sec-hd">
+    <div class="sec-t">检查项<span class="n">5 项</span></div>
+    <span class="sec-meta">只读检查，不改账目</span>
+  </div>
+
+  <section class="card">
+    <div class="chk">
+      <span class="st"><i class="ic ic--14 ic-check"></i></span>
+      <div class="b"><div class="t">数据库</div><div class="s">19 张表 · 9 个视图 · 校验和一致</div></div>
+      <span class="badge b-ok">通过</span>
+    </div>
+    <div class="chk">
+      <span class="st"><i class="ic ic--14 ic-check"></i></span>
+      <div class="b"><div class="t">附件与引用</div><div class="s">213 张凭证 · 缺失 0 · 校验和一致</div></div>
+      <span class="badge b-ok">通过</span>
+    </div>
+    <div class="chk warn only-issue">
+      <span class="st"><i class="ic ic--14 ic-close"></i></span>
+      <div class="b"><div class="t">孤儿文件</div><div class="s">2 个文件没有对应流水，共 340 KB</div></div>
+      <a class="btn btn--sm btn--ghost fix" href="diagnostics.html">清理</a>
+    </div>
+    <div class="chk only-ok">
+      <span class="st"><i class="ic ic--14 ic-check"></i></span>
+      <div class="b"><div class="t">孤儿文件</div><div class="s">没有多余文件</div></div>
+      <span class="badge b-ok">通过</span>
+    </div>
+    <div class="chk">
+      <span class="st"><i class="ic ic--14 ic-check"></i></span>
+      <div class="b"><div class="t">墓碑与回收站</div><div class="s">待清理墓碑 0 条 · 回收站 3 项（剩余 2–28 天）</div></div>
+      <span class="badge b-ok">通过</span>
+    </div>
+    <div class="chk">
+      <span class="st"><i class="ic ic--14 ic-check"></i></span>
+      <div class="b"><div class="t">上次备份</div><div class="s">今天 09:12 · 46.2 MB · 云端已同步</div></div>
+      <span class="badge b-ok">正常</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <a class="chk" href="diagnostics.html">
+      <span class="st" style="background:var(--world-50);color:var(--world-800)"><i class="ic ic--14 ic-e-clock"></i></span>
+      <div class="b"><div class="t">重新检查</div><div class="s">约 2 秒，只读，不修改数据</div></div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+    <a class="chk" href="diagnostics.html">
+      <span class="st" style="background:var(--world-50);color:var(--world-800)"><i class="ic ic--14 ic-export"></i></span>
+      <div class="b"><div class="t">导出诊断包</div><div class="s">脱敏日志，仅客服排障使用</div></div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+  </section>
+
+  <p class="t11 muted" style="text-align:center;padding:var(--s3) 0 var(--s2);line-height:1.8">
+    自检不会修改任何账目；清理只删除「没有对应流水」的图片文件。<br>如果数据库校验失败，会引导你恢复最近的快照或导入备份。
+  </p>
+
+</main>
+
+<script src="app.js" defer></script>
+</body>
+</html>

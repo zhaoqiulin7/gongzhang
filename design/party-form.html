@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>编辑对象 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .types{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .type{display:grid;place-items:center;height:44px;border-radius:var(--r-sm);
+    background:var(--surface);border:1px solid var(--line);font-size:var(--t-12);font-weight:700;color:var(--ink-2)}
+  .type--on{background:var(--world-800);border-color:var(--world-800);color:var(--on-green)}
+  .danger-note{font-size:var(--t-11);color:var(--muted);line-height:1.7;padding:var(--s3) var(--s4) 0}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="parties.html" aria-label="返回对象库"><i class="ic ic--24 ic-back"></i></a>
+    <div class="grow">
+      <h1>编辑对象</h1>
+      <div class="appsub">工人 · 已关联 12 笔流水</div>
+    </div>
+    <span class="badge b-neutral b-lg">工人</span>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <section class="card">
+    <div class="card-bd">
+      <div class="field">
+        <label class="field-lb">对象类型 <span class="req">*</span></label>
+        <div class="types">
+          <a class="type type--on" href="party-form.html">工人</a>
+          <a class="type" href="party-form.html">班组</a>
+          <a class="type" href="party-form.html">供应商</a>
+          <a class="type" href="party-form.html">业主</a>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-lb" for="f-name">姓名 / 单位 <span class="req">*</span></label>
+        <div class="field-in field-in--lg"><input id="f-name" type="text" value="泥工师傅"></div>
+      </div>
+      <div class="field">
+        <label class="field-lb" for="f-tel">电话</label>
+        <div class="field-in">
+          <i class="ic ic--18 ic-phone" style="color:var(--muted)"></i>
+          <input id="f-tel" type="tel" value="138 0000 0007">
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label class="field-lb">工种</label>
+        <div class="chips" style="padding:0;gap:6px;flex-wrap:wrap;overflow:visible">
+          <a class="chip" href="party-form.html">木工</a>
+          <a class="chip chip--on" href="party-form.html">瓦工</a>
+          <a class="chip" href="party-form.html">油漆</a>
+          <a class="chip" href="party-form.html">水电</a>
+          <a class="chip" href="party-form.html">拆除</a>
+          <a class="chip" href="party-form.html">安装</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <a class="linkrow" href="pricebook.html">
+      <span class="icbox"><i class="ic ic--18 ic-e-book"></i></span>
+      <div class="grow">
+        <div class="t">单价体系</div>
+        <div class="s">泥工 2025 标准价 · 12 项 · 结算单自动带价</div>
+      </div>
+      <span class="u-chip">管理</span>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+  </section>
+
+  <section class="card">
+    <div class="form-grid">
+      <div class="c">
+        <div class="k">未结金额</div>
+        <div class="v" style="color:var(--ok-700)">¥0.00</div>
+      </div>
+      <div class="c">
+        <div class="k">历史流水</div>
+        <div class="v">12 笔</div>
+      </div>
+    </div>
+    <div class="card-ft">
+      <a class="card-link" href="transactions.html">查看该对象的流水<i class="ic ic--14 ic-chr-s"></i></a>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-bd">
+      <div class="field" style="margin-bottom:0">
+        <label class="field-lb" for="f-note">备注</label>
+        <div class="field-in"><input id="f-note" type="text" placeholder="结算习惯、常做的工序、微信名"></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="danger-note">删除会保留历史流水里的名字。若该对象已被流水或结算单引用，只能「停用」，不能再出现在记账选择器里。</p>
+
+</main>
+
+<div class="dock">
+  <div class="actionbar">
+    <a class="btn btn--ghost del" href="parties.html" style="flex:0 0 96px">删除</a>
+    <a class="btn btn--primary" href="parties.html"><i class="ic ic--18 ic-check"></i>保存</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

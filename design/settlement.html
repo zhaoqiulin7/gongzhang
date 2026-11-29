@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN" data-state="confirmed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="confirmed:已确认（部分付款）, paid:已付清">
+<title>结算单 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  /* 单据头 */
+  .sc-head{padding:var(--s4) var(--s4) 0}
+  .sc-party{display:flex;align-items:center;gap:6px;font-size:var(--t-17);font-weight:800;letter-spacing:-.01em}
+  .sc-sub{font-size:var(--t-12);color:var(--muted);margin-top:4px}
+  .sc-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);padding:var(--s3) var(--s4) var(--s4);
+    margin-top:var(--s3);border-top:1px solid var(--line-soft)}
+  .sc-meta .k{font-size:var(--t-11);color:var(--muted)}
+  .sc-meta .v{font-size:var(--t-12);font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+
+  /* 表头 */
+  .tbl-hd{display:grid;grid-template-columns:1.55fr .52fr .58fr .85fr;gap:6px;
+    padding:0 var(--s4) 6px;font-size:var(--t-11);color:var(--muted);font-weight:600}
+  .tbl-hd span:not(:first-child){text-align:right}
+
+  .tbl{padding:0}
+  .tbl-note{padding:10px var(--s4);font-size:var(--t-11);color:var(--muted);border-bottom:1px solid var(--line-soft)}
+  .trow{display:grid;grid-template-columns:1.55fr .52fr .58fr .85fr;gap:6px;
+    align-items:center;padding:11px var(--s4);min-height:52px}
+  .trow + .trow{border-top:1px solid var(--line-soft)}
+  .trow:active{background:var(--surface-2)}
+  .tn{font-size:var(--t-14);font-weight:600;line-height:1.35;min-width:0}
+  .tn small{display:block;font-size:var(--t-11);font-weight:400;color:var(--muted);margin-top:2px}
+  .tq,.tp,.ta{text-align:right;font-size:var(--t-12);font-variant-numeric:tabular-nums}
+  .tq{color:var(--ink-2)}
+  .tp{color:var(--muted)}
+  .ta{font-weight:700}
+  .more{display:flex;align-items:center;justify-content:center;min-height:44px;padding:12px;font-size:var(--t-12);color:var(--world-800);font-weight:600}
+
+  /* 底部合计 */
+  .dock{background:var(--surface);border-top:1px solid var(--line);padding:0 0 var(--safe-bottom)}
+  .sum-bar{display:flex;align-items:baseline;gap:var(--s2);padding:10px var(--s4) 6px}
+  .sum-k{font-size:var(--t-12);color:var(--muted)}
+  .sum-v{margin-left:auto;font-size:var(--t-19);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .sum-v small{font-size:var(--t-11);font-weight:600;color:var(--muted);margin-right:4px}
+  .actionbar{padding:6px var(--s4) 10px}
+
+  /* 状态 */
+  [data-state="draft"] .st-confirmed,[data-state="draft"] .st-paid,
+  [data-state="confirmed"] .st-draft,[data-state="confirmed"] .st-paid,
+  [data-state="paid"] .st-draft,[data-state="paid"] .st-confirmed{display:none}
+  [data-state="draft"] .only-draft{display:flex}
+  .only-draft{display:none}
+  .only-locked{display:none}
+  [data-state="confirmed"] .only-locked,[data-state="paid"] .only-locked{display:flex}
+  [data-state="confirmed"] .only-confirmed,[data-state="paid"] .only-paid{display:flex}
+  .only-confirmed,.only-paid{display:none}
+  [data-state="confirmed"] .trow:active,[data-state="paid"] .trow:active{background:transparent}
+  .locknote{display:none;margin:var(--s3) var(--s4) 0;padding:10px var(--s3);border-radius:var(--r-sm);
+    background:var(--ok-50);border:1px solid var(--ok-100);font-size:var(--t-11);color:var(--ok-700);line-height:1.6}
+  [data-state="confirmed"] .locknote,[data-state="paid"] .locknote{display:block}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="project-detail.html" aria-label="返回项目"><i class="ic ic--24 ic-back"></i></a>
+    <h1>结算单</h1>
+    <span class="badge b-warn b-lg only-confirmed">已确认</span>
+    <span class="badge b-ok b-lg only-paid">已付清</span>
+    <div class="appbar-r">
+      <a class="btn btn--sm btn--ghost" href="pricebook.html">单价</a>
+    </div>
+  </header>
+</div>
+
+<main class="main main--withdock" style="padding-bottom:calc(150px + var(--safe-bottom))">
+
+  <!-- 单据信息 -->
+  <section class="card">
+    <div class="sc-head">
+      <div class="sc-party">泥工师傅<span class="badge b-neutral">泥工</span></div>
+      <div class="sc-sub">保利天悦 12-201 · 建单 2025-04-20</div>
+    </div>
+    <div class="sc-meta">
+      <div><div class="k">单据编号</div><div class="v">JS-20250420</div></div>
+      <div><div class="k">明细</div><div class="v">47 项 · 7 区域</div></div>
+      <div><div class="k">已付</div><div class="v only-confirmed">¥4,227.55</div><div class="v only-paid">¥23,474.15</div></div>
+    </div>
+  </section>
+
+  <div class="tbl-hd" style="margin-top:var(--s4)">
+    <span>施工项目</span><span>数量</span><span>单价</span><span>小计</span>
+  </div>
+
+  <section class="card tbl">
+    <div class="tbl-note">共 47 项 · 7 个区域，以下为前 3 个区域</div>
+
+    <!-- 主卫 -->
+    <div class="zone"><b>主卫</b><span>4 项</span><span class="zsum">小计 <b>¥1,988.95</b></span></div>
+    <div class="trow">
+      <span class="tn">60*120 地砖铺贴<small>㎡</small></span>
+      <span class="tq num">3.33</span>
+      <span class="tp num">65</span>
+      <span class="ta num">216.45</span>
+    </div>
+    <div class="trow">
+      <span class="tn">60*120 墙砖铺贴<small>㎡</small></span>
+      <span class="tq num">20.6</span>
+      <span class="tp num">65</span>
+      <span class="ta num">1,339.00</span>
+    </div>
+    <div class="trow">
+      <span class="tn">碰角<small>m</small></span>
+      <span class="tq num">4.98</span>
+      <span class="tp num">25</span>
+      <span class="ta num">124.50</span>
+    </div>
+    <div class="trow">
+      <span class="tn">墙面归方找平<small>㎡</small></span>
+      <span class="tq num">20.6</span>
+      <span class="tp num">15</span>
+      <span class="ta num">309.00</span>
+    </div>
+
+    <!-- 屋顶 -->
+    <div class="zone"><b>屋顶</b><span>4 项</span><span class="zsum">小计 <b>¥1,740.00</b></span></div>
+    <div class="trow">
+      <span class="tn">楼梯踏步<small>步</small></span>
+      <span class="tq num">1</span>
+      <span class="tp num">100</span>
+      <span class="ta num">100.00</span>
+    </div>
+    <div class="trow">
+      <span class="tn">地砖拼花<small>㎡</small></span>
+      <span class="tq num">8.4</span>
+      <span class="tp num">50</span>
+      <span class="ta num">420.00</span>
+    </div>
+    <div class="trow">
+      <span class="tn">地面花岗岩铺贴<small>㎡</small></span>
+      <span class="tq num">6.7</span>
+      <span class="tp num">50</span>
+      <span class="ta num">335.00</span>
+    </div>
+    <div class="trow">
+      <span class="tn">墙面砖铺贴<small>㎡</small></span>
+      <span class="tq num">17.7</span>
+      <span class="tp num">50</span>
+      <span class="ta num">885.00</span>
+    </div>
+
+    <!-- 客餐厅卧室 -->
+    <div class="zone"><b>客餐厅卧室</b><span>3 项</span><span class="zsum">小计 <b>¥6,576.10</b></span></div>
+    <div class="trow">
+      <span class="tn">地暖保护垫层<small>㎡</small></span>
+      <span class="tq num">79.3</span>
+      <span class="tp num">12</span>
+      <span class="ta num">951.60</span>
+    </div>
+    <div class="trow">
+      <span class="tn">地面 70*150 铺贴<small>㎡</small></span>
+      <span class="tq num">79.3</span>
+      <span class="tp num">65</span>
+      <span class="ta num">5,154.50</span>
+    </div>
+    <div class="trow">
+      <span class="tn">地脚线<small>m</small></span>
+      <span class="tq num">23.5</span>
+      <span class="tp num">20</span>
+      <span class="ta num">470.00</span>
+    </div>
+
+    <a class="more" href="settlement.html">展开其余 36 项</a>
+  </section>
+
+  <div class="locknote">
+    已确认的结算单明细已锁定。要改金额或数量，先「撤销确认」；付款后金额不可改，只能作废重开。
+  </div>
+
+  <div class="sec-hd">
+    <div class="sec-t">付款记录<span class="n only-confirmed">1 笔</span><span class="n only-paid">2 笔</span></div>
+    <span class="sec-meta only-confirmed">累计已付 ¥4,227.55</span>
+    <span class="sec-meta only-paid">已付清 ¥23,474.15</span>
+  </div>
+  <section class="card">
+    <a class="accrow" href="transaction-detail.html">
+      <span class="idx">18</span>
+      <div class="grow"><div class="t">工人工费 · 结算单付款</div><div class="s">建设银行卡 · 05-18</div></div>
+      <div class="v"><div class="a num minus">-4,227.55</div><span class="badge b-ok">已入账</span></div>
+    </a>
+    <a class="accrow only-paid" href="transaction-detail.html">
+      <span class="idx">19</span>
+      <div class="grow"><div class="t">工人工费 · 结算单付清</div><div class="s">建设银行卡 · 05-19</div></div>
+      <div class="v"><div class="a num minus">-19,246.60</div><span class="badge b-ok">已入账</span></div>
+    </a>
+    <div class="accrow only-confirmed">
+      <span class="idx">—</span>
+      <div class="grow"><div class="t">待付余额</div><div class="s">在对账待办里继续付，付完自动结清</div></div>
+      <div class="v"><div class="a num">¥19,246.60</div><span class="badge b-warn">待付</span></div>
+    </div>
+    <div class="accrow only-paid">
+      <span class="idx">—</span>
+      <div class="grow"><div class="t">已结清</div><div class="s">两笔付款已入账，单据归档</div></div>
+      <div class="v"><div class="a num">¥0.00</div><span class="badge b-ok">已付清</span></div>
+    </div>
+  </section>
+
+  <p class="t11 muted" style="text-align:center;padding:var(--s3) 0 0">单价取自「泥工师傅 · 2025 标准价」，写入时已存快照。</p>
+</main>
+
+<div class="dock">
+  <div class="sum-bar">
+    <span class="sum-k">合计 <small style="color:var(--muted)">含调整 +0.00</small></span>
+    <span class="sum-v"><small>¥</small>23,474.15</span>
+  </div>
+  <div class="actionbar only-confirmed">
+    <a class="btn btn--ghost" href="settlement.html">撤销确认</a>
+    <a class="btn btn--primary" href="entry.html?type=expense&amp;cat=工人工费&amp;party=泥工师傅&amp;proj=保利天悦%2012-201&amp;acct=建设银行卡&amp;amt=19246.60&amp;bill=JS-20250420"><i class="ic ic--18 ic-arr"></i>继续付款</a>
+  </div>
+  <div class="actionbar only-paid">
+    <a class="btn btn--ghost" href="transactions.html">查看付款流水</a>
+    <a class="btn btn--primary" href="settlement.html"><i class="ic ic--18 ic-export"></i>打印结算单</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+.ssh/
+.gradle/
+build/
+**/build/
+build-verify/
+android/build-verify/
+local.properties
+*.iml
+.idea/
+.DS_Store
+ios/build/
+*.keystore

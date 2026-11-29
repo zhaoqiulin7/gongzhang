@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="740" viewBox="0 0 1000 740">
+  <title>工账 Logo · 方向 A 定稿 · 几何构造图</title>
+  <defs>
+    <clipPath id="clipA" clipPathUnits="userSpaceOnUse">
+      <rect x="310" y="190" width="432" height="432" rx="96" ry="96"/>
+    </clipPath>
+  </defs>
+  <rect x="0" y="0" width="1000" height="740" fill="#F5EFE3"/>
+  <text x="44" y="56" font-size="15" font-weight="700" fill="#23302A" letter-spacing="0.03em">工账 GONGZHANG · 标识几何构造</text>
+  <text x="44" y="78" font-size="11.5" fill="#6E7268">基础单位 v = 4　·　画布 432 = 108 v　·　模数网格 96 = 24 v</text>
+  <text x="790" y="60" font-size="13" font-weight="700" fill="#23302A">圆规体系</text>
+  <text x="790" y="84" font-size="11.5" font-weight="700" fill="#C0392B">R 96</text>
+  <text x="846" y="84" font-size="11.5" fill="#6E7268">外框圆角 · 书脊</text>
+  <text x="790" y="104" font-size="11.5" font-weight="700" fill="#C0392B">R 24</text>
+  <text x="846" y="104" font-size="11.5" fill="#6E7268">横笔端头</text>
+  <text x="790" y="124" font-size="11.5" font-weight="700" fill="#C0392B">R 22</text>
+  <text x="846" y="124" font-size="11.5" fill="#6E7268">竖笔端头</text>
+  <text x="790" y="144" font-size="11.5" font-weight="700" fill="#C0392B">R 4</text>
+  <text x="846" y="144" font-size="11.5" fill="#6E7268">账格线端头</text>
+  <rect x="310" y="190" width="432" height="432" rx="96" fill="#1E4A38" opacity="0.05"/>
+  <g clip-path="url(#clipA)"><rect x="304" y="184" width="84" height="444" fill="#1E4A38" opacity="0.30"/></g>
+  <rect x="406" y="330" width="312" height="8" rx="4" fill="#1E4A38" opacity="0.24"/>
+  <rect x="406" y="474" width="312" height="8" rx="4" fill="#1E4A38" opacity="0.24"/>
+  <rect x="474" y="310" width="176" height="48" rx="24" fill="#1E4A38" opacity="0.40"/>
+  <rect x="540" y="310" width="44" height="168" rx="22" fill="#1E4A38" opacity="0.40"/>
+  <rect x="474" y="454" width="176" height="48" rx="24" fill="#C0392B" opacity="0.42"/>
+  <g stroke="#1E4A38" stroke-width="0.9" opacity="0.30"><line x1="406" y1="190" x2="406" y2="622"/><line x1="310" y1="286" x2="742" y2="286"/><line x1="502" y1="190" x2="502" y2="622"/><line x1="310" y1="382" x2="742" y2="382"/><line x1="598" y1="190" x2="598" y2="622"/><line x1="310" y1="478" x2="742" y2="478"/><line x1="694" y1="190" x2="694" y2="622"/><line x1="310" y1="574" x2="742" y2="574"/></g>
+  <g fill="none" stroke="#1E4A38" opacity="0.42" stroke-width="1">
+  <circle cx="526" cy="406" r="216" stroke-dasharray="14 6 3 6"/>
+  <circle cx="406" cy="286" r="96" stroke-dasharray="5 5"/>
+  <circle cx="646" cy="286" r="96" stroke-dasharray="5 5"/>
+  <circle cx="406" cy="526" r="96" stroke-dasharray="5 5"/>
+  <circle cx="646" cy="526" r="96" stroke-dasharray="5 5"/>
+  </g>
+  <g stroke="#1E4A38" stroke-width="1.1" opacity="0.7" fill="none">
+  <line x1="406" y1="286" x2="406" y2="190"/>
+  <line x1="406" y1="286" x2="310" y2="286"/>
+  </g>
+  <g stroke="#1E4A38" stroke-width="0.8" opacity="0.45" fill="none">
+  <path d="M402 196 h-14 M400 194 v14"/>
+  </g>
+  <g stroke="#1E4A38" stroke-width="1.4" opacity="0.55">
+  <line x1="382" y1="190" x2="382" y2="622"/>
+  </g>
+  <g stroke="#1E4A38" stroke-width="1" opacity="0.5">
+  <line x1="252" y1="334" x2="800" y2="334" stroke-dasharray="10 5 3 5"/>
+  <line x1="252" y1="478" x2="800" y2="478" stroke-dasharray="10 5 3 5"/>
+  <line x1="562" y1="296" x2="562" y2="516" stroke-dasharray="4 6" opacity="0.7"/>
+  </g>
+  <rect x="474" y="310" width="176" height="192" fill="none" stroke="#1E4A38" stroke-width="1" opacity="0.4"/>
+  <rect x="406" y="190" width="312" height="432" fill="none" stroke="#1E4A38" stroke-width="0.9" opacity="0.28"/>
+  <g stroke="#23302A" stroke-width="0.9"><line x1="310" y1="144" x2="742" y2="144"/></g><polygon points="310,144 317,140.8 317,147.2" fill="#23302A"/><polygon points="742,144 735,140.8 735,147.2" fill="#23302A"/><g stroke="#23302A" stroke-width="0.8" opacity="0.55"><line x1="310" y1="190" x2="310" y2="138"/><line x1="742" y1="190" x2="742" y2="138"/></g><text x="526" y="137" text-anchor="middle" font-size="15" font-weight="700" fill="#C0392B">432</text>
+  <text x="418" y="274" font-size="15" font-weight="700" fill="#C0392B">R 96</text>
+  <g stroke="#23302A" stroke-width="0.9"><line x1="310" y1="664" x2="382" y2="664"/></g><polygon points="310,664 317,660.8 317,667.2" fill="#23302A"/><polygon points="382,664 375,660.8 375,667.2" fill="#23302A"/><g stroke="#23302A" stroke-width="0.8" opacity="0.55"><line x1="310" y1="622" x2="310" y2="670"/><line x1="382" y1="622" x2="382" y2="670"/></g><text x="346" y="657" text-anchor="middle" font-size="15" font-weight="700" fill="#C0392B">72</text><text x="346" y="681" text-anchor="middle" font-size="11.5" fill="#6E7268">18 v　= S / 6</text>
+  <g stroke="#23302A" stroke-width="0.9"><line x1="474" y1="664" x2="650" y2="664"/></g><polygon points="474,664 481,660.8 481,667.2" fill="#23302A"/><polygon points="650,664 643,660.8 643,667.2" fill="#23302A"/><g stroke="#23302A" stroke-width="0.8" opacity="0.55"><line x1="474" y1="502" x2="474" y2="670"/><line x1="650" y1="502" x2="650" y2="670"/></g><text x="562" y="657" text-anchor="middle" font-size="15" font-weight="700" fill="#C0392B">176</text><text x="562" y="681" text-anchor="middle" font-size="11.5" fill="#6E7268">44 v　字框宽</text>
+  <g stroke="#23302A" stroke-width="0.9"><line x1="804" y1="310" x2="804" y2="502"/></g><polygon points="804,310 800.8,317 807.2,317" fill="#23302A"/><polygon points="804,502 800.8,495 807.2,495" fill="#23302A"/><g stroke="#23302A" stroke-width="0.8" opacity="0.55"><line x1="650" y1="310" x2="810" y2="310"/><line x1="650" y1="502" x2="810" y2="502"/></g><text x="812" y="411" text-anchor="start" font-size="15" font-weight="700" fill="#C0392B">192</text><text x="812" y="427" text-anchor="start" font-size="11.5" fill="#6E7268">48 v　字框高</text>
+  <g stroke="#23302A" stroke-width="0.9"><line x1="248" y1="334" x2="248" y2="478"/></g><polygon points="248,334 244.8,341 251.2,341" fill="#23302A"/><polygon points="248,478 244.8,471 251.2,471" fill="#23302A"/><g stroke="#23302A" stroke-width="0.8" opacity="0.55"><line x1="304" y1="334" x2="242" y2="334"/><line x1="304" y1="478" x2="242" y2="478"/></g><text x="240" y="411" text-anchor="end" font-size="15" font-weight="700" fill="#C0392B">144</text><text x="240" y="427" text-anchor="end" font-size="11.5" fill="#6E7268">= S / 3</text>
+  <g stroke="#23302A" stroke-width="0.9"><line x1="672" y1="310" x2="672" y2="358"/></g><polygon points="672,310 668.8,317 675.2,317" fill="#23302A"/><polygon points="672,358 668.8,351 675.2,351" fill="#23302A"/><g stroke="#23302A" stroke-width="0.8" opacity="0.55"><line x1="650" y1="310" x2="678" y2="310"/><line x1="650" y1="358" x2="678" y2="358"/></g><text x="680" y="339" text-anchor="start" font-size="15" font-weight="700" fill="#C0392B">48</text><text x="680" y="355" text-anchor="start" font-size="11.5" fill="#6E7268">12 v</text>
+  <g stroke="#23302A" stroke-width="0.9"><line x1="540" y1="284" x2="584" y2="284"/></g><polygon points="540,284 547,280.8 547,287.2" fill="#23302A"/><polygon points="584,284 577,280.8 577,287.2" fill="#23302A"/><g stroke="#23302A" stroke-width="0.8" opacity="0.55"><line x1="540" y1="310" x2="540" y2="278"/><line x1="584" y1="310" x2="584" y2="278"/></g><text x="562" y="277" text-anchor="middle" font-size="15" font-weight="700" fill="#C0392B">44</text><text x="562" y="300" text-anchor="middle" font-size="11.5" fill="#6E7268">11 v　竖笔</text>
+  <g stroke="#1E4A38" stroke-width="0.9" opacity="0.55" fill="none" stroke-dasharray="4 3">
+  <circle cx="498" cy="334" r="24"/>
+  <circle cx="626" cy="334" r="24"/>
+  <circle cx="498" cy="478" r="24"/>
+  <circle cx="626" cy="478" r="24"/>
+  </g>
+</svg>

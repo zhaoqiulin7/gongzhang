@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN" data-state="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:全部流水, unsettled:仅未结清, empty:空月份">
+<title>流水明细 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .mi{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-12);color:var(--muted)}
+  .mi b{color:var(--ink-2);font-weight:600}
+  .flow-rel{display:flex;align-items:center;gap:6px;margin-top:6px}
+  /* 状态：仅未结清 */
+  [data-state="unsettled"] [data-settled="1"]{display:none}
+  [data-state="unsettled"] .daygrp .sum{display:none}
+  [data-state="unsettled"] .only-default{display:none}
+  [data-state="unsettled"] .fbar.only-unsettled{display:flex}
+  .only-unsettled{display:none}
+  .fbar.only-unsettled{display:none}
+  .fbar{display:flex;align-items:center;gap:var(--s2);padding:10px var(--s3);
+    background:var(--warn-50);border:1px solid var(--warn-100);border-radius:var(--r-sm);
+    font-size:var(--t-12);color:var(--warn-700);margin-bottom:var(--s3)}
+  .fbar b{font-weight:700}
+  .fbar a{margin-left:auto;font-weight:600;color:var(--warn-700);text-decoration:underline;text-underline-offset:2px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:flex-end;padding-left:10px}
+  /* 状态：空月份 */
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <h1>流水明细</h1>
+    <span class="badge b-neutral b-lg">10 笔</span>
+    <div class="appbar-r">
+      <div class="monthsw">
+        <a href="#" aria-label="上个月" data-month-prev><i class="ic ic--18 ic-chl"></i></a>
+        <span class="m" data-month-label>2025年5月</span>
+        <a href="#" aria-label="下个月" data-month-next><i class="ic ic--18 ic-chr"></i></a>
+      </div>
+    </div>
+  </header>
+</div>
+
+<main class="main main--withtab">
+
+  <!-- 月度汇总 -->
+  <section class="card only-data only-default">
+    <div class="monthbar">
+      <span class="t">当月收支总汇 <span class="badge b-neutral">现金口径</span></span>
+      <span class="v num">结余 +46,750.00</span>
+    </div>
+    <div class="monthbar-2">
+      <div class="c">
+        <span class="k"><i class="ic ic--14 ic-arr" style="transform:rotate(45deg)"></i>总收入</span>
+        <span class="v num plus">+77,000.00</span>
+      </div>
+      <div class="c">
+        <span class="k"><i class="ic ic--14 ic-arr" style="transform:rotate(-45deg)"></i>总支出</span>
+        <span class="v num minus">-30,250.00</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 仅未结清的筛选条 -->
+  <div class="fbar only-unsettled">
+    <i class="ic ic--16 ic-bell"></i>
+    <span>已筛选 <b>未结清 4 笔</b> · 合计 <b>¥20,550.00</b></span>
+    <a href="transactions.html">取消</a>
+  </div>
+
+  <!-- 筛选 chips -->
+  <div class="chips only-data">
+    <a class="chip chip--on" href="transactions.html">全部</a>
+    <a class="chip" href="transactions.html">支出</a>
+    <a class="chip" href="transactions.html">收入</a>
+    <a class="chip" href="transactions.html">转账</a>
+    <a class="chip chip--warn" href="transactions.html?state=unsettled">未结清 <span class="c">4</span></a>
+    <a class="chip" href="transactions.html" aria-label="更多筛选" style="padding:0 14px"><i class="ic ic--16 ic-search"></i></a>
+  </div>
+
+  <div data-month-body>
+  <!-- 5月18日 -->
+  <div class="daygrp only-data">
+    <span class="d">5月18日</span><span class="w">今天</span>
+    <span class="sum"><span>支 <b class="minus">¥12,377.55</b></span><span>收 <b class="plus">¥42,000.00</b></span></span>
+  </div>
+
+  <div class="card only-data">
+    <a class="flow" href="transaction-detail.html">
+      <div class="flow-top">
+        <span class="flow-t">工人工费</span>
+        <span class="flow-amt num minus">-5,300.00</span>
+      </div>
+      <div class="flow-bot">
+        <span class="flow-pj">保利天悦 12-201</span>
+        <span class="flow-s">木工老张 · 微信零钱</span>
+        <span class="badge b-warn">未结清</span>
+      </div>
+    </a>
+    <a class="flow" href="transaction-detail.html" data-settled="1">
+      <div class="flow-top">
+        <span class="flow-t">工程进度款</span>
+        <span class="flow-amt num plus">+42,000.00</span>
+      </div>
+      <div class="flow-bot">
+        <span class="flow-pj">保利天悦 12-201</span>
+        <span class="flow-s">业主王先生 · 建设银行卡</span>
+        <span class="badge b-ok">已结清</span>
+      </div>
+    </a>
+    <a class="flow" href="transaction-detail.html">
+      <div class="flow-top">
+        <span class="flow-t">泥工辅材</span>
+        <span class="flow-amt num minus">-2,850.00</span>
+      </div>
+      <div class="flow-bot">
+        <span class="flow-pj">保利天悦 12-201</span>
+        <span class="flow-s">瓷砖东哥 · 建设银行卡</span>
+        <span class="badge b-warn">待确认</span>
+      </div>
+    </a>    <a class="flow" href="transaction-detail.html">
+      <div class="flow-top">
+        <span class="flow-t">工人工费 · 结算单付款</span>
+        <span class="flow-amt num minus">-4,227.55</span>
+      </div>
+      <div class="flow-bot">
+        <span class="flow-pj">保利天悦 12-201</span>
+        <span class="flow-s">泥工师傅 · 建设银行卡</span>
+        <span class="badge b-ok">已结清</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- 5月17日 -->
+  <div class="daygrp only-data">
+    <span class="d">5月17日</span><span class="w">昨天</span>
+    <span class="sum"><span>支 <b class="minus">¥4,600.00</b></span></span>
+  </div>
+
+  <div class="card only-data">
+    <a class="flow" href="transaction-detail.html">
+      <div class="flow-top">
+        <span class="flow-t">工人工费</span>
+        <span class="flow-amt num minus">-4,600.00</span>
+      </div>
+      <div class="flow-bot">
+        <span class="flow-pj">绿城西溪诚园 5-802</span>
+        <span class="flow-s">泥工老李 · 招商银行卡</span>
+        <span class="badge b-warn">未结清</span>
+      </div>
+    </a>
+    <a class="flow" href="transaction-detail.html" data-settled="1">
+      <div class="flow-top">
+        <span class="flow-t">内部调账</span>
+        <span class="flow-amt num">15,000.00</span>
+      </div>
+      <div class="flow-bot">
+        <span class="flow-pj">建设银行卡 → 微信零钱</span>
+        <span class="flow-s">提备用金 · 不计损益</span>
+        <span class="badge b-transfer">调账</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- 5月15日 -->
+  <div class="daygrp only-data">
+    <span class="d">5月15日</span><span class="w">周四</span>
+    <span class="sum"><span>支 <b class="minus">¥7,800.00</b></span></span>
+  </div>
+
+  <div class="card only-data">
+    <a class="flow" href="transaction-detail.html">
+      <div class="flow-top">
+        <span class="flow-t">五金电料</span>
+        <span class="flow-amt num minus">-7,800.00</span>
+      </div>
+      <div class="flow-bot">
+        <span class="flow-pj">保利天悦 12-201</span>
+        <span class="flow-s">金牌管业 · 招商银行卡</span>
+        <span class="badge b-warn">未结清</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- 5月14日 -->
+  <div class="daygrp only-data" data-settled="1">
+    <span class="d">5月14日</span><span class="w">周三</span>
+    <span class="sum"><span>支 <b class="minus">¥3,200.00</b></span></span>
+  </div>
+
+  <div class="card only-data" data-settled="1">
+    <a class="flow" href="transaction-detail.html" data-settled="1">
+      <div class="flow-top">
+        <span class="flow-t">油漆涂料</span>
+        <span class="flow-amt num minus">-3,200.00</span>
+      </div>
+      <div class="flow-bot">
+        <span class="flow-pj">绿城西溪诚园 5-802</span>
+        <span class="flow-s">油漆刘师傅 · 微信零钱</span>
+        <span class="badge b-ok">已结清</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- 5月8日 -->
+  <div class="daygrp only-data" data-settled="1">
+    <span class="d">5月8日</span><span class="w">周四</span>
+    <span class="sum"><span>收 <b class="plus">¥35,000.00</b></span></span>
+  </div>
+
+  <div class="card only-data" data-settled="1">
+    <a class="flow" href="transaction-detail.html" data-settled="1">
+      <div class="flow-top">
+        <span class="flow-t">工程进度款</span>
+        <span class="flow-amt num plus">+35,000.00</span>
+      </div>
+      <div class="flow-bot">
+        <span class="flow-pj">绿城西溪诚园 5-802</span>
+        <span class="flow-s">业主李女士 · 建设卡</span>
+        <span class="badge b-ok">已结清</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- 5月5日 -->
+  <div class="daygrp only-data" data-settled="1">
+    <span class="d">5月5日</span><span class="w">周一</span>
+    <span class="sum"><span>支 <b class="minus">¥6,500.00</b></span></span>
+  </div>
+
+  <div class="card only-data" data-settled="1">
+    <a class="flow" href="transaction-detail.html" data-settled="1">
+      <div class="flow-top">
+        <span class="flow-t">工人工费</span>
+        <span class="flow-amt num minus">-6,500.00</span>
+      </div>
+      <div class="flow-bot">
+        <span class="flow-pj">保利天悦 12-201</span>
+        <span class="flow-s">水电赵师傅 · 微信零钱</span>
+        <span class="badge b-ok">已结清</span>
+      </div>
+    </a>
+  </div>
+
+  </div>
+
+  <p class="t11 muted only-data only-default" style="text-align:center;padding:var(--s4) 0 0">已载入 10 笔流水记录 · 转账不计入收支</p>
+
+  <!-- 空月份 -->
+  <section class="only-empty">
+    <div class="card mt2">
+      <div class="empty">
+        <i class="ic ic-e-clock empty-ico"></i>
+        <p class="empty-t">这个月还没有流水</p>
+        <p class="empty-s">2025年6月还没有记过账。换个月份看看，或现在记一笔。</p>
+        <a class="btn btn--primary" href="entry.html"><i class="ic ic--18 ic-plus"></i>记一笔</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="dock">
+  <a class="fab" href="entry.html" aria-label="记一笔"><i class="ic ic-fab ic--24"></i></a>
+  <nav class="tabbar" aria-label="主导航">
+    <a class="tab" href="home.html">
+      <i class="ic tab-ico off ic-tab-home"></i><i class="ic tab-ico on ic-tab-home-on"></i>
+      <span class="tab-lb">首页</span>
+    </a>
+    <a class="tab on" href="transactions.html" aria-current="page">
+      <i class="ic tab-ico off ic-tab-flow"></i><i class="ic tab-ico on ic-tab-flow-on"></i>
+      <span class="tab-lb">流水</span>
+    </a>
+    <a class="tab" href="projects.html">
+      <i class="ic tab-ico off ic-tab-pj"></i><i class="ic tab-ico on ic-tab-pj-on"></i>
+      <span class="tab-lb">项目</span>
+    </a>
+    <a class="tab" href="reconciliation.html">
+      <i class="ic tab-ico off ic-tab-rec"></i><i class="ic tab-ico on ic-tab-rec-on"></i>
+      <span class="tab-badge num">7</span>
+      <span class="tab-lb">对账</span>
+    </a>
+    <a class="tab" href="profile.html">
+      <i class="ic tab-ico off ic-tab-me"></i><i class="ic tab-ico on ic-tab-me-on"></i>
+      <span class="tab-lb">我的</span>
+    </a>
+  </nav>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

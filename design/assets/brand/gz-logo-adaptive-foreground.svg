@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  工账 GONGZHANG · 定稿 v3 · Android 自适应图标前景层
+  透明底，只放「工字 + 朱红」。内容收在 264 = 66dp×4 的安全圆内，
+  任意圆形 / 方形 / squircle 遮罩都不会切到几何。
+  配套：gz-logo-adaptive-background.svg（#1E4A38 满版底色）。
+  说明：徽章版不放书脊——书脊贴卡片左沿，在自适应图标里必然被遮罩切掉。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" shape-rendering="geometricPrecision">
+  <title>工账 Logo · 定稿 v3 · 自适应图标前景</title>
+  <g transform="translate(216,216) scale(0.846) translate(-248,-216)">
+    <rect x="132" y="112" width="232" height="60" rx="30" fill="#FDFAF3"/>
+    <rect x="218" y="112" width="60" height="208" rx="30" fill="#FDFAF3"/>
+    <rect x="132" y="260" width="232" height="60" rx="30" fill="#E8604A"/>
+  </g>
+</svg>

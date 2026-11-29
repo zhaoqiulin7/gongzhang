@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>流水详情 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .amtcard{padding:var(--s4)}
+  .ac-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ac-cat{font-size:var(--t-14);font-weight:600;color:var(--ink-2)}
+  .ac-k{font-size:var(--t-12);color:var(--muted);margin-top:14px}
+  .ac-v{font-size:var(--t-30);font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-top:1px;
+    font-variant-numeric:tabular-nums}
+  .ac-foot{display:flex;align-items:center;gap:var(--s3);margin-top:12px;padding-top:11px;border-top:1px solid var(--line-soft);
+    font-size:var(--t-12);color:var(--muted)}
+  .ac-foot .num{color:var(--ink-2);font-weight:600}
+  .ckrow{display:flex;align-items:flex-start;gap:var(--s3);padding:13px var(--s4)}
+  .ckrow + .ckrow{border-top:1px solid var(--line-soft)}
+  .ckrow .b{flex:1;min-width:0}
+  .ckrow .t{font-size:var(--t-14);font-weight:600;display:flex;align-items:center;gap:5px}
+  .ckrow .s{font-size:var(--t-11);color:var(--muted);margin-top:2px;line-height:1.5}
+  .note-box{
+    margin:0 var(--s4) var(--s4);padding:11px var(--s3);
+    background:var(--surface-2);border:1px solid var(--line-soft);border-radius:var(--r-sm);
+    font-size:var(--t-12);line-height:1.65;color:var(--ink-2);
+  }
+  .vouch{position:relative;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--line)}
+  .vouch img{width:100%;height:206px;object-fit:cover;display:block}
+  .vtag{
+    position:absolute;left:8px;bottom:8px;
+    background:rgba(22,56,40,.86);color:var(--cream);
+    font-size:var(--t-11);font-weight:600;padding:4px 8px;border-radius:5px;
+  }
+  .vmore{position:absolute;right:8px;bottom:8px;background:rgba(253,250,243,.94);color:var(--ink);
+    font-size:var(--t-11);font-weight:600;padding:4px 8px;border-radius:5px}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="transactions.html" data-back aria-label="返回流水列表"><i class="ic ic--24 ic-back"></i></a>
+    <h1>流水详情</h1>
+    <div class="appbar-r">
+      <a class="back" href="#" aria-label="分享这笔流水" style="margin:0"><i class="ic ic--22 ic-copy"></i></a>
+    </div>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <!-- 金额 -->
+  <section class="card">
+    <div class="amtcard">
+      <div class="ac-top">
+        <span class="badge b-accent b-lg">支出</span>
+        <span class="ac-cat">工人工费</span>
+        <span class="badge b-neutral" style="margin-left:auto">现金口径</span>
+        <span class="badge b-warn">未结清</span>
+      </div>
+      <div class="ac-k">交易金额</div>
+      <div class="ac-v minus">-¥5,300.00</div>
+      <div class="ac-foot">
+        <span>发生日期 <span class="num">2025-05-18</span></span>
+        <span style="margin-left:auto">单号 <span class="num">tx-001</span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 核账与结算控制 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="card-hd">
+      <h2><i class="ic ic--18 ic-check"></i>现场核账与结算控制</h2>
+      <span class="r">优化不改账 · 实时联动</span>
+    </div>
+
+    <div class="ckrow">
+      <div class="b">
+        <div class="t">确认计入现金余额 <span class="badge b-ok">已计入</span></div>
+        <div class="s">已确认计入工程现金账本，纳入期末结余统计</div>
+      </div>
+      <button type="button" class="switch switch--on" data-sw role="switch" aria-checked="true" aria-label="确认计入现金余额" style="margin-top:2px"></button>
+    </div>
+
+    <div class="ckrow">
+      <div class="b">
+        <div class="t">往来款结清状态 <span class="badge b-warn">未结清待对账</span></div>
+        <div class="s">计入对账单［未结应收 / 应付］，可在对账页批量处理</div>
+      </div>
+      <a class="btn btn--sm btn--accent" href="#" data-settle-detail style="margin-top:2px;flex-shrink:0">立即结清</a>
+    </div>
+  </section>
+
+  <!-- 单据明细 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="card-hd">
+      <h2><i class="ic ic--18 ic-e-book"></i>单据明细字段</h2>
+      <span class="r">建单 2025-05-18 10:24</span>
+    </div>
+    <div class="card-bd--flush">
+      <div class="kv">
+        <span class="k"><i class="ic ic--16" style="--i:url(assets/icons/tab_me_off.svg)"></i>往来对象</span>
+        <span class="v">木工老张 <span class="badge b-neutral">工人</span></span>
+      </div>
+      <div class="kv">
+        <span class="k"><i class="ic ic--16" style="--i:url(assets/icons/icon_copy.svg)"></i>收支分类</span>
+        <span class="v">工人工费</span>
+      </div>
+      <div class="kv">
+        <span class="k"><i class="ic ic--16" style="--i:url(assets/icons/icon_export.svg)"></i>结算账户</span>
+        <span class="v">微信零钱</span>
+      </div>
+      <a class="kv" href="project-detail.html">
+        <span class="k"><i class="ic ic--16 ic-e-project"></i>归属项目</span>
+        <span class="v" style="color:var(--link)">保利天悦 12-201 雅苑全案<i class="ic ic--16 ic-chr-s"></i></span>
+      </a>
+      <div class="kv">
+        <span class="k"><i class="ic ic--16 ic-check"></i>经手人</span>
+        <span class="v">陈工长</span>
+      </div>
+    </div>
+    <div style="padding-top:var(--s3)">
+      <div style="padding:0 var(--s4);font-size:var(--t-11);color:var(--muted);font-weight:600;margin-bottom:5px">备注与施工说明</div>
+      <div class="note-box">客厅悬浮吊顶与轻钢龙骨打底工费结款，含 4 个工 2 天半。</div>
+    </div>
+  </section>
+
+  <!-- 凭证 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="card-hd">
+      <h2><i class="ic ic--18 ic-camera"></i>单据凭证照片</h2>
+      <span class="r">全屏比对<i class="ic ic--14 ic-chr-s"></i></span>
+    </div>
+    <div style="padding:0 var(--s4) var(--s4)">
+      <div class="vouch">
+        <img src="assets/img/voucher-1.jpg" alt="客厅吊顶工费纸质收据与转账凭证照片" width="336" height="206">
+        <span class="vtag">现场纸质单据留底 · 1 份</span>
+        <span class="vmore">查看原图</span>
+      </div>
+    </div>
+  </section>
+
+  <p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s1)">修改流水不影响已生成的快照 · 可在回收站 30 天内恢复</p>
+
+</main>
+
+<div class="dock">
+  <div class="actionbar">
+    <a class="btn btn--danger" href="transactions.html" style="flex:0 0 132px"><i class="ic ic--18 ic-e-clear"></i>移入回收站</a>
+    <a class="btn btn--primary" href="entry.html"><i class="ic ic--18 ic-copy"></i>重新编辑流水</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

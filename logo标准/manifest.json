@@ -1,0 +1,346 @@
+[
+  {
+    "name": "icon_back",
+    "w": 24,
+    "h": 44,
+    "kind": "line",
+    "sw": 2,
+    "note": "返回箭头。5 页复用（原 ic_back / icon_back / ico_back / nav_back 四个命名统一为此）"
+  },
+  {
+    "name": "icon_close",
+    "w": 40,
+    "h": 40,
+    "kind": "line",
+    "sw": 2,
+    "note": "关闭 ✕。原 ico_close / ic_close / pv_close 三个命名统一"
+  },
+  {
+    "name": "icon_more",
+    "w": 44,
+    "h": 44,
+    "kind": "line",
+    "sw": 2,
+    "note": "更多 ⋯，三点实心（描边圆在 44 尺寸下内径只剩 1，会看成空心圈）"
+  },
+  {
+    "name": "icon_chevron_right_sm",
+    "w": 24,
+    "h": 24,
+    "kind": "line",
+    "sw": 2,
+    "note": "行内小箭头，用于列表行右侧"
+  },
+  {
+    "name": "icon_chevron_right",
+    "w": 40,
+    "h": 40,
+    "kind": "line",
+    "sw": 2,
+    "note": "大箭头，用于年份/月份切换"
+  },
+  {
+    "name": "icon_chevron_left",
+    "w": 40,
+    "h": 40,
+    "kind": "line",
+    "sw": 2,
+    "note": "大左箭头"
+  },
+  {
+    "name": "icon_chevron_down",
+    "w": 16,
+    "h": 16,
+    "kind": "line",
+    "sw": 1.6,
+    "note": "小下拉箭头，用于筛选条件"
+  },
+  {
+    "name": "icon_arrow_left",
+    "w": 32,
+    "h": 56,
+    "kind": "line",
+    "sw": 2,
+    "note": "页码/翻页左箭头（比 icon_chevron_left 更瘦长）"
+  },
+  {
+    "name": "icon_arrow_right",
+    "w": 32,
+    "h": 56,
+    "kind": "line",
+    "sw": 2,
+    "note": "页码/翻页右箭头"
+  },
+  {
+    "name": "icon_search",
+    "w": 36,
+    "h": 36,
+    "kind": "line",
+    "sw": 2,
+    "note": "搜索放大镜"
+  },
+  {
+    "name": "icon_clear",
+    "w": 22,
+    "h": 22,
+    "kind": "line",
+    "sw": 2,
+    "note": "清除 ×，叠在 44 圆底上使用（圆底由 CSS 画，不切图）"
+  },
+  {
+    "name": "icon_plus",
+    "w": 44,
+    "h": 44,
+    "kind": "line",
+    "sw": 2,
+    "note": "加号"
+  },
+  {
+    "name": "icon_fab_plus",
+    "w": 52,
+    "h": 52,
+    "kind": "line",
+    "sw": 2.4,
+    "note": "FAB 内的加号，线宽略粗以抵消白底视觉变细"
+  },
+  {
+    "name": "icon_eye",
+    "w": 44,
+    "h": 44,
+    "kind": "line",
+    "sw": 2,
+    "note": "显示金额（眼睛）"
+  },
+  {
+    "name": "icon_eye_off",
+    "w": 44,
+    "h": 44,
+    "kind": "line",
+    "sw": 2,
+    "note": "隐藏金额（划掉的眼睛）"
+  },
+  {
+    "name": "icon_bell",
+    "w": 22,
+    "h": 22,
+    "kind": "line",
+    "sw": 1.6,
+    "note": "提醒铃，用于逾期/临近标记"
+  },
+  {
+    "name": "icon_gear",
+    "w": 22,
+    "h": 22,
+    "kind": "line",
+    "sw": 1.6,
+    "note": "设置齿轮（简化八齿，避免过度复杂的路径影响可维护性）"
+  },
+  {
+    "name": "icon_phone",
+    "w": 26,
+    "h": 26,
+    "kind": "line",
+    "sw": 1.8,
+    "note": "手机号字段前缀图标"
+  },
+  {
+    "name": "icon_export",
+    "w": 26,
+    "h": 26,
+    "kind": "line",
+    "sw": 2,
+    "note": "导出备份。托盘开口向上"
+  },
+  {
+    "name": "icon_import",
+    "w": 26,
+    "h": 26,
+    "kind": "line",
+    "sw": 2,
+    "note": "导入备份/恢复"
+  },
+  {
+    "name": "icon_copy",
+    "w": 26,
+    "h": 26,
+    "kind": "line",
+    "sw": 1.8,
+    "note": "复制信息"
+  },
+  {
+    "name": "icon_camera",
+    "w": 32,
+    "h": 32,
+    "kind": "line",
+    "sw": 2,
+    "note": "添加凭证 / 拍照"
+  },
+  {
+    "name": "icon_backspace",
+    "w": 44,
+    "h": 34,
+    "kind": "line",
+    "sw": 2,
+    "note": "数字键盘退格。左侧菱形收口，与键盘键形一致"
+  },
+  {
+    "name": "icon_checkbox",
+    "w": 20,
+    "h": 20,
+    "kind": "line",
+    "sw": 1.6,
+    "note": "勾选框。勾选态由 CSS 加实心底 + 白勾，故本文件只画勾线"
+  },
+  {
+    "name": "tab_home_off",
+    "w": 48,
+    "h": 48,
+    "kind": "line",
+    "sw": 2,
+    "note": "TabBar 未选中态（线性）。原 page-14 的 38×38 单态版已被此 48×48 双态版取代"
+  },
+  {
+    "name": "tab_home_on",
+    "w": 48,
+    "h": 48,
+    "kind": "solid",
+    "sw": null,
+    "note": "TabBar 选中态（实心）。fill/stroke 均为 currentColor，配色由使用方给"
+  },
+  {
+    "name": "tab_entries_off",
+    "w": 48,
+    "h": 48,
+    "kind": "line",
+    "sw": 2,
+    "note": "TabBar 未选中态（线性）。原 page-14 的 38×38 单态版已被此 48×48 双态版取代"
+  },
+  {
+    "name": "tab_entries_on",
+    "w": 48,
+    "h": 48,
+    "kind": "solid",
+    "sw": null,
+    "note": "TabBar 选中态（实心）。fill/stroke 均为 currentColor，配色由使用方给"
+  },
+  {
+    "name": "tab_projects_off",
+    "w": 48,
+    "h": 48,
+    "kind": "line",
+    "sw": 2,
+    "note": "TabBar 未选中态（线性）。原 page-14 的 38×38 单态版已被此 48×48 双态版取代"
+  },
+  {
+    "name": "tab_projects_on",
+    "w": 48,
+    "h": 48,
+    "kind": "solid",
+    "sw": null,
+    "note": "TabBar 选中态（实心）。fill/stroke 均为 currentColor，配色由使用方给"
+  },
+  {
+    "name": "tab_recon_off",
+    "w": 48,
+    "h": 48,
+    "kind": "line",
+    "sw": 2,
+    "note": "TabBar 未选中态（线性）。原 page-14 的 38×38 单态版已被此 48×48 双态版取代"
+  },
+  {
+    "name": "tab_recon_on",
+    "w": 48,
+    "h": 48,
+    "kind": "solid",
+    "sw": null,
+    "note": "TabBar 选中态（实心）。fill/stroke 均为 currentColor，配色由使用方给"
+  },
+  {
+    "name": "tab_me_off",
+    "w": 48,
+    "h": 48,
+    "kind": "line",
+    "sw": 2,
+    "note": "TabBar 未选中态（线性）。原 page-14 的 38×38 单态版已被此 48×48 双态版取代"
+  },
+  {
+    "name": "tab_me_on",
+    "w": 48,
+    "h": 48,
+    "kind": "solid",
+    "sw": null,
+    "note": "TabBar 选中态（实心）。fill/stroke 均为 currentColor，配色由使用方给"
+  },
+  {
+    "name": "icon_empty_project",
+    "w": 192,
+    "h": 192,
+    "kind": "line",
+    "sw": 3,
+    "note": "空态·项目（账本轮廓）。原 ic_empty_project 192×192"
+  },
+  {
+    "name": "icon_empty_clock",
+    "w": 184,
+    "h": 184,
+    "kind": "line",
+    "sw": 3,
+    "note": "空态·时间（表盘）。原 ic_empty_clock 184×184"
+  },
+  {
+    "name": "icon_empty_calendar",
+    "w": 152,
+    "h": 152,
+    "kind": "line",
+    "sw": 3,
+    "note": "空态·无节假日数据（日历）。原 ic_calendar_empty 152×152"
+  },
+  {
+    "name": "icon_empty_book",
+    "w": 88,
+    "h": 88,
+    "kind": "line",
+    "sw": 3,
+    "note": "空态·流水（小账本）。原 ic_empty_book 88×88"
+  },
+  {
+    "name": "icon_empty_clear",
+    "w": 96,
+    "h": 96,
+    "kind": "line",
+    "sw": 3,
+    "note": "空态·回收站（垃圾桶）。原 ic_empty_clear 96×96"
+  },
+  {
+    "name": "icon_empty_snaps",
+    "w": 76,
+    "h": 76,
+    "kind": "line",
+    "sw": 2.6,
+    "note": "空态·无快照（层叠卡片 + 镜头）。原 icon_empty_snaps 76×76"
+  },
+  {
+    "name": "icon_attach_empty",
+    "w": 158,
+    "h": 152,
+    "kind": "line",
+    "sw": 3,
+    "note": "空态·无凭证（虚线框 + 相机）。原 att_empty 158×152"
+  },
+  {
+    "name": "brand_mark",
+    "w": 432,
+    "h": 432,
+    "kind": "brand",
+    "sw": null,
+    "note": "定稿 v3 · 深底反白（#1E4A38 卡片 + #0F2A1D 书脊 + 米白工字 + #E8604A 提亮朱红）。用于 splash_mark_dark（400）/ hero_mark 深色态（96）。逐字节复制自 brand/gz-logo-icon-reverse.svg，非重建件。Android 自适应图标不要用本件当前景，改用 brand/gz-logo-adaptive-foreground.svg + -background.svg。"
+  },
+  {
+    "name": "brand_mark_light",
+    "w": 432,
+    "h": 432,
+    "kind": "brand",
+    "sw": null,
+    "note": "定稿 v3 · 浅底主标（#FDFAF3 卡片 + #1E4A38 书脊/工字 + #C0392B 底横 + #CDBB98 账格线）。用于 splash_mark_light（400）/ hero_mark 浅色态（96）。**与 brand_mark 是两套色，不可互换或合并** 逐字节复制自 brand/gz-logo-icon.svg，非重建件。"
+  }
+]

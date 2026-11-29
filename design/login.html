@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN" data-pin="fixed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>登录 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .lg-top{padding:var(--s6) var(--s5) 0;text-align:center}
+  .lg-mark{width:64px;height:64px;border-radius:18px;box-shadow:var(--shadow-2);margin:0 auto}
+  .lg-t{font-size:var(--t-19);font-weight:800;letter-spacing:-.01em;margin-top:var(--s4)}
+  .lg-s{font-size:var(--t-12);color:var(--muted);margin-top:6px;line-height:1.7}
+  .lg-body{padding:var(--s5) var(--s4) 0}
+  .code-row{display:flex;gap:var(--s2)}
+  .code-row .field-in{flex:1;min-width:0}
+  .code-btn{flex:0 0 auto;height:52px;padding:0 12px;border-radius:var(--r-sm);
+    border:1px solid var(--line);background:var(--world-50);color:var(--world-800);
+    font-size:var(--t-12);font-weight:700;display:inline-flex;align-items:center}
+  .code-btn:active{background:var(--world-100)}
+  .agree{display:flex;align-items:flex-start;gap:8px;margin-top:var(--s4);font-size:var(--t-11);
+    color:var(--muted);line-height:1.7}
+  .ck{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line-strong);
+    background:var(--surface);flex-shrink:0;display:grid;place-items:center;color:transparent;margin-top:1px}
+  .ck.on{background:var(--world-800);border-color:var(--world-800);color:var(--on-green)}
+  .agree a{color:var(--world-800);text-decoration:underline;text-underline-offset:2px}
+  .skip{display:block;text-align:center;min-height:44px;line-height:44px;margin-top:var(--s2);
+    font-size:var(--t-12);font-weight:600;color:var(--ink-2)}
+  .foot{text-align:center;font-size:var(--t-11);color:var(--muted);line-height:1.7;
+    padding:var(--s4) var(--s5) calc(var(--s4) + var(--safe-bottom))}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="cloud.html" aria-label="返回"><i class="ic ic--24 ic-close"></i></a>
+    <h1>登录</h1>
+  </header>
+</div>
+
+<main>
+  <div class="lg-top">
+    <img class="lg-mark" src="assets/brand/gz-logo-icon.svg" alt="工账" width="64" height="64">
+    <div class="lg-t">登录后自动备份</div>
+    <div class="lg-s">手机丢了、换新机时，登录就能把账本找回来。<br>不登录也能完整记账，只是没有云备份。</div>
+  </div>
+
+  <div class="lg-body">
+    <section class="card">
+      <div class="card-bd">
+        <div class="field">
+          <label class="field-lb" for="f-tel">手机号 <span class="req">*</span></label>
+          <div class="field-in field-in--lg">
+            <i class="ic ic--18 ic-phone" style="color:var(--muted)"></i>
+            <input id="f-tel" type="tel" inputmode="numeric" placeholder="138 0000 0000" autocomplete="tel">
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label class="field-lb" for="f-code">验证码 <span class="req">*</span></label>
+          <div class="code-row">
+            <div class="field-in">
+              <input id="f-code" type="text" inputmode="numeric" placeholder="6 位数字" autocomplete="one-time-code">
+            </div>
+            <a class="code-btn" href="login.html">获取验证码</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="agree">
+      <span class="ck on"><i class="ic ic--14 ic-check"></i></span>
+      <span>我已阅读并同意 <a href="about.html">用户协议</a> 与 <a href="about.html">隐私政策</a>；手机号仅用于登录与找回备份，不会用于其他用途。</span>
+    </div>
+
+    <a class="btn btn--primary btn--lg btn--block" href="cloud.html" style="margin-top:var(--s4)">
+      登录并开启备份
+    </a>
+
+    <a class="skip" href="home.html">暂不登录，先记我的账</a>
+  </div>
+
+  <p class="foot">账本默认只存在本机，开启云备份后才会上传<br>可随时在「我的 → 云备份」关闭并删除</p>
+</main>
+
+<script src="app.js" defer></script>
+</body>
+</html>

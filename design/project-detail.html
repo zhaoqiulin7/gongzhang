@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>项目详情 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .pj-hero{padding:var(--s4)}
+  .hero-top{display:flex;align-items:center;gap:var(--s2)}
+  .hero-t{font-size:var(--t-17);font-weight:800;letter-spacing:-.01em;line-height:1.3;margin-top:9px}
+  .hero-info{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:var(--t-12);color:var(--muted)}
+  .hero-info span{display:inline-flex;align-items:center;gap:4px}
+  .hero-info b{color:var(--ink-2);font-weight:600}
+  .hero-dates{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft)}
+  .hero-dates .k{font-size:var(--t-11);color:var(--muted)}
+  .hero-dates .v{font-size:var(--t-12);font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stsel{display:inline-flex;align-items:center;gap:4px;height:44px;padding:0 10px;
+    border-radius:var(--r-xs);background:var(--world-50);border:1px solid var(--line);
+    font-size:var(--t-11);font-weight:600;color:var(--link)}
+
+  .collapsed-hd{display:flex;align-items:center;gap:var(--s2);padding:13px var(--s4);min-height:48px}
+  .collapsed-hd .n{font-size:var(--t-11);font-weight:700;color:var(--muted);width:14px}
+  .collapsed-hd .t{font-size:var(--t-14);font-weight:700}
+  .collapsed-hd .m{margin-left:auto;font-size:var(--t-12);color:var(--muted)}
+  .collapsed-hd .m b{color:var(--ink-2);font-weight:600}
+  .collapsed-hd .badge{margin-left:4px}
+
+  /* 进度节点 */
+  .node{display:flex;gap:10px;padding:11px var(--s4)}
+  .node + .node{border-top:1px solid var(--line-soft)}
+  .node-ck{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line-strong);
+    display:grid;place-items:center;color:transparent;flex-shrink:0;margin-top:1px}
+  .node-ck.done{background:var(--world-800);border-color:var(--link);color:var(--on-green)}
+  .node-b{flex:1;min-width:0}
+  .node-t{display:flex;align-items:center;gap:6px;font-size:var(--t-14);font-weight:600}
+  .node-t .badge{margin-left:auto}
+  .node-s{font-size:var(--t-12);color:var(--muted);margin-top:3px}
+  .node-s .sep{margin:0 5px;color:var(--muted)}
+  .node-ok{color:var(--ok);font-weight:600}
+  .pn{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-12);color:var(--muted)}
+  .pn b{color:var(--ink-2);font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="projects.html" aria-label="返回项目列表"><i class="ic ic--24 ic-back"></i></a>
+    <h1>项目详情</h1>
+    <span class="badge b-warn b-lg">进行中</span>
+    <div class="appbar-r">
+      <a class="btn btn--sm btn--ghost" href="project-form.html">编辑</a>
+    </div>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <!-- 项目档案 -->
+  <section class="card">
+    <div class="pj-hero">
+      <div class="hero-top">
+        <span class="pj-code num">GZ-2025-01</span>
+        <span class="badge b-neutral">雅苑全案</span>
+        <a class="stsel" href="projects.html" style="margin-left:auto">施工中<i class="ic ic--14 ic-chd"></i></a>
+      </div>
+      <h2 class="hero-t">保利天悦 12-201 雅苑全案</h2>
+      <div class="hero-info">
+        <span>客户 <b>王先生</b></span>
+        <span><i class="ic ic--14 ic-phone"></i><b>138 1122 3344</b></span>
+        <span>负责人 <b>陈工长</b></span>
+      </div>
+      <div class="hero-info" style="margin-top:5px">
+        <span>滨江区闻涛路保利天悦 12 幢 201 室</span>
+      </div>
+      <div class="hero-dates">
+        <div><div class="k">开工日期</div><div class="v num">2025-04-10</div></div>
+        <div><div class="k">合同工期</div><div class="v num">75 个工作日</div></div>
+        <div><div class="k">预计竣工</div><div class="v num">2025-07-15</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. 损益看板 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="collapsed-hd">
+      <span class="n">1</span>
+      <span class="t">损益看板</span>
+      <span class="badge b-neutral">合同口径</span>
+      <span class="m">毛利 <b class="num plus">¥351,972.45</b></span>
+      <i class="ic ic--18 ic-chd" style="color:var(--muted)"></i>
+    </div>
+    <div class="card-bd" style="padding-top:0">
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="k">合同总额 <span class="tag">合同口径</span></div>
+          <div class="v num">¥380,000.00</div>
+        </div>
+        <div class="stat stat--out">
+          <div class="k">实际支出 <span class="tag">现金口径</span></div>
+          <div class="v num">¥28,027.55</div>
+        </div>
+        <div class="stat stat--in">
+          <div class="k">已收进度款 <span class="tag">现金口径</span></div>
+          <div class="v num">¥99,000.00</div>
+        </div>
+        <div class="stat">
+          <div class="k">毛利润 <span class="tag">合同口径</span></div>
+          <div class="v num">¥351,972.45</div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:var(--s4)">
+        <span class="t12 muted">预计毛利率 <span class="t11">[合同口径]</span></span>
+        <b class="t12 num" style="margin-left:auto">92.6%</b>
+      </div>
+      <div class="bar mt2"><i style="width:92.6%"></i></div>
+      <div class="row mt2" style="justify-content:space-between">
+        <span class="t12 muted">未收款额（合同待收）<b class="num ink2" style="display:block;color:var(--ink);font-size:var(--t-14)">¥281,000.00</b></span>
+        <span class="t12 muted" style="text-align:right">现场现金净结余<b class="num plus" style="display:block;font-size:var(--t-14)">¥70,972.45</b></span>
+      </div>
+
+      <div class="notice mt3">
+        <i class="ic ic--16" style="--i:url(assets/icons/icon_bell.svg)"></i>
+        <span><b>口径规则：</b>利润 = 合同额 − 实际支出［合同口径］；已收已付为已确认计入的现金流水［现金口径］。两套口径互不混用。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 工程进度 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="collapsed-hd">
+      <span class="n">2</span>
+      <span class="t">工程进度</span>
+      <span class="badge b-neutral">40%</span>
+      <span class="m">2/5 项完成</span>
+      <i class="ic ic--18 ic-chd" style="color:var(--muted)"></i>
+    </div>
+    <div style="padding:0 var(--s4) 12px">
+      <div class="pn"><span>工期整体达成率</span><b style="margin-left:auto">40%</b></div>
+      <div class="bar mt1" data-nodes="拆除与墙体砌筑|水电开槽排管|泥瓦铺贴与木作吊顶|油漆乳胶漆|设备安装与竣工验收"><i style="width:40%"></i></div>
+    </div>
+
+    <div class="node">
+      <span class="node-ck done"><i class="ic ic--14 ic-check"></i></span>
+      <div class="node-b">
+        <div class="node-t"><span>1. 拆除与墙体砌筑</span><span class="badge b-neutral">15%</span><span class="badge b-ok">已收款</span></div>
+        <div class="node-s">应收款 ¥57,000<span class="sep">·</span>约定交付 2025-04-22</div>
+        <div class="node-s node-ok">✓ 完工记录于 2025-04-20</div>
+      </div>
+    </div>
+
+    <div class="node">
+      <span class="node-ck done"><i class="ic ic--14 ic-check"></i></span>
+      <div class="node-b">
+        <div class="node-t"><span>2. 水电开槽排管完工</span><span class="badge b-neutral">25%</span><span class="badge b-warn">待收 53,000</span></div>
+        <div class="node-s">应收款 ¥95,000<span class="sep">·</span>已收 ¥42,000<span class="sep">·</span>约定交付 2025-05-12</div>
+        <div class="node-s node-ok">✓ 完工记录于 2025-05-08</div>
+      </div>
+    </div>
+
+    <div class="node">
+      <span class="node-ck"></span>
+      <div class="node-b">
+        <div class="node-t"><span>3. 泥瓦铺贴与木作吊顶</span><span class="badge b-neutral">30%</span><span class="badge b-warn">待收款</span></div>
+        <div class="node-s">应收款 ¥114,000<span class="sep">·</span>约定交付 2025-05-24</div>
+      </div>
+    </div>
+
+    <div class="node">
+      <span class="node-ck"></span>
+      <div class="node-b">
+        <div class="node-t"><span>4. 油漆乳胶漆涂刷</span><span class="badge b-neutral">20%</span><span class="badge b-warn">待收款</span></div>
+        <div class="node-s">应收款 ¥76,000<span class="sep">·</span>约定交付 2025-06-20</div>
+      </div>
+    </div>
+
+    <div class="node">
+      <span class="node-ck"></span>
+      <div class="node-b">
+        <div class="node-t"><span>5. 设备安装与竣工验收</span><span class="badge b-neutral">10%</span><span class="badge b-warn">待收款</span></div>
+        <div class="node-s">应收款 ¥38,000<span class="sep">·</span>约定交付 2025-07-15</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 节点款项约定（可展开） -->
+  <details class="card" style="margin-top:var(--s3)" open>
+    <summary class="collapsed-hd">
+      <span class="n">3</span>
+      <span class="t">节点款项约定</span>
+      <span class="m">待收 <b class="num minus">¥281,000</b></span>
+      <a class="btn btn--sm btn--ghost" href="project-nodes.html" style="margin-right:2px">管理</a>
+      <i class="ic ic--18 ic-chd chev" style="color:var(--muted)"></i>
+    </summary>
+    <div class="acc-body">
+      <div class="accrow">
+        <span class="idx">1</span>
+        <div class="grow"><div class="t">拆除与墙体砌筑</div><div class="s">15% · 约定交付 2025-04-22</div></div>
+        <div class="v"><div class="a num">¥57,000</div><span class="badge b-ok">已收</span></div>
+      </div>
+      <div class="accrow">
+        <span class="idx">2</span>
+        <div class="grow"><div class="t">水电开槽排管完工</div><div class="s">25% · 约定交付 2025-05-12</div></div>
+        <div class="v"><div class="a num">¥95,000</div><span class="badge b-warn">已收 42,000</span></div>
+      </div>
+      <div class="accrow">
+        <span class="idx">3</span>
+        <div class="grow"><div class="t">泥瓦铺贴与木作吊顶</div><div class="s">30% · 约定交付 2025-05-24</div></div>
+        <div class="v"><div class="a num">¥114,000</div><span class="badge b-warn">待收</span></div>
+      </div>
+      <div class="accrow">
+        <span class="idx">4</span>
+        <div class="grow"><div class="t">油漆乳胶漆涂刷</div><div class="s">20% · 约定交付 2025-06-20</div></div>
+        <div class="v"><div class="a num">¥76,000</div><span class="badge b-warn">待收</span></div>
+      </div>
+      <div class="accrow">
+        <span class="idx">5</span>
+        <div class="grow"><div class="t">设备安装与竣工验收</div><div class="s">10% · 约定交付 2025-07-15</div></div>
+        <div class="v"><div class="a num">¥38,000</div><span class="badge b-warn">待收</span></div>
+      </div>
+      <div class="card-ft">
+        <div class="card-link" style="color:var(--muted);font-weight:600;font-size:var(--t-12)">合同口径合计 ¥380,000 · 已收 ¥99,000 · 待收 ¥281,000</div>
+      </div>
+    </div>
+  </details>
+
+  <!-- 4. 施工结算单（可展开） -->
+  <details class="card" style="margin-top:var(--s2)" open>
+    <summary class="collapsed-hd">
+      <span class="n">4</span>
+      <span class="t">施工结算单</span>
+      <span class="badge b-neutral">1 份</span>
+      <span class="m">待付 <b class="num minus">¥19,246.60</b></span>
+      <i class="ic ic--18 ic-chd chev" style="color:var(--muted)"></i>
+    </summary>
+    <div class="acc-body">
+      <a class="accrow" href="settlement.html">
+        <span class="idx">A</span>
+        <div class="grow"><div class="t">泥工师傅 · 结算单</div><div class="s">47 项 · 建单 2025-04-20 · 已付 ¥4,227.55</div></div>
+        <div class="v"><div class="a num minus">¥19,246.60</div><span class="badge b-warn">待付</span></div>
+      </a>
+      <div class="card-ft">
+        <a class="card-link" href="settlement.html">打开结算单<i class="ic ic--14 ic-chr-s"></i></a>
+      </div>
+    </div>
+  </details>
+
+  <!-- 5. 项目收支明细（可展开） -->
+  <details class="card" style="margin-top:var(--s2)" open>
+    <summary class="collapsed-hd">
+      <span class="n">5</span>
+      <span class="t">项目收支明细</span>
+      <span class="badge b-neutral">8 笔</span>
+      <span class="m">实支 <b class="num minus">¥28,027.55</b></span>
+      <i class="ic ic--18 ic-chd chev" style="color:var(--muted)"></i>
+    </summary>
+    <div class="acc-body">
+      <a class="accrow" href="transaction-detail.html">
+        <span class="idx">18</span>
+        <div class="grow"><div class="t">工人工费 · 木工老张</div><div class="s">微信零钱 · 05-18</div></div>
+        <div class="v"><div class="a num minus">-5,300</div><span class="badge b-warn">未结清</span></div>
+      </a>
+      <a class="accrow" href="transaction-detail.html">
+        <span class="idx">18</span>
+        <div class="grow"><div class="t">工程进度款 · 业主王先生</div><div class="s">建设银行卡 · 05-18</div></div>
+        <div class="v"><div class="a num plus">+42,000</div><span class="badge b-ok">已结清</span></div>
+      </a>
+      <a class="accrow" href="transaction-detail.html">
+        <span class="idx">15</span>
+        <div class="grow"><div class="t">五金电料 · 金牌管业供销部</div><div class="s">招商银行卡 · 05-15</div></div>
+        <div class="v"><div class="a num minus">-7,800</div><span class="badge b-warn">未结清</span></div>
+      </a>
+      <a class="accrow" href="transaction-detail.html">
+        <span class="idx">28</span>
+        <div class="grow"><div class="t">工程进度款 · 业主王先生</div><div class="s">建设银行卡 · 04-28</div></div>
+        <div class="v"><div class="a num plus">+57,000</div><span class="badge b-ok">已结清</span></div>
+      </a>
+      <a class="accrow" href="settlement.html">
+        <span class="idx">25</span>
+        <div class="grow"><div class="t">工人工费 · 泥工师傅（结算单付款）</div><div class="s">建设银行卡 · 05-18</div></div>
+        <div class="v"><div class="a num minus">-4,227.55</div><span class="badge b-ok">已结清</span></div>
+      </a>
+      <div class="card-ft">
+        <a class="card-link" href="transactions.html">查看该项目全部 8 笔流水<i class="ic ic--14 ic-chr-s"></i></a>
+      </div>
+    </div>
+  </details>
+
+</main>
+
+<div class="dock">
+  <div class="actionbar">
+    <a class="btn btn--ghost" href="transactions.html">项目流水</a>
+    <a class="btn btn--primary" href="entry.html"><i class="ic ic--18 ic-plus"></i>记一笔</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

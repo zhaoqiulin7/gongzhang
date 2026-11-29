@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN" data-state="expense">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="expense:记支出, income:记收入, transfer:账户调账">
+<title>记一笔 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  /* 页头动作 */
+  .hd-acts{margin-left:auto;display:flex;align-items:center;gap:2px}
+  .hd-acts .r{margin-left:0}
+  .hd-tpl{display:inline-flex;align-items:center;gap:4px;height:44px;padding:0 10px;
+    font-size:var(--t-12);font-weight:600;color:var(--link);border-radius:var(--r-xs)}
+  .hd-tpl:active{background:var(--world-50)}
+
+  /* 记账成功闪示（保存并继续时） */
+  .ok-flash{position:absolute;right:0;top:6px;display:inline-flex;align-items:center;gap:4px;
+    padding:5px 10px;border-radius:var(--r-pill);background:var(--ok);color:#fff;
+    font-size:var(--t-11);font-weight:700;opacity:0;transform:translateY(4px);
+    transition:opacity .18s var(--ease),transform .22s var(--ease-spring);pointer-events:none}
+  .amtbox.is-saved .ok-flash{opacity:1;transform:none}
+  .amtbox.is-saved .amount .int,.amtbox.is-saved .amount .dec{color:var(--ok)}
+  .amtbox{position:relative}
+
+  /* 保存成功浮层 */
+  .save-done{position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;
+    background:rgba(14,37,26,.44)}
+  .save-done.is-on{display:flex}
+  .sd-card{width:var(--screen-w);background:var(--surface);border-radius:24px 24px 0 0;
+    padding:22px var(--pad) calc(14px + var(--safe-bottom));text-align:center;
+    box-shadow:var(--shadow-sheet);animation:sdUp .28s var(--ease-out) both}
+  @keyframes sdUp{from{transform:translateY(48px);opacity:.5}to{transform:none;opacity:1}}
+  .sd-check{width:52px;height:52px;border-radius:50%;background:var(--ok);color:var(--on-green);
+    display:grid;place-items:center;margin:0 auto 10px;animation:popIn .36s var(--ease-spring) both}
+  .sd-check .ic{background:currentColor;width:26px;height:26px}
+  .sd-title{font-size:var(--t-12);color:var(--muted);font-weight:600}
+  .sd-amt{font-size:var(--t-30);font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-top:2px}
+  .sd-meta{font-size:var(--t-12);color:var(--ink-2);margin-top:6px;line-height:1.5}
+  .sd-meta:empty,.sd-tally:empty{display:none}
+  .sd-tally{font-size:var(--t-11);color:var(--muted);margin-top:4px}
+  .sd-acts{display:flex;gap:var(--s2);margin-top:16px}
+  .sd-acts .btn{flex:1}
+  .entrytop{padding-bottom:0}
+  .entryhd{display:flex;align-items:center;gap:var(--s2);padding:0 var(--pad) 6px}
+  .entryhd h1{font-size:var(--t-19)}
+  .entryhd .r{margin-left:auto;font-size:var(--t-12);font-weight:600;color:var(--muted);min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:flex-end;padding-left:8px}
+
+  /* 金额区 */
+  .amtbox{padding:var(--s1) var(--pad) var(--s1)}
+  .amtbox .k{display:flex;align-items:center;gap:6px;font-size:var(--t-12);color:var(--muted)}
+  .amount{display:flex;align-items:baseline;gap:4px;margin-top:0;line-height:1.06}
+  .amount .cur{font-size:var(--t-19);font-weight:700;color:var(--ink-2)}
+  .amount .int{font-size:var(--t-30);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .amount .dec{font-size:var(--t-19);font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .amount .caret{width:2px;height:24px;background:var(--world-800);border-radius:1px;margin-left:2px;align-self:center}
+  .amtbox .hint{font-size:var(--t-11);color:var(--muted);margin-top:2px}
+
+  /* 分类九宫格 */
+  .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 var(--pad)}
+  .cats .cat{height:44px}
+  .cat{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    height:44px;border-radius:var(--r-sm);
+    background:var(--surface);border:1px solid var(--line);
+    font-size:var(--t-12);font-weight:700;color:var(--ink-2);letter-spacing:.01em;
+  }
+  .cat .ci{width:18px;height:18px;background:var(--muted)}
+  .cat--on{background:var(--world-800);border-color:var(--link);color:var(--on-green)}
+  .cat--on .ci{background:var(--on-green)}
+
+  /* 关联字段 2×2 */
+  .fields2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:var(--s1) var(--pad) 0}
+  .f2{
+    display:block;padding:8px 10px;border-radius:var(--r-sm);
+    background:var(--surface);border:1px solid var(--line);min-height:50px;
+  }
+  .f2 .k{font-size:var(--t-11);color:var(--muted)}
+  .f2 .v{display:flex;align-items:center;gap:4px;font-size:var(--t-14);font-weight:600;margin-top:2px;line-height:1.3}
+  .f2 .v i{margin-left:auto;color:var(--muted)}
+
+  /* 备注与凭证 */
+  .notebar{display:flex;align-items:center;gap:var(--s2);margin:var(--s2) var(--pad) 0;
+    padding:9px var(--s3);border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line)}
+  .notebar input{flex:1;min-width:0;min-height:44px;border:0;background:none;outline:none;font:inherit;font-size:var(--t-14);color:var(--ink)}
+  .notebar input::placeholder{color:var(--muted-2)}
+  .vouchbtn{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-11);font-weight:600;
+    color:var(--link);background:var(--world-50);border:1px solid var(--line);border-radius:5px;
+    min-height:44px;padding:0 9px;flex-shrink:0}
+
+  .settle{display:flex;align-items:center;gap:6px;margin:var(--s1) var(--pad) 0;font-size:var(--t-12);color:var(--muted)}
+  .settle b{font-weight:600;color:var(--ink-2)}
+
+  /* 键盘 */
+  .pad{
+    position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+    width:var(--screen-w);z-index:40;
+    background:var(--surface);border-top:1px solid var(--line);
+    padding:7px var(--pad) calc(7px + var(--safe-bottom));
+    display:grid;grid-template-columns:1fr 104px;gap:8px;
+    box-shadow:0 -8px 24px -14px rgba(22,56,40,.18);
+  }
+  .pad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .pad .quick-amt{grid-column:1/-1;padding:0 0 6px;gap:6px}
+  .key{
+    height:44px;border-radius:var(--r-sm);
+    background:var(--surface-2);border:1px solid var(--line-soft);
+    display:grid;place-items:center;
+    font-size:var(--t-19);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);
+  }
+  .key:active{background:var(--surface-3)}
+  .key--fn{background:transparent}
+  .key .ic{background:var(--ink-2)}
+  .pad-act{display:grid;grid-template-rows:1fr 1.35fr;gap:6px}
+  .pad-act .btn{height:100%;min-height:0;font-size:var(--t-14);line-height:1.2;padding:0 4px;text-align:center;border-radius:var(--r-sm)}
+
+  /* 状态 */
+  .seg-exp{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+  [data-state="income"] .seg-exp,[data-state="transfer"] .seg-exp{background:transparent;color:var(--ink-2);box-shadow:none}
+  [data-state="income"] .seg-inc,[data-state="transfer"] .seg-tr{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+  .not-transfer{display:block}
+  [data-state="transfer"] .not-transfer{display:none}
+  [data-state="income"] .only-expense,[data-state="transfer"] .only-expense{display:none}
+  .only-income,.only-transfer{display:none}
+  [data-state="income"] .only-income{display:grid}
+  [data-state="transfer"] .only-transfer{display:grid}
+  [data-state="income"] .inl.only-income{display:inline}
+  [data-state="transfer"] .inl.only-transfer{display:inline}
+  [data-state="income"] .amount .int,[data-state="income"] .amount .dec{color:var(--ok)}
+  [data-state="transfer"] .amount .int,[data-state="transfer"] .amount .dec{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<div class="top top--paper entrytop">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="entryhd">
+    <a class="back" href="home.html" data-back aria-label="关闭"><i class="ic ic--22 ic-close"></i></a>
+    <h1>记一笔</h1>
+    <div class="hd-acts">
+      <a class="hd-tpl" href="pickers.html?state=template"><i class="ic ic--14 ic-copy"></i>模板</a>
+      <a class="r" href="entry.html">清空</a>
+    </div>
+  </header>
+</div>
+
+<main style="padding-bottom:292px">
+
+  <!-- 类型切换 -->
+  <div style="padding:0 var(--pad) var(--s3)">
+    <div class="seg seg-3">
+      <a class="seg-i seg-exp" href="entry.html?state=expense">支出</a>
+      <a class="seg-i seg-inc" href="entry.html?state=income">收入</a>
+      <a class="seg-i seg-tr" href="entry.html?state=transfer">账户调账</a>
+    </div>
+  </div>
+
+  <!-- 金额 -->
+  <div class="amtbox">
+    <div class="k"><span class="only-expense">支出金额</span><span class="inl only-income">收入金额</span><span class="inl only-transfer">调账金额</span><span class="badge b-neutral">现金口径</span></div>
+    <div class="amount">
+      <span class="cur">¥</span>
+      <span class="int minus" data-amt-int>0</span>
+      <span class="dec" data-amt-dec>.00</span>
+      <span class="caret" aria-hidden="true"></span>
+      <span class="ok-flash" aria-hidden="true"><i class="ic ic--18 ic-check"></i>已记账</span>
+    </div>
+    <div class="hint" data-hint>保存后计入 2025年5月流水，余额与本月结余实时更新</div>
+  </div>
+
+  <!-- 分类（支出） -->
+  <div class="cats only-expense">
+    <a class="cat cat--on" href="entry.html">工人工费
+    </a>
+    <a class="cat" href="entry.html">泥工辅材
+    </a>
+    <a class="cat" href="entry.html">五金电料
+    </a>
+    <a class="cat" href="entry.html">油漆涂料
+    </a>
+    <a class="cat" href="entry.html">木工材料
+    </a>
+    <a class="cat" href="entry.html">运输杂费
+    </a>
+    <a class="cat" href="entry.html">现场水电
+    </a>
+    <a class="cat" href="entry.html">其他支出
+    </a>
+  </div>
+
+  <!-- 分类（收入） -->
+  <div class="cats only-income">
+    <a class="cat cat--on" href="entry.html">工程进度款
+    </a>
+    <a class="cat" href="entry.html">预付材料款
+    </a>
+    <a class="cat" href="entry.html">结算尾款
+    </a>
+    <a class="cat" href="entry.html">其他收入
+    </a>
+  </div>
+
+  <!-- 调账 -->
+  <div class="only-transfer">
+    <div class="cats" style="grid-template-columns:1fr 1fr">
+      <a class="cat cat--on" style="height:46px" href="entry.html">账户互转</a>
+      <a class="cat" style="height:46px" href="entry.html">提备用金</a>
+    </div>
+  </div>
+
+  <!-- 调账：转出 / 转入 -->
+  <div class="fields2 only-transfer" style="padding-top:6px">
+    <a class="f2" href="profile.html">
+      <div class="k">转出账户</div>
+      <div class="v"><span class="minus">建设银行卡</span><i class="ic ic--16 ic-chd"></i></div>
+    </a>
+    <a class="f2" href="profile.html">
+      <div class="k">转入账户</div>
+      <div class="v"><span class="plus">微信零钱</span><i class="ic ic--16 ic-chd"></i></div>
+    </a>
+  </div>
+  <!-- 关联字段 -->
+  <div class="fields2">
+    <a class="f2 not-transfer" href="pickers.html?state=project">
+      <div class="k">归属项目</div>
+      <div class="v">保利天悦 12-201<i class="ic ic--16 ic-chd"></i></div>
+    </a>
+    <a class="f2" href="pickers.html?state=party">
+      <div class="k">往来对象</div>
+      <div class="v"><span class="only-expense">木工老张</span><span class="inl only-income">业主王先生</span><span class="inl only-transfer">内部账户</span><i class="ic ic--16 ic-chd"></i></div>
+    </a>
+    <a class="f2 not-transfer" href="pickers.html?state=account">
+      <div class="k">结算账户</div>
+      <div class="v">微信零钱<i class="ic ic--16 ic-chd"></i></div>
+    </a>
+    <a class="f2" href="pickers.html?state=date">
+      <div class="k">发生日期</div>
+      <div class="v">05-18 今天<i class="ic ic--16 ic-chd"></i></div>
+    </a>
+  </div>
+
+
+  <!-- 备注 + 凭证 -->
+  <div class="notebar">
+    <input type="text" placeholder="备注：施工内容 / 结算说明" aria-label="备注">
+    <a class="vouchbtn" href="transaction-detail.html"><i class="ic ic--14 ic-camera"></i>加凭证</a>
+  </div>
+
+  <div class="settle">
+    <span>往来款</span>
+    <span class="switch switch--on" role="switch" aria-checked="true" aria-label="标记为已结清" ></span>
+    <b>已结清</b>
+    <span style="margin-left:auto">未结清会在对账页形成待办</span>
+  </div>
+
+</main>
+
+<!-- 数字键盘 -->
+<div class="pad">
+  <div class="quick-amt" aria-label="常用金额">
+    <button type="button" data-quick="500">¥500</button>
+    <button type="button" data-quick="1000">¥1,000</button>
+    <button type="button" data-quick="3000">¥3,000</button>
+    <button type="button" data-quick="5300">上次 5,300<small class="u">工费</small></button>
+  </div>  <div class="pad-keys">
+    <button class="key" type="button" data-key="1">1</button>
+    <button class="key" type="button" data-key="2">2</button>
+    <button class="key" type="button" data-key="3">3</button>
+    <button class="key" type="button" data-key="4">4</button>
+    <button class="key" type="button" data-key="5">5</button>
+    <button class="key" type="button" data-key="6">6</button>
+    <button class="key" type="button" data-key="7">7</button>
+    <button class="key" type="button" data-key="8">8</button>
+    <button class="key" type="button" data-key="9">9</button>
+    <button class="key" type="button" data-key=".">.</button>
+    <button class="key" type="button" data-key="0">0</button>
+    <button class="key key--fn" type="button" data-key="back" aria-label="退格"><i class="ic ic--22 ic-bs"></i></button>
+  </div>
+  <div class="pad-act">
+    <button type="button" class="btn btn--ghost" data-save-again>保存并继续</button>
+    <button type="button" class="btn btn--primary" data-save>保存</button>
+  </div>
+</div>
+
+<!-- 保存成功浮层 -->
+<div class="save-done" role="dialog" aria-modal="true" aria-labelledby="sd-title">
+  <div class="sd-card">
+    <span class="sd-check"><i class="ic ic--24 ic-check"></i></span>
+    <p class="sd-title" id="sd-title">已记为支出</p>
+    <p class="sd-amt num">¥0.00</p>
+    <p class="sd-meta"></p>
+    <p class="sd-tally"></p>
+    <div class="sd-acts">
+      <button type="button" class="btn btn--ghost" data-again>再记一笔</button>
+      <a class="btn btn--primary" href="transactions.html" data-done>完成，看流水</a>
+    </div>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN" data-state="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="on:已开启, off:未开启, failed:备份失败">
+<title>云备份 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .bk-t{font-size:var(--t-14);font-weight:600}
+  .bk-s{font-size:var(--t-11);color:var(--muted);margin-top:2px}
+  .bk-r{margin-left:auto;font-size:var(--t-11);color:var(--muted);white-space:nowrap}
+
+  .bpoint{display:flex;align-items:center;gap:var(--s3);padding:12px var(--s4)}
+  .bpoint + .bpoint{border-top:1px solid var(--line-soft)}
+  .bp-time{font-size:var(--t-14);font-weight:700;font-variant-numeric:tabular-nums}
+  .bp-meta{font-size:var(--t-11);color:var(--muted);margin-top:2px}
+  .bp-size{margin-left:auto;text-align:right;font-size:var(--t-12);font-weight:600}
+  .bp-size small{display:block;font-size:var(--t-11);color:var(--muted);font-weight:400;margin-top:2px}
+
+  .warnbox{margin:0 var(--s4) var(--s3);padding:10px var(--s3);border-radius:var(--r-sm);
+    background:var(--accent-50);border:1px solid var(--accent-100);font-size:var(--t-11);
+    color:var(--accent-700);line-height:1.7}
+
+  /* 状态：只隐藏不该出现的，不做 display 覆盖，避免破坏 badge / switch 的布局 */
+  [data-state="on"] .only-off,
+  [data-state="on"] .only-failed,
+  [data-state="on"] .only-off-row,
+  [data-state="off"] .only-on,
+  [data-state="off"] .only-failed,
+  [data-state="off"] .only-on-row,
+  [data-state="failed"] .only-on,
+  [data-state="failed"] .only-off,
+  [data-state="failed"] .only-on-row,
+  [data-state="failed"] .only-off-row { display:none }
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回我的"><i class="ic ic--24 ic-back"></i></a>
+    <h1>云备份</h1>
+    <span class="badge b-ok b-lg only-on">已开启</span>
+    <span class="badge b-neutral b-lg only-off">未开启</span>
+    <span class="badge b-warn b-lg only-failed">备份失败</span>
+  </header>
+</div>
+
+<main class="main" style="padding-bottom:calc(32px + var(--safe-bottom))">
+
+  <!-- 状态总览 -->
+  <section class="card">
+    <div class="hero">
+      <div class="hero-k"><i class="ic ic--14 ic-check"></i>最近一次有效备份</div>
+      <div class="hero-v only-on">今天 09:12 · 46.2 MB</div>
+      <div class="hero-v only-off">还没开过云备份</div>
+      <div class="hero-v only-failed" style="color:var(--accent-700)">上次失败 · 3 次重试</div>
+      <div class="hero-s only-on">已上传到云端，换手机登录即可恢复。</div>
+      <div class="hero-s only-off">开启后，联网时自动把账本备份到云端，手机丢了也能找回。</div>
+      <div class="hero-s only-failed">网络正常后会再试一次；也可以手动重试。</div>
+      <div class="hero-grid">
+        <div><div class="k">账号</div><div class="v">138****3344</div></div>
+        <div><div class="k">备份点</div><div class="v">3 份</div></div>
+        <div><div class="k">云端占用</div><div class="v">138 MB</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 自动备份 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="row" style="padding:13px var(--s4);align-items:center">
+      <div class="grow">
+        <div class="t14 b6">自动备份</div>
+        <div class="t11 muted" style="margin-top:2px">记账后标脏，联网时上传；仅 WiFi 下自动执行</div>
+      </div>
+      <span class="switch switch--on only-on" role="switch" aria-checked="true" aria-label="自动备份"></span>
+      <span class="switch only-off" role="switch" aria-checked="false" aria-label="自动备份"></span>
+      <span class="switch switch--on only-failed" role="switch" aria-checked="true" aria-label="自动备份"></span>
+    </div>
+    <div class="row" style="padding:13px var(--s4);align-items:center;border-top:1px solid var(--line-soft)">
+      <div class="grow">
+        <div class="t14 b6">仅 WiFi 备份</div>
+        <div class="t11 muted" style="margin-top:2px">关闭后移动网络也会上传，单次约 46 MB</div>
+      </div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="仅 WiFi 备份"></span>
+    </div>
+  </section>
+
+  <!-- 操作 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <a class="bk only-on-row" href="cloud.html">
+      <span class="bk-dot"><i class="ic ic--18 ic-import"></i></span>
+      <div class="grow">
+        <div class="bk-t">立即备份</div>
+        <div class="bk-s">有改动才会真正上传</div>
+      </div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+    <a class="bk" href="cloud-restore.html">
+      <span class="bk-dot"><i class="ic ic--18 ic-e-snaps"></i></span>
+      <div class="grow">
+        <div class="bk-t">从云端恢复</div>
+        <div class="bk-s">覆盖本机数据 · 恢复前自动存快照</div>
+      </div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+    <a class="bk only-off-row" href="login.html">
+      <span class="bk-dot"><i class="ic ic--18 ic-plus"></i></span>
+      <div class="grow">
+        <div class="bk-t">开启云备份</div>
+        <div class="bk-s">登录手机号即可，本地功能不受影响</div>
+      </div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+  </section>
+
+  <div class="warnbox only-failed">连续失败 3 次：可能是网络不稳定或云端空间不足。先检查网络，再点「立即备份」；仍失败可导出本地备份应急。</div>
+
+  <!-- 备份点 -->
+  <div class="sec-hd" style="margin-top:var(--s4)">
+    <div class="sec-t">备份点<span class="n">最近 3 份</span></div>
+    <a class="sec-meta" href="cloud-restore.html" style="min-width:44px;justify-content:flex-end">全部<i class="ic ic--14 ic-chr-s"></i></a>
+  </div>
+  <section class="card">
+    <div class="bpoint">
+      <div class="grow">
+        <div class="bp-time">2025-11-29 09:12</div>
+        <div class="bp-meta">自动 · 16 笔流水 · 4 个项目</div>
+      </div>
+      <div class="bp-size">46.2 MB<small>最新</small></div>
+    </div>
+    <div class="bpoint">
+      <div class="grow">
+        <div class="bp-time">2025-11-28 21:40</div>
+        <div class="bp-meta">自动 · 16 笔流水 · 4 个项目</div>
+      </div>
+      <div class="bp-size">46.1 MB</div>
+    </div>
+    <div class="bpoint">
+      <div class="grow">
+        <div class="bp-time">2025-11-27 18:05</div>
+        <div class="bp-meta">手动 · 15 笔流水 · 4 个项目</div>
+      </div>
+      <div class="bp-size">45.8 MB</div>
+    </div>
+  </section>
+
+  <a class="card" href="cloud.html" style="display:flex;align-items:center;gap:var(--s2);padding:14px var(--s4)">
+    <i class="ic ic--18 ic-e-clear" style="color:var(--accent-700)"></i>
+    <span class="t14 b6">关闭云备份并删除云端数据</span>
+    <i class="ic ic--16 ic-chr-s" style="color:var(--muted);margin-left:auto"></i>
+  </a>
+
+  <p class="t11 muted" style="text-align:center;padding:var(--s3) 0 var(--s2);line-height:1.7">
+    传输走 TLS，云端加密存储；只保存手机号与账本，不采集其他信息。<br>备份保留最近 10 份 / 90 天。
+  </p>
+</main>
+
+<script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN" data-state="out">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="out:支出分类, in:收入分类, transfer:调账分类">
+<title>收支分类 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .cat-row .grab{width:14px;flex-shrink:0;color:var(--muted-2);display:grid;place-items:center;cursor:grab}
+  .cat-row.off .t,.cat-row.off .s{color:var(--muted)}
+  [data-state="out"] .only-in,[data-state="out"] .only-transfer,
+  [data-state="in"] .only-out,[data-state="in"] .only-transfer,
+  [data-state="transfer"] .only-out,[data-state="transfer"] .only-in{display:none}</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回"><i class="ic ic--24 ic-back"></i></a>
+    <h1>收支分类</h1>
+    <span class="badge b-neutral b-lg">14 项</span>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <div class="seg seg-3">
+    <a class="seg-i seg-i--on only-out" href="categories.html?state=out">支出 <span class="c">8</span></a>
+    <a class="seg-i only-out" href="categories.html?state=in">收入 <span class="c">4</span></a>
+    <a class="seg-i only-out" href="categories.html?state=transfer">调账 <span class="c">2</span></a>
+    <a class="seg-i only-in" href="categories.html?state=out">支出 <span class="c">8</span></a>
+    <a class="seg-i seg-i--on only-in" href="categories.html?state=in">收入 <span class="c">4</span></a>
+    <a class="seg-i only-in" href="categories.html?state=transfer">调账 <span class="c">2</span></a>
+    <a class="seg-i only-transfer" href="categories.html?state=out">支出 <span class="c">8</span></a>
+    <a class="seg-i only-transfer" href="categories.html?state=in">收入 <span class="c">4</span></a>
+    <a class="seg-i seg-i--on only-transfer" href="categories.html?state=transfer">调账 <span class="c">2</span></a>
+  </div>
+
+  <section class="card only-out" style="margin-top:var(--s3)">
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">工</span>
+      <div class="b"><div class="t">工人工费<span class="badge b-neutral">内置</span></div><div class="s">本月 12 笔 · ¥18,900.00</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用工人工费"></span>
+    </div>
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">泥</span>
+      <div class="b"><div class="t">泥工辅材<span class="badge b-neutral">内置</span></div><div class="s">本月 6 笔 · ¥4,250.00</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用泥工辅材"></span>
+    </div>
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">五</span>
+      <div class="b"><div class="t">五金电料<span class="badge b-neutral">内置</span></div><div class="s">本月 3 笔 · ¥9,800.00</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用五金电料"></span>
+    </div>
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">油</span>
+      <div class="b"><div class="t">油漆涂料<span class="badge b-neutral">内置</span></div><div class="s">本月 2 笔 · ¥3,200.00</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用油漆涂料"></span>
+    </div>
+    <div class="cat-row off">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">木</span>
+      <div class="b"><div class="t">木工材料<span class="badge b-neutral">已停用</span></div><div class="s">本月 0 笔</div></div>
+      <span class="switch" role="switch" aria-checked="false" aria-label="启用木工材料"></span>
+    </div>
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">运</span>
+      <div class="b"><div class="t">运输杂费</div><div class="s">本月 1 笔 · ¥1,350.00</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用运输杂费"></span>
+    </div>
+  </section>
+
+  <section class="card only-in" style="margin-top:var(--s3)">
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">进</span>
+      <div class="b"><div class="t">工程进度款<span class="badge b-neutral">内置</span></div><div class="s">本月 2 笔 · ¥77,000.00</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用工程进度款"></span>
+    </div>
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">预</span>
+      <div class="b"><div class="t">预付材料款<span class="badge b-neutral">内置</span></div><div class="s">本月 0 笔</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用预付材料款"></span>
+    </div>
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">尾</span>
+      <div class="b"><div class="t">结算尾款<span class="badge b-neutral">内置</span></div><div class="s">本月 0 笔</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用结算尾款"></span>
+    </div>
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">其</span>
+      <div class="b"><div class="t">其他收入</div><div class="s">本月 0 笔</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用其他收入"></span>
+    </div>
+  </section>
+
+  <section class="card only-transfer" style="margin-top:var(--s3)">
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">转</span>
+      <div class="b"><div class="t">账户互转<span class="badge b-neutral">内置</span></div><div class="s">本月 1 笔 · ¥15,000.00</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用账户互转"></span>
+    </div>
+    <div class="cat-row">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <span class="icb">备</span>
+      <div class="b"><div class="t">提备用金<span class="badge b-neutral">内置</span></div><div class="s">本月 0 笔</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用提备用金"></span>
+    </div>
+  </section>
+
+  <p class="note">调账分类不计入收支，只影响账户余额。内置分类不能删除，可以停用和排序；自定义分类被流水引用后也只能停用。</p>
+
+</main>
+
+<div class="dock">
+  <div class="actionbar">
+    <a class="btn btn--primary" href="categories.html"><i class="ic ic--18 ic-plus"></i>新增分类</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

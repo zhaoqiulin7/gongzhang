@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>工账 GONGZHANG · 定稿 v3 展示</title>
+<style>
+:root{
+  --canvas:#F3EEE3;
+  --frame:#FDFAF3;
+  --world:#1E4A38;
+  --world-deep:#0F2A1D;
+  --accent:#C0392B;
+  --accent-up:#E8604A;
+  --ink:#23302A;
+  --muted:#5A6157;
+  --line:rgba(30,74,56,.16);
+  --grid:#CDBB98;
+  --r-shell:24px;
+  --r-card:16px;
+  --r-control:10px;
+  --shadow-card:
+    0 1px 2px rgba(30,40,32,.06),
+    0 10px 24px -8px rgba(30,40,32,.12),
+    0 28px 56px -28px rgba(30,40,32,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--canvas);color:var(--ink);
+  font-family:"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;
+  font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;
+}
+.board{max-width:1180px;margin:0 auto;padding:56px clamp(20px,4vw,52px) 76px}
+
+/* ── 抬头 ─────────────────────────────── */
+.head{margin-bottom:38px}
+.eyebrow{color:var(--accent);letter-spacing:.14em;font-size:12px;font-weight:800}
+.head h1{font-size:clamp(28px,3.2vw,38px);line-height:1.2;margin:12px 0 14px;font-weight:800;letter-spacing:-.01em}
+.head p{color:var(--muted);max-width:66ch;font-size:15px}
+.head p b{color:var(--ink)}
+.meta-strip{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.meta-strip span{font-size:12px;font-weight:700;color:var(--world);background:rgba(30,74,56,.07);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+
+/* ── 区块 ─────────────────────────────── */
+.lane{margin-bottom:50px}
+.lane-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;border-top:1px solid var(--line);padding-top:18px}
+.lane-head .no{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.08em}
+.lane-head h2{font-size:20px;font-weight:800}
+.lane-head .tag{margin-left:auto;font-size:12px;color:var(--muted)}
+.lane-note{color:var(--muted);font-size:13px;margin-bottom:20px;max-width:72ch}
+
+/* ── 主标识 ───────────────────────────── */
+.hero{display:grid;grid-template-columns:1fr 1.12fr;gap:22px;align-items:stretch}
+.hero-icon{background:var(--frame);border:1px solid var(--line);border-radius:var(--r-shell);box-shadow:var(--shadow-card);display:grid;place-items:center;padding:40px}
+.hero-icon img{width:min(300px,78%);height:auto}
+.hero-copy{background:var(--frame);border:1px solid var(--line);border-radius:var(--r-shell);box-shadow:var(--shadow-card);padding:32px 30px;display:flex;flex-direction:column;gap:16px}
+.hero-copy h3{font-size:19px;font-weight:800;color:var(--world)}
+.hero-copy ul{color:var(--muted);font-size:13px;line-height:1.8}
+.hero-copy li{margin-left:16px;margin-bottom:5px}
+.hero-copy li b{color:var(--ink)}
+.hero-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto}
+.hero-meta .m{background:var(--canvas);border:1px solid var(--line);border-radius:var(--r-control);padding:12px}
+.hero-meta .m .k{font-size:12px;color:var(--muted)}
+.hero-meta .m .v{font-size:15px;font-weight:700;margin-top:2px}
+
+/* ── 构造 ─────────────────────────────── */
+.geo-card{background:#F5EFE3;border:1px solid var(--line);border-radius:var(--r-shell);box-shadow:var(--shadow-card);padding:16px 14px;display:grid;place-items:center}
+.geo-card img{width:min(960px,100%);height:auto;display:block}
+.geo-side{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;margin-top:20px}
+.geo-note{background:var(--frame);border:1px solid var(--line);border-radius:var(--r-card);padding:20px 22px}
+.geo-note h3{font-size:15px;font-weight:800;margin-bottom:10px}
+.geo-note ul{color:var(--muted);font-size:13px;line-height:1.8}
+.geo-note li{margin-left:16px;margin-bottom:5px}
+.geo-note b{color:var(--ink)}
+.callout{background:var(--frame);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r-card);padding:18px 20px}
+.callout .hd{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.06em;margin-bottom:6px}
+.callout p{font-size:13px;color:var(--muted);line-height:1.75}
+.callout p b{color:var(--ink)}
+
+/* ── 尺寸表 ───────────────────────────── */
+.dim-table{background:var(--frame);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;margin-top:20px}
+.drow{display:grid;grid-template-columns:1.05fr 1.1fr .6fr 1.85fr;border-top:1px solid var(--line)}
+.drow:first-child{border-top:none}
+.drow.th{background:var(--world);color:var(--frame);font-size:12px;font-weight:700;letter-spacing:.04em}
+.drow > div{padding:11px 15px;border-left:1px solid var(--line)}
+.drow > div:first-child{border-left:none}
+.drow .p{font-size:13px;font-weight:700}
+.drow .v{font-size:13px;font-variant-numeric:tabular-nums;color:var(--world);font-weight:700}
+.drow .u{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.drow .w{font-size:12px;color:var(--muted)}
+.drow.th > div{border-left-color:rgba(253,250,243,.18)}
+
+/* ── 变体 ─────────────────────────────── */
+.vgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.vcard{background:var(--frame);border:1px solid var(--line);border-radius:var(--r-card);padding:18px;display:flex;flex-direction:column;gap:10px}
+.vcard .cap{display:flex;align-items:baseline;gap:8px}
+.vcard .cap b{font-size:15px;font-weight:800}
+.vcard .cap .sn{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.06em}
+.vcard .stage{background:#F5EFE3;border:1px solid var(--line);border-radius:10px;min-height:148px;display:grid;place-items:center;gap:10px;padding:16px}
+.vcard .stage.dark{background:var(--world);border-color:transparent}
+.vcard .sizes{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;justify-content:center}
+.vcard .sizes span{font-size:12px;color:var(--muted);display:block;text-align:center;margin-top:4px}
+.vcard p{font-size:13px;color:var(--muted);line-height:1.65}
+.vcard p b{color:var(--ink)}
+.vcard .file{font-size:12px;font-weight:700;color:var(--world);font-family:ui-monospace,Consolas,monospace}
+
+/* ── 组合稿 ────────────────────────────── */
+.grids{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start}
+.lock-card{background:var(--frame);border:1px solid var(--line);border-radius:var(--r-shell);box-shadow:var(--shadow-card);padding:24px 22px;display:flex;flex-direction:column;gap:14px}
+.lock-card .cap{display:flex;align-items:baseline;gap:10px}
+.lock-card .cap b{font-size:15px;font-weight:700}
+.lock-card .cap .sn{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.06em}
+.lock-card .cap .scn{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tile{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);display:grid;place-items:center;padding:22px;overflow:hidden}
+.tile img{max-width:100%;height:auto;display:block}
+.tile.horizontal img{width:min(420px,100%)}
+.tile.vertical img{width:min(190px,70%)}
+.lock-card .why{color:var(--muted);font-size:13px;line-height:1.7}
+.lock-card .why b{color:var(--ink)}
+
+/* ── 反白 / 自适应 ──────────────────────── */
+.reverse-panel{background:var(--world);border-radius:var(--r-shell);padding:30px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px;align-items:center}
+.reverse-panel .tile{background:rgba(253,250,243,.05);border-color:rgba(253,250,243,.14)}
+.reverse-panel .tile img{width:min(150px,72%)}
+.reverse-copy h3{color:var(--frame);font-size:17px;font-weight:800;margin-bottom:8px}
+.reverse-copy p{color:rgba(253,250,243,.76);font-size:13px;line-height:1.75}
+.reverse-copy p b{color:var(--frame)}
+.launch{position:relative;width:132px;height:132px;border-radius:50%;overflow:hidden;background:var(--world)}
+.launch img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.launch.sq{border-radius:22%}
+
+/* ── 规范 ─────────────────────────────── */
+.spec{display:grid;grid-template-columns:1.25fr 1fr;gap:20px}
+.swatch-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.sw{background:var(--frame);border:1px solid var(--line);border-radius:var(--r-card);padding:10px;display:flex;align-items:center;gap:10px}
+.sw .chip{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);flex-shrink:0}
+.sw .nm{font-size:12px;font-weight:700;line-height:1.3}
+.sw .hx{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sw .role{font-size:12px;color:var(--muted);line-height:1.4}
+.rules{background:var(--frame);border:1px solid var(--line);border-radius:var(--r-card);padding:20px 22px}
+.rules h3{font-size:15px;font-weight:800;margin-bottom:10px}
+.rules ul{color:var(--muted);font-size:12px;line-height:1.8}
+.rules li{margin-left:16px;margin-bottom:5px}
+.rules b{color:var(--ink)}
+
+/* ── 资产清单 ─────────────────────────── */
+.assets{background:var(--frame);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.arow{display:grid;grid-template-columns:2fr .85fr 1.7fr;border-top:1px solid var(--line)}
+.arow:first-child{border-top:none}
+.arow.th{background:var(--world);color:var(--frame);font-size:12px;font-weight:700;letter-spacing:.04em}
+.arow > div{padding:12px 16px;border-left:1px solid var(--line);font-size:13px}
+.arow > div:first-child{border-left:none}
+.arow .fn{font-weight:700;font-variant-numeric:tabular-nums}
+.arow .cnv{font-size:12px;color:var(--muted)}
+.arow .use{color:var(--ink)}
+.arow.th > div{border-left-color:rgba(253,250,243,.18)}
+
+@media (max-width:980px){
+  .hero,.geo-side,.grids,.spec{grid-template-columns:1fr}
+  .vgrid{grid-template-columns:repeat(2,1fr)}
+  .reverse-panel{grid-template-columns:1fr}
+  .drow{display:block;padding:12px 14px;border-top:1px solid var(--line)}\n  .drow.th{display:none}\n  .drow > div{border:none;padding:2px 0}\n  .drow .p{font-size:15px;margin-bottom:3px}\n  .drow .u::before{content:"单位 · "}\n  .drow .w::before{content:"依据 · "}
+  .arow{grid-template-columns:1fr}
+  .arow > div{border-left:none;border-top:1px solid var(--line)}
+  .arow > div:first-child{border-top:none}
+}
+</style>
+</head>
+<body>
+<div class="board">
+
+  <header class="head">
+    <div class="eyebrow">工账 GONGZHANG · 品牌标识 · 定稿 v3</div>
+    <h1>账本工牌 · 几何定稿 v3</h1>
+    <p>v3 在方向 A 的构造上只动了三个尺寸和两个反白色：<b>书脊收窄、工字放大、账格线加厚提亮</b>，并补上小尺寸、徽章、单色、自适应图标四类变体。基础单位 v = 4、R96 圆角、半宽圆端头、三条轴的对位关系全部不变。</p>
+    <div class="meta-strip">
+      <span>432 画布 · 108 v</span><span>书脊 64</span><span>工字 192 × 192</span><span>轴距 144 = S/3</span><span>账格 12 / #CDBB98</span>
+    </div>
+  </header>
+
+  <!-- 一、主标识 -->
+  <section class="lane">
+    <div class="lane-head"><span class="no">01</span><h2>主标识</h2><span class="tag">432 × 432 · 纯矢量 SVG · ≥ 40px</span></div>
+    <p class="lane-note">左书脊锁住账本形态，两条账格横线横贯账页，工字居中于账页；横笔压深松绿，底横用朱红点出「账与钱」。</p>
+    <div class="hero">
+      <div class="hero-icon">
+        <img src="gz-logo-icon.svg" alt="工账定稿 v3 图标">
+      </div>
+      <div class="hero-copy">
+        <h3>图形释义：一本立着的工账</h3>
+        <ul>
+          <li><b>书脊：</b>宽 64（16v），右沿直切于 x=64；左沿由卡片 R96 圆角轮廓裁切，与卡片共用同一组圆心。</li>
+          <li><b>账格线：</b>长 304（96→400，左右各留 32）、厚 12；轴心 y=144 / 288，间距 144 = S/3。</li>
+          <li><b>工字：</b>字框 192 × 192，居中于账页 (248, 216)；横竖同宽 48（12v），端头一律半宽圆 R24。</li>
+          <li><b>卡片：</b>432 方，圆角 96 = 0.222S，与 iOS 图标圆角同口径。</li>
+        </ul>
+        <div class="hero-meta">
+          <div class="m"><div class="k">主色</div><div class="v">#1E4A38</div></div>
+          <div class="m"><div class="k">强调色</div><div class="v">#C0392B</div></div>
+          <div class="m"><div class="k">卡片底</div><div class="v">#FDFAF3</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 二、构造 -->
+  <section class="lane">
+    <div class="lane-head"><span class="no">02</span><h2>几何构造</h2><span class="tag">标注即实物坐标</span></div>
+    <p class="lane-note">一个单位、两套圆、三条轴。所有尺寸都是 v = 4 的整数倍：64 = 16v、12 = 3v、192 = 48v、48 = 12v、144 = 36v。</p>
+    <div class="geo-card"><img src="gz-logo-construction.svg" alt="工账标识几何构造图 v3"></div>
+    <div class="geo-side">
+      <div class="geo-note">
+        <h3>三条构造原则</h3>
+        <ul>
+          <li><b>一个单位：</b>v = 4，432 = 108 v。所有尺寸都是 v 的整数倍，缩放不失真。</li>
+          <li><b>两套圆：</b>R96 定卡片与书脊外沿（同一组圆心，所以没有缝）；R24 / R6 定所有笔画与账格线的端头。</li>
+          <li><b>三条轴：</b>横笔轴 y=144、y=288 与账格线轴逐线重合；字框中心 x=248 与账页中心重合。</li>
+        </ul>
+      </div>
+      <div class="callout">
+        <div class="hd">v3 改了什么</div>
+        <p>书脊 72→64（左轻右宽）；账格线 8→12、#E3DCCB→#CDBB98（对比 <b>1.31:1 → 1.81:1</b>）；工字 176×192→192×192、竖笔 44→48（横竖同宽）。反白版书脊 #163828→#0F2A1D、朱红 #C0392B→#E8604A（深绿上 <b>1.85:1 → 2.97:1</b>）。</p>
+      </div>
+    </div>
+
+    <div class="dim-table">
+      <div class="drow th"><div>部位</div><div>尺寸</div><div>单位 v</div><div>构造依据</div></div>
+      <div class="drow"><div class="p">画布边长</div><div class="v">432</div><div class="u">108 v</div><div class="w">基础单位 v = 4</div></div>
+      <div class="drow"><div class="p">卡片圆角</div><div class="v">R 96</div><div class="u">24 v</div><div class="w">0.222 S，与 iOS 图标圆角同口径</div></div>
+      <div class="drow"><div class="p">书脊宽</div><div class="v">64</div><div class="u">16 v</div><div class="w">右沿直切于 x = 64；左沿由 R96 裁切</div></div>
+      <div class="drow"><div class="p">账格线</div><div class="v">304 × 12</div><div class="u">76 v × 3 v</div><div class="w">x 96→400，左右各留 32；端头 R6</div></div>
+      <div class="drow"><div class="p">账格轴距</div><div class="v">144（y=144 / 288）</div><div class="u">36 v</div><div class="w">S / 3，两轴关于卡片中心对称</div></div>
+      <div class="drow"><div class="p">字框</div><div class="v">192 × 192</div><div class="u">48 v × 48 v</div><div class="w">居中于账页，中心 (248, 216)</div></div>
+      <div class="drow"><div class="p">笔厚</div><div class="v">横 48 / 竖 48</div><div class="u">12 v</div><div class="w">横竖同宽；端头 R24 = 半宽</div></div>
+      <div class="drow"><div class="p">笔画与账格</div><div class="v">轴心重合</div><div class="u">—</div><div class="w">横笔中心正落在 y=144 / 288 上</div></div>
+    </div>
+  </section>
+
+  <!-- 三、变体 -->
+  <section class="lane">
+    <div class="lane-head"><span class="no">03</span><h2>四类变体</h2><span class="tag">每个真实场景都有对的那一版</span></div>
+    <p class="lane-note">主标负责「大图讲故事」，小尺寸版负责「16–32px 还认得出」，徽章版负责「圆裁与启动图标」，单色版负责「印刷与盖章」。不要再用主标硬缩所有场景。</p>
+    <div class="vgrid">
+      <article class="vcard">
+        <div class="cap"><span class="sn">A</span><b>主标</b></div>
+        <div class="stage"><div class="sizes">
+          <div><img src="gz-logo-icon.svg" width="96" height="96" alt=""><span>96</span></div>
+          <div><img src="gz-logo-icon.svg" width="56" height="56" alt=""><span>56</span></div>
+        </div></div>
+        <p><b>≥ 40px。</b>浅底用于米白/白底页面、名片、物料；深底用反白版。</p>
+        <div class="file">gz-logo-icon.svg</div>
+      </article>
+
+      <article class="vcard">
+        <div class="cap"><span class="sn">B</span><b>小尺寸</b></div>
+        <div class="stage"><div class="sizes">
+          <div><img src="gz-logo-icon-small.svg" width="32" height="32" alt=""><span>32</span></div>
+          <div><img src="gz-logo-icon-small.svg" width="28" height="28" alt=""><span>28</span></div>
+          <div><img src="gz-logo-icon-small.svg" width="24" height="24" alt=""><span>24</span></div>
+          <div><img src="gz-logo-icon-small.svg" width="16" height="16" alt=""><span>16</span></div>
+        </div></div>
+        <p><b>16–32px。</b>去掉账格线、工字放大到 232 × 208；顶栏、列表、favicon 用这个。</p>
+        <div class="file">gz-logo-icon-small.svg</div>
+      </article>
+
+      <article class="vcard">
+        <div class="cap"><span class="sn">C</span><b>徽章 / 自适应</b></div>
+        <div class="stage"><div class="sizes" style="align-items:center">
+          <div><img src="gz-logo-icon-badge.svg" width="64" height="64" alt=""><span>头像 64</span></div>
+          <div><div class="launch" style="width:64px;height:64px"><img src="gz-logo-adaptive-background.svg" alt=""><img src="gz-logo-adaptive-foreground.svg" alt=""></div><span>launcher</span></div>
+        </div></div>
+        <p><b>圆裁 / launcher。</b>只保留工字与朱红，任意遮罩都不切几何；自适应前景收在 264 安全圆内。</p>
+        <div class="file">gz-logo-icon-badge.svg</div>
+      </article>
+
+      <article class="vcard">
+        <div class="cap"><span class="sn">D</span><b>单色挖空</b></div>
+        <div class="stage"><div class="sizes" style="align-items:center">
+          <div><img src="gz-logo-icon-mono.svg" width="72" height="72" alt=""><span>挖空 72</span></div>
+          <div><img src="gz-logo-icon-mono.svg" width="28" height="28" alt=""><span>28</span></div>
+          <div><img src="gz-logo-icon-mono-inverse.svg" width="64" height="64" alt=""><span>正相</span></div>
+        </div></div>
+        <p><b>印刷 / 盖章 / 传真。</b>单一油墨，负形工字；细线不参与，避免堵版。</p>
+        <div class="file">gz-logo-icon-mono.svg</div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 四、组合稿 -->
+  <section class="lane">
+    <div class="lane-head"><span class="no">04</span><h2>组合稿</h2><span class="tag">透明底 · 字标转曲 · 不含 slogan</span></div>
+    <p class="lane-note">组合稿只锁「图标 + 工账」的关系，slogan 与英文属于版式文字，按字体与字距在物料里排——不再把未转曲的 <code>&lt;text&gt;</code> 和米色底焊进矢量文件。</p>
+    <div class="grids">
+      <article class="lock-card">
+        <div class="cap"><span class="sn">横向</span><b>图标在左 · 字标在右</b><span class="scn">300 × 160</span></div>
+        <div class="tile horizontal"><img src="gz-logo-lockup-h.svg" alt="工账横向组合稿"></div>
+        <p class="why">用于页眉、名片、邮件签名、横幅。字标高 46 = 图标的 0.38 倍，中心线与图标中心线对齐。</p>
+      </article>
+      <article class="lock-card">
+        <div class="cap"><span class="sn">竖向</span><b>图标在上 · 字标在下</b><span class="scn">360 × 440</span></div>
+        <div class="tile vertical"><img src="gz-logo-lockup-v.svg" alt="工账竖向组合稿"></div>
+        <p class="why">用于启动页、海报、封面、说明书。图标 240、字标 72，四周留白 ≥ 36。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 五、反白与自适应 -->
+  <section class="lane">
+    <div class="lane-head"><span class="no">05</span><h2>深底与自适应图标</h2><span class="tag">深色 / 照片底 / launcher</span></div>
+    <div class="reverse-panel">
+      <div class="tile"><img src="gz-logo-icon-reverse.svg" alt="工账反白变体"></div>
+      <div class="reverse-copy">
+        <h3>反白：书脊深一档，朱红亮一档</h3>
+        <p>深绿卡面上，书脊用 <b>#0F2A1D</b>（1.53:1）保留层次；工字转米白；底横用提亮的 <b>#E8604A</b>（2.97:1），小尺寸不会糊成暗红。</p>
+      </div>
+      <div style="background:#F3EEE3;border-radius:12px;padding:16px;display:flex;gap:12px;align-items:center;justify-content:center">
+        <div class="launch"><img src="gz-logo-adaptive-background.svg" alt=""><img src="gz-logo-adaptive-foreground.svg" alt=""></div>
+        <div class="launch sq" style="width:96px;height:96px"><img src="gz-logo-adaptive-background.svg" alt=""><img src="gz-logo-adaptive-foreground.svg" alt=""></div>
+      </div>
+    </div>
+    <p class="lane-note" style="margin-top:12px">自适应图标拆两层：背景 <b>#1E4A38</b> 满版，前景只放工字与朱红、收在 264（66dp×4）安全圆内。圆形、squircle、方形遮罩都不会切到几何。</p>
+  </section>
+
+  <!-- 六、规范 -->
+  <section class="lane">
+    <div class="lane-head"><span class="no">06</span><h2>配色、字体与使用规则</h2><span class="tag">沿用现有品牌体系</span></div>
+    <div class="spec">
+      <div class="swatch-grid">
+        <div class="sw"><div class="chip" style="background:#1E4A38"></div><div><div class="nm">深松绿</div><div class="hx">#1E4A38</div><div class="role">主色 · 主体</div></div></div>
+        <div class="sw"><div class="chip" style="background:#C0392B"></div><div><div class="nm">朱红</div><div class="hx">#C0392B</div><div class="role">浅底 · 底横</div></div></div>
+        <div class="sw"><div class="chip" style="background:#E8604A"></div><div><div class="nm">反白朱红</div><div class="hx">#E8604A</div><div class="role">深底 · 底横</div></div></div>
+        <div class="sw"><div class="chip" style="background:#FDFAF3"></div><div><div class="nm">米白</div><div class="hx">#FDFAF3</div><div class="role">卡片 / 反白</div></div></div>
+        <div class="sw"><div class="chip" style="background:#CDBB98"></div><div><div class="nm">账格米</div><div class="hx">#CDBB98</div><div class="role">账格线 · 1.81:1</div></div></div>
+        <div class="sw"><div class="chip" style="background:#0F2A1D"></div><div><div class="nm">书脊暗部</div><div class="hx">#0F2A1D</div><div class="role">反白书脊</div></div></div>
+      </div>
+      <div class="rules">
+        <h3>字体与使用规则</h3>
+        <ul>
+          <li><b>中文字标：</b>思源黑体 Heavy（900），字距收紧，已转曲；</li>
+          <li><b>Slogan：</b>思源黑体 Medium（500），字距放宽，逗号两侧留空，在版式里排；</li>
+          <li><b>英文基线：</b>Inter Bold，大写，宽字距；</li>
+          <li><b>安全区：</b>四边留白不小于 96（= R = 0.222S）；</li>
+          <li><b>最小尺寸：</b>主标 ≥ 40px；16–32px 用小尺寸版；圆裁用徽章版；</li>
+          <li><b>红色配额：</b>只用在底横，不铺大面积底色，不另加红色元素；</li>
+          <li><b>禁止：</b>改圆角、改轴距、把朱红换成绿色、给主标加描边或投影。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 七、资产 -->
+  <section class="lane">
+    <div class="lane-head"><span class="no">07</span><h2>矢量资产清单</h2><span class="tag">logo标准/brand/</span></div>
+    <div class="assets">
+      <div class="arow th"><div>文件名</div><div>画布</div><div>适用场景</div></div>
+      <div class="arow"><div class="fn">gz-logo-icon.svg</div><div class="cnv">432 × 432</div><div class="use">浅底主标 · ≥ 40px · 网页/物料/名片</div></div>
+      <div class="arow"><div class="fn">gz-logo-icon-reverse.svg</div><div class="cnv">432 × 432</div><div class="use">深底反白 · 绿色页头 / 照片底 / 深色物料</div></div>
+      <div class="arow"><div class="fn">gz-logo-icon-small.svg</div><div class="cnv">432 × 432</div><div class="use">16–32px 浅底 · 顶栏 / 列表 / favicon</div></div>
+      <div class="arow"><div class="fn">gz-logo-icon-small-reverse.svg</div><div class="cnv">432 × 432</div><div class="use">16–32px 深底 · 深色页头</div></div>
+      <div class="arow"><div class="fn">gz-logo-icon-badge.svg</div><div class="cnv">432 × 432</div><div class="use">头像 / 圆形裁切 / 启动页小图</div></div>
+      <div class="arow"><div class="fn">gz-logo-icon-mono.svg</div><div class="cnv">432 × 432</div><div class="use">单色挖空 · 发票 / 盖章 / 单色印刷</div></div>
+      <div class="arow"><div class="fn">gz-logo-icon-mono-inverse.svg</div><div class="cnv">432 × 432</div><div class="use">单色正相 · 深色纸 / 牛皮纸</div></div>
+      <div class="arow"><div class="fn">gz-logo-adaptive-foreground.svg</div><div class="cnv">432 × 432</div><div class="use">Android 自适应图标前景（安全圆 264）</div></div>
+      <div class="arow"><div class="fn">gz-logo-adaptive-background.svg</div><div class="cnv">432 × 432</div><div class="use">Android 自适应图标背景 #1E4A38</div></div>
+      <div class="arow"><div class="fn">gz-logo-lockup-h.svg</div><div class="cnv">300 × 160</div><div class="use">横向组合 · 页眉 / 名片 / 邮件签名</div></div>
+      <div class="arow"><div class="fn">gz-logo-lockup-v.svg</div><div class="cnv">360 × 440</div><div class="use">竖向组合 · 启动页 / 海报 / 封面</div></div>
+      <div class="arow"><div class="fn">gz-logo-construction.svg</div><div class="cnv">1000 × 740</div><div class="use">几何构造图 · 交接与规范依据</div></div>
+    </div>
+  </section>
+
+  <p style="font-size:12px;color:var(--muted);margin-top:26px">上一版（v2）文件已归档在 <b>archive/</b>，仅用于对比与追溯，不用于生产。</p>
+</div>
+</body>
+</html>

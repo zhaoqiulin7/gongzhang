@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600">
+<meta name="dsh-design" content="diagram 1600x2690">
+<title>架构总图 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="diagram.css">
+<style>
+  .dg-page { --dg-scale: 1.4; }
+  .dg-canvas { padding: 52px 56px 36px; gap: 44px; }
+
+  .dg-head h1 { letter-spacing: -.015em; }
+  .dg-head p { max-width: 60ch; }
+
+  .blk { display: flex; flex-direction: column; gap: 14px; }
+  .blk-hd { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    padding-bottom: 10px; border-bottom: 1px solid var(--color-line); }
+  .blk-no { font: 800 calc(12px * var(--dg-scale))/1 var(--font-sans); letter-spacing: .14em; color: #3f4d45; }
+  .blk-t { font: 800 calc(18px * var(--dg-scale))/1.2 var(--font-sans); color: var(--color-text); letter-spacing: -.01em; }
+  .blk-s { font: 500 calc(12px * var(--dg-scale))/1.5 var(--font-sans); color: var(--color-muted); margin-left: auto; }
+
+  .dg.ar { --ar-name-w: 8em; }
+  .dg.ar .ar-layer { padding: 12px 14px; }
+  .dg.ar .ar-mod { min-height: 54px; }
+  /* 每层模块数固定，避免 5 个挤成 4+1 的孤行 */
+  .dg.ar .ar-layer > .ar-mods {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+    align-content: center;
+  }
+
+  .flow-wrap { padding: 4px 2px 0; }
+
+  .dg-foot { border-top: 1px solid var(--color-line); padding-top: 18px; }
+  .dg-note { max-width: 88ch; }
+  .dg-note code { font-size: .95em; color: var(--color-text); }
+</style>
+</head>
+<body class="dg-page">
+<main class="dg-canvas">
+
+  <header class="dg-head">
+    <span class="dg-kicker">工账 GONGZHANG · 架构基线 v1.1</span>
+    <h1>工地上的账本：一个真相源，两套口径</h1>
+    <p>Android 原生 · 本地优先 · 单机完整可用。Room 是唯一真相源，同步是可插拔能力；所有金额由同一个口径引擎算出，界面只负责显示。</p>
+  </header>
+
+  <!-- 01 功能架构 -->
+  <section class="blk">
+    <div class="blk-hd">
+      <span class="blk-no">01</span>
+      <span class="blk-t">功能架构</span>
+      <span class="blk-s">117 条功能 · 32 页路由 · 6 业务域 / 4 支撑域 / 7 横切能力</span>
+    </div>
+
+    <div class="dg ar" data-tone="mono">
+      <div class="ar-main">
+        <section class="ar-layer">
+          <h3 class="ar-name">业务域<small>用户每天用</small></h3>
+          <div class="ar-mods" style="--cols:6">
+            <div class="ar-mod key">首页看板<small>待办 · 本月 · 余额</small></div>
+            <div class="ar-mod">记账<small>支出 / 收入 / 调账</small></div>
+            <div class="ar-mod">流水<small>查账 · 改账</small></div>
+            <div class="ar-mod">项目<small>建档 · 结算 · 毛利</small></div>
+            <div class="ar-mod">对账<small>谁欠我 · 我欠谁</small></div>
+            <div class="ar-mod">档案<small>人 · 分类 · 账户 · 单价</small></div>
+          </div>
+        </section>
+
+        <section class="ar-layer">
+          <h3 class="ar-name">支撑域<small>为业务域兜底</small></h3>
+          <div class="ar-mods" style="--cols:4">
+            <div class="ar-mod key">数据与安全<small>导出 · 分享 · 回收站</small></div>
+            <div class="ar-mod">设置与显示<small>强光 · 提醒 · 口径</small></div>
+            <div class="ar-mod">报表<small>月度 · 损益 · 对账单</small></div>
+            <div class="ar-mod">云备份<small>联网后自动 · 换机恢复</small></div>
+          </div>
+        </section>
+
+        <section class="ar-layer">
+          <h3 class="ar-name">横切能力<small>被每个域调用</small></h3>
+          <div class="ar-mods" style="--cols:5">
+            <div class="ar-mod">口径引擎<small>余额 · 毛利 · 待办</small></div>
+            <div class="ar-mod">提醒引擎<small>临期 · 逾期</small></div>
+            <div class="ar-mod">附件管线<small>拍照 · 压缩 · 原图</small></div>
+            <div class="ar-mod">审计日志<small>改了什么</small></div>
+            <div class="ar-mod">备份引擎<small>打包 · 校验 · 上传</small></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 技术分层 -->
+  <section class="blk">
+    <div class="blk-hd">
+      <span class="blk-no">02</span>
+      <span class="blk-t">技术分层</span>
+      <span class="blk-s">Kotlin 2.2 · Compose · 14 个 Gradle 模块 · minSdk 26 / target 36</span>
+    </div>
+
+    <div class="dg ar" data-tone="mono">
+      <div class="ar-main">
+        <section class="ar-layer">
+          <h3 class="ar-name">触点层<small>用户看到</small></h3>
+          <div class="ar-mods" style="--cols:4">
+            <div class="ar-mod">5 个 Tab<small>首页 · 流水 · 项目 · 对账 · 我的</small></div>
+            <div class="ar-mod key">记一笔<small>全屏模态 · 26 键</small></div>
+            <div class="ar-mod">二级页<small>详情 · 建档 · 快照</small></div>
+            <div class="ar-mod">抽屉<small>选项目 · 对象 · 日期</small></div>
+          </div>
+        </section>
+
+        <section class="ar-layer">
+          <h3 class="ar-name">表现层<small>Compose</small></h3>
+          <div class="ar-mods" style="--cols:2">
+            <div class="ar-group">
+              <h4>页面</h4>
+              <div class="ar-mods">
+                <div class="ar-mod">Route<small>Compose</small></div>
+                <div class="ar-mod">ViewModel<small>UiState · Event</small></div>
+              </div>
+            </div>
+            <div class="ar-group">
+              <h4>设计系统</h4>
+              <div class="ar-mods">
+                <div class="ar-mod">金额与徽标<small>口径色 · 等宽数字</small></div>
+                <div class="ar-mod">卡片与抽屉<small>48dp 触控</small></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ar-layer">
+          <h3 class="ar-name">领域层<small>纯 Kotlin</small></h3>
+          <div class="ar-mods" style="--cols:5">
+            <div class="ar-mod">用例<small>记账 · 结清 · 建档</small></div>
+            <div class="ar-mod key">口径引擎<small>唯一计算入口</small></div>
+            <div class="ar-mod">结算引擎<small>数量 × 单价</small></div>
+            <div class="ar-mod">工期引擎<small>工作日 · 节假日</small></div>
+            <div class="ar-mod">提醒 · 备份<small>待办 · 加密包</small></div>
+          </div>
+        </section>
+
+        <section class="ar-layer">
+          <h3 class="ar-name">数据层<small>Room = SSOT</small></h3>
+          <div class="ar-mods" style="--cols:4">
+            <div class="ar-mod">Repository<small>事务 · 审计 · 幂等</small></div>
+            <div class="ar-mod key">Room<small>SQLCipher · 19 表</small></div>
+            <div class="ar-mod">附件文件<small>WebP · 缩略图</small></div>
+            <div class="ar-mod">DataStore<small>设置 · 密钥</small></div>
+          </div>
+        </section>
+
+        <section class="ar-layer">
+          <h3 class="ar-name">平台能力<small>系统接口</small></h3>
+          <div class="ar-mods" style="--cols:5">
+            <div class="ar-mod">通知<small>WorkManager</small></div>
+            <div class="ar-mod">CameraX<small>拍凭证</small></div>
+            <div class="ar-mod">SAF / 分享<small>导出 · 导入</small></div>
+            <div class="ar-mod">生物识别<small>应用锁</small></div>
+            <div class="ar-mod">Keystore<small>密钥包裹</small></div>
+          </div>
+        </section>
+
+        <section class="ar-layer">
+          <h3 class="ar-name">设备存储<small>只有这些</small></h3>
+          <div class="ar-mods" style="--cols:5">
+            <div class="ar-mod">加密数据库<small>SQLCipher</small></div>
+            <div class="ar-mod">凭证图<small>≤ 150 KB / 张</small></div>
+            <div class="ar-mod">快照包<small>最多 7 份</small></div>
+            <div class="ar-mod">环形日志<small>≤ 2 MB</small></div>
+            <div class="ar-mod">备份 .gzj<small>用户自己保管</small></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 数据流 -->
+  <section class="blk">
+    <div class="blk-hd">
+      <span class="blk-no">03</span>
+      <span class="blk-t">一笔账怎么走完全程</span>
+      <span class="blk-s">单向数据流 · 单事务 · 写完即刷新</span>
+    </div>
+
+    <div class="flow-wrap">
+      <div class="dg tr">
+        <section class="tr-stage">
+          <h3 class="tr-label">采集<small>15 秒</small></h3>
+          <div class="tr-body">
+            <div class="tr-row">
+              <div class="tr-box">金额键盘<small>整数分 · 无浮点</small></div>
+              <div class="tr-box">分类 · 项目 · 对象 · 账户</div>
+              <div class="tr-box">凭证<small>拍照 → WebP</small></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="tr-stage">
+          <h3 class="tr-label">校验<small>纯函数</small></h3>
+          <div class="tr-body">
+            <div class="tr-row seq">
+              <div class="tr-box">业务规则<small>金额 · 账户 · 项目状态</small></div>
+              <div class="tr-box soft">口径预演<small>余额与毛利怎么变</small></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="tr-stage">
+          <h3 class="tr-label">落库<small>一个事务</small></h3>
+          <div class="tr-body">
+            <div class="tr-row">
+              <div class="tr-box">txn</div>
+              <div class="tr-box">attachment</div>
+              <div class="tr-box">audit_log</div>
+              <div class="tr-box">change_log</div>
+            </div>
+          </div>
+          <div class="tr-out"><b>结果</b>要么全成，要么全不成</div>
+        </section>
+
+        <section class="tr-stage">
+          <h3 class="tr-label">呈现<small>自动</small></h3>
+          <div class="tr-body">
+            <div class="tr-row">
+              <div class="tr-box">Flow 发射<small>新状态</small></div>
+              <div class="tr-box">首页 · 流水刷新</div>
+              <div class="tr-box">待办重算<small>派生，不落表</small></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <footer class="dg-foot">
+    <ul class="dg-legend">
+      <li class="c1">核心模块（key）</li>
+      <li>计算与数据边界</li>
+      <li class="plan">P2 / 未上线</li>
+    </ul>
+    <p class="dg-note">口径、公式与 15 处设计稿修订见 <code>04-业务规则与口径.md</code>；表结构见 <code>schema/schema.sql</code>（已用 SQLite 重建并复算：余额 186,050、未结清 20,550、毛利 351,972.45、泥工结算单 23,474.15）。v1.1 · 2026-11-29</p>
+  </footer>
+
+</main>
+</body>
+</html>

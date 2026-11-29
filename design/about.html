@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>关于与隐私 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .app-id{display:flex;gap:var(--s3);align-items:center;padding:var(--s4)}
+  .app-mark{width:52px;height:52px;border-radius:14px;box-shadow:var(--shadow-1);flex-shrink:0;border-radius:50%}
+  .app-n{font-size:var(--t-17);font-weight:800}
+  .app-v{font-size:var(--t-11);color:var(--muted);margin-top:3px}
+  .pv{font-size:var(--t-11);color:var(--muted);line-height:1.75;padding:var(--s4)}
+  .pv h3{font-size:var(--t-12);font-weight:700;color:var(--ink-2);margin:0 0 4px}
+  .pv p{margin:0 0 8px}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回我的"><i class="ic ic--24 ic-back"></i></a>
+    <h1>关于与隐私</h1>
+  </header>
+</div>
+
+<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">
+
+  <section class="card">
+    <div class="app-id">
+      <img class="app-mark" src="assets/brand/gz-logo-icon-badge.svg" alt="工账" width="52" height="52">
+      <div class="grow">
+        <div class="app-n">工账 GONGZHANG</div>
+        <div class="app-v">v1.4.0 · 工程账本 · 数据默认存本机</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:var(--s3)">
+    <a class="prow" href="about.html">
+      <div class="grow">
+        <div class="pr-t">隐私政策</div>
+        <div class="pr-s">本机存什么、云备份上传什么、怎么删</div>
+      </div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+    <a class="prow" href="about.html">
+      <div class="grow">
+        <div class="pr-t">用户协议</div>
+        <div class="pr-s">账本数据的归属与责任</div>
+      </div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+    <a class="prow" href="about.html">
+      <div class="grow">
+        <div class="pr-t">权限说明</div>
+        <div class="pr-s">相机、通知、生物识别，以及为什么不需要存储权限</div>
+      </div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+    <a class="prow" href="about.html">
+      <div class="grow">
+        <div class="pr-t">开源许可</div>
+        <div class="pr-s">Compose · Room · SQLCipher · Ktor · fastexcel</div>
+      </div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+  </section>
+
+  <section class="card">
+    <a class="prow" href="profile.html">
+      <div class="grow">
+        <div class="pr-t">导出我的数据</div>
+        <div class="pr-s">Excel 账表 + 完整备份，随时带走</div>
+      </div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+    <a class="prow" href="profile.html">
+      <div class="grow">
+        <div class="pr-t">清空全部数据</div>
+        <div class="pr-s">删除本机账本，不可恢复</div>
+      </div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+    <a class="prow" href="cloud.html">
+      <div class="grow">
+        <div class="pr-t">注销账号并删除云端数据</div>
+        <div class="pr-s">7 天内完成云端物理删除，不影响本机账本</div>
+      </div>
+      <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+    </a>
+  </section>
+
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="pv">
+      <h3>本机存什么</h3>
+      <p>流水、项目、往来对象、结算单、凭证照片，加密存在这台手机上。不登录、不联网也能完整使用。</p>
+      <h3>云备份上传什么</h3>
+      <p>开启后上传：手机号、账本数据库、凭证照片。传输用 TLS，云端加密存储，保留最近 10 份 / 90 天。不采集通讯录、位置、设备标识。</p>
+      <h3>怎么删除</h3>
+      <p>本机数据：App 内「清空全部数据」或卸载。云端数据：注销账号，7 天内物理删除并给出回执。</p>
+    </div>
+  </section>
+
+  <p class="ver">工账 GONGZHANG · 现场工程账本<br>客服：support@gongzhang.app</p>
+
+</main>
+
+<script src="app.js" defer></script>
+</body>
+</html>
