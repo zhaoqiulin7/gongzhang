@@ -17,6 +17,8 @@ android { buildFeatures { compose = true } }
 dependencies {
     implementation(project(":shared:model"))
     implementation(project(":shared:domain"))
+    implementation(project(":shared:data"))
+    implementation(project(":shared:data-api"))
     implementation(project(":android:core:data"))
     implementation(project(":android:core:designsystem"))
     implementation(platform(libs.compose.bom))

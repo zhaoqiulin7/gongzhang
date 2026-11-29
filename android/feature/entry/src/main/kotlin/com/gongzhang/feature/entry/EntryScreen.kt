@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -31,7 +32,7 @@ import javax.inject.Inject
 
 data class EntryUiState(
     val amount: String = "",
-    val dueOn: String = today(java.time.Clock.systemDefaultZone()).toString(),
+    val dueOn: String = "",
     val note: String = "",
     val accountId: String = "",
     val error: String? = null,
@@ -81,7 +82,7 @@ class EntryViewModel @Inject constructor(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryScreen(onBack: () -> Unit, viewModel: EntryViewModel = hiltViewModel()) {
-    val state by androidx.lifecycle.compose.collectAsStateWithLifecycle(viewModel.state)
+    val state by viewModel.state.collectAsState()
     Scaffold(
         containerColor = GzColors.Canvas,
         topBar = { TopAppBar(title = { Text("记一笔", style = GzType.Title) }) },

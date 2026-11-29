@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewModelScope
 import com.gongzhang.core.data.TxnRepository
 import com.gongzhang.core.designsystem.*
@@ -41,7 +41,7 @@ class LedgerViewModel @Inject constructor(repo: TxnRepository, dates: DateProvid
 
 @Composable
 fun LedgerScreen(viewModel: LedgerViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsState()
     Scaffold(containerColor = GzColors.Canvas) { padding ->
         LazyColumn(Modifier.padding(padding).padding(horizontal = 16.dp)) {
             item {

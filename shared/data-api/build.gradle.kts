@@ -16,3 +16,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies { implementation(project(":shared:model")) }
+    }
+}

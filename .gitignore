@@ -9,4 +9,4 @@ local.properties
 .idea/
 .DS_Store
 ios/build/
-*.keystore
+*.keystoredist/

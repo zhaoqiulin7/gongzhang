@@ -14,6 +14,8 @@ android {
 dependencies {
     implementation(project(":shared:model"))
     implementation(project(":shared:domain"))
+    implementation(project(":shared:data"))
+    implementation(project(":shared:data-api"))
     implementation(project(":shared:database"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
