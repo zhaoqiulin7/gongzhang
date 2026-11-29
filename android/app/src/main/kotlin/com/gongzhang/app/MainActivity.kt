@@ -21,6 +21,7 @@ import com.gongzhang.android.core.data.DemoSeeder
 import com.gongzhang.feature.entry.EntryScreen
 import com.gongzhang.feature.home.HomeScreen
 import com.gongzhang.feature.ledger.LedgerScreen
+import com.gongzhang.feature.master.MasterScreen
 import com.gongzhang.feature.reconciliation.ReconciliationScreen
 import com.gongzhang.feature.project.ProjectDetailScreen
 import com.gongzhang.feature.project.ProjectFormScreen
@@ -68,6 +69,7 @@ private fun AppNav() {
                 NavigationBarItem(selected = route == "entry", onClick = { nav.navigate("entry") { launchSingleTop = true } }, label = { Text("记一笔") }, icon = {})
                 NavigationBarItem(selected = route?.startsWith("projects") == true, onClick = { nav.navigate("projects") { launchSingleTop = true } }, label = { Text("项目") }, icon = {})
                 NavigationBarItem(selected = route == "reconciliation", onClick = { nav.navigate("reconciliation") { launchSingleTop = true } }, label = { Text("对账") }, icon = {})
+                NavigationBarItem(selected = route == "master", onClick = { nav.navigate("master") { launchSingleTop = true } }, label = { Text("我的") }, icon = {})
             }
         },
     ) { padding ->
@@ -88,6 +90,7 @@ private fun AppNav() {
             composable("pricebooks/{bookId}") { PriceItemsScreen(onBack = { nav.popBackStack() }) }
             composable("settlements/{id}") { SettlementDetailScreen(onBack = { nav.popBackStack() }) }
             composable("reconciliation") { ReconciliationScreen() }
+            composable("master") { MasterScreen() }
         }
     }
 }

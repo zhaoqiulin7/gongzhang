@@ -28,6 +28,8 @@ abstract class GongzhangDatabase : RoomDatabase() {
     abstract fun txnDao(): TxnDao
     abstract fun accountDao(): AccountDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun partyDao(): PartyDao
+    abstract fun tradeDao(): TradeDao
     abstract fun projectDao(): ProjectDao
     abstract fun nodeDao(): NodeDao
     abstract fun priceDao(): PriceDao

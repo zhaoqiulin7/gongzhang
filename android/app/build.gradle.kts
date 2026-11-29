@@ -20,6 +20,7 @@ dependencies {
     implementation(project(":android:feature:project"))
     implementation(project(":android:feature:settlement"))
     implementation(project(":android:feature:reconciliation"))
+    implementation(project(":android:feature:master"))
     implementation(project(":android:core:data"))
     implementation(project(":android:core:designsystem"))
     implementation(platform(libs.compose.bom))

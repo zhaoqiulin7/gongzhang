@@ -19,10 +19,43 @@ class DemoSeeder @Inject constructor(
     private val txnDao: TxnDao,
     private val settlementDao: SettlementDao,
     private val priceDao: PriceDao,
+    private val categoryDao: CategoryDao,
+    private val partyDao: PartyDao,
+    private val tradeDao: TradeDao,
 ) {
     suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
         if (accountDao.count() > 0) return@withContext
         val now = "2025-05-18T09:00:00+08:00"
+
+        tradeDao.upsertAll(
+            listOf("拆除", "水电", "泥瓦", "木工", "油漆", "安装").mapIndexed { i, n ->
+                Trade("tr" + (i + 1), n, (i + 1).toLong(), 1)
+            }
+        )
+        categoryDao.upsertAll(
+            listOf(
+                "c1" to ("OUT" to "工人工费"), "c2" to ("OUT" to "泥工辅材"),
+                "c3" to ("OUT" to "五金电料"), "c4" to ("OUT" to "油漆涂料"),
+                "c5" to ("OUT" to "木工材料"), "c6" to ("OUT" to "运输杂费"),
+                "c7" to ("OUT" to "现场水电"), "c8" to ("OUT" to "其他支出"),
+                "c9" to ("IN" to "工程进度款"), "c10" to ("IN" to "预付材料款"),
+                "c11" to ("IN" to "结算尾款"), "c12" to ("IN" to "其他收入"),
+                "c13" to ("TRANSFER" to "账户互转"), "c14" to ("TRANSFER" to "提备用金"),
+            ).map { (id, v) ->
+                Category(id, v.first, v.second, "tag", 0, 1, 1, null)
+            }
+        )
+        partyDao.upsertAll(
+            listOf(
+                Party("p1", "WORKER", "木工老张", "138 0000 0001", "tr4", null, 1, now, now, null, 1),
+                Party("p2", "WORKER", "泥工老李", "138 0000 0002", "tr3", null, 1, now, now, null, 1),
+                Party("p3", "SUPPLIER", "金牌管业", "138 0000 0003", null, null, 1, now, now, null, 1),
+                Party("p4", "SUPPLIER", "瓷砖东哥", "138 0000 0004", null, null, 1, now, now, null, 1),
+                Party("p5", "OWNER", "业主王先生", "138 0000 0005", null, null, 1, now, now, null, 1),
+                Party("p6", "OWNER", "业主李女士", "138 0000 0006", null, null, 1, now, now, null, 1),
+                Party("p7", "WORKER", "泥工师傅", "138 0000 0007", "tr3", null, 1, now, now, null, 1),
+            )
+        )
 
         listOf(
             Account("a1", "建设银行卡", "BANK", 2_000_000, "2025-01-01", 1, null, now, now, null, 1),
