@@ -48,6 +48,12 @@ interface TxnDao {
     @Update
     suspend fun update(txn: Txn)
 
+    @Query("SELECT * FROM txn WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC")
+    fun observeDeleted(): Flow<List<Txn>>
+
+    @Query("UPDATE txn SET deleted_at = NULL WHERE id = :id")
+    suspend fun restore(id: String)
+
     @Query("UPDATE txn SET settle_state = 'SETTLED', settled_on = :on WHERE id = :id")
     suspend fun markSettled(id: String, on: String)
 

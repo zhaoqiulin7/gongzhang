@@ -18,6 +18,7 @@ dependencies {
     implementation(project(":shared:model"))
     implementation(project(":shared:domain"))
     implementation(project(":shared:data"))
+    implementation(project(":shared:database"))
     implementation(project(":shared:data-api"))
     implementation(project(":shared:export"))
     implementation(project(":android:core:data"))

@@ -11,11 +11,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gongzhang.android.core.data.BackupService
+import com.gongzhang.android.core.data.SnapshotService
+import com.gongzhang.android.core.data.TrashItem
+import com.gongzhang.core.database.Snapshot
 import com.gongzhang.android.core.data.ExportService
 import com.gongzhang.core.designsystem.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,7 +35,25 @@ data class DataUiState(
 class DataViewModel @Inject constructor(
     private val exportService: ExportService,
     private val backupService: BackupService,
+    private val snapshotService: SnapshotService,
 ) : ViewModel() {
+    val snapshots: StateFlow<List<Snapshot>> =
+        snapshotService.observeSnapshots().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val trash: StateFlow<List<TrashItem>> =
+        snapshotService.observeTrash().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun createSnapshot() {
+        viewModelScope.launch {
+            runCatching { snapshotService.createSnapshot("手动快照") }
+                .onSuccess { _state.value = _state.value.copy(message = "快照已创建") }
+                .onFailure { _state.value = _state.value.copy(message = "快照失败：" + it.message) }
+        }
+    }
+
+    fun restore(id: String) {
+        viewModelScope.launch { snapshotService.restoreTxn(id) }
+    }
+
     private val _state = MutableStateFlow(DataUiState(dbSizeKb = exportService.databaseSizeKb()))
     val state: StateFlow<DataUiState> = _state.asStateFlow()
 
@@ -99,6 +122,26 @@ fun DataScreen(onBack: () -> Unit, viewModel: DataViewModel = hiltViewModel()) {
                 GzRow("数据库大小", null, "${s.dbSizeKb} KB")
                 GzRow("快照", "最多保留 7 份", "0 份")
                 GzRow("回收站", "30 天内可恢复", "0 项")
+            }
+            Spacer(Modifier.height(12.dp))
+            GzCard {
+                Text("快照", style = GzType.CardTitle)
+                Text("最多保留 7 份，用于误操作后回看。", style = GzType.Caption, color = GzColors.Muted)
+                val snaps by viewModel.snapshots.collectAsState()
+                snaps.take(5).forEach { GzRow(it.createdAt.take(19), it.kind, "${it.sizeBytes / 1024} KB") }
+                if (snaps.isEmpty()) GzRow("还没有快照", null, "0 份")
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = viewModel::createSnapshot, modifier = Modifier.fillMaxWidth()) { Text("创建快照") }
+            }
+            Spacer(Modifier.height(12.dp))
+            GzCard {
+                Text("回收站", style = GzType.CardTitle)
+                Text("删除的流水保留 30 天。", style = GzType.Caption, color = GzColors.Muted)
+                val items by viewModel.trash.collectAsState()
+                items.take(5).forEach { item ->
+                    GzRow(item.date, item.amount.yuan(), "恢复", onClick = { viewModel.restore(item.id) })
+                }
+                if (items.isEmpty()) GzRow("回收站为空", null, "0 项")
             }
             Spacer(Modifier.height(80.dp))
         }

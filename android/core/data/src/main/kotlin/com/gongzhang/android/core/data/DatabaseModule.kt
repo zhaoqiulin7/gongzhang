@@ -45,6 +45,7 @@ object DatabaseModule {
     @Provides fun priceDao(db: GongzhangDatabase): PriceDao = db.priceDao()
     @Provides fun partyDao(db: GongzhangDatabase): PartyDao = db.partyDao()
     @Provides fun tradeDao(db: GongzhangDatabase): TradeDao = db.tradeDao()
+    @Provides fun snapshotDao(db: GongzhangDatabase): SnapshotDao = db.snapshotDao()
     @Provides fun settlementDao(db: GongzhangDatabase): SettlementDao = db.settlementDao()
 
     @Provides @Singleton fun dates(): DateProvider = AndroidDateProvider()
@@ -57,6 +58,9 @@ object DatabaseModule {
 
     @Provides @Singleton fun reconciliation(txnDao: TxnDao, nodeDao: NodeDao, settlementDao: SettlementDao, dates: DateProvider) =
         ReconciliationRepository(txnDao, nodeDao, settlementDao, dates)
+
+    @Provides @Singleton fun snapshots(@ApplicationContext context: android.content.Context, snapshotDao: SnapshotDao, txnDao: TxnDao, dates: DateProvider) =
+        SnapshotService(context, snapshotDao, txnDao, dates)
 
     @Provides @Singleton fun master(accountDao: AccountDao, txnDao: TxnDao, partyDao: PartyDao, categoryDao: CategoryDao, tradeDao: TradeDao) =
         MasterRepository(accountDao, txnDao, partyDao, categoryDao, tradeDao)
