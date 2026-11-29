@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.gongzhang.core.designsystem.GongzhangTheme
+import com.gongzhang.android.core.data.BackupImportService
 import com.gongzhang.android.core.data.DemoSeeder
 import com.gongzhang.feature.entry.EntryScreen
 import com.gongzhang.feature.home.HomeScreen
@@ -43,9 +44,11 @@ import javax.inject.Inject
 @HiltAndroidApp
 class GongzhangApp : Application() {
     @Inject lateinit var demoSeeder: DemoSeeder
+    @Inject lateinit var backupImportService: BackupImportService
 
     override fun onCreate() {
         super.onCreate()
+        backupImportService.applyPendingIfAny()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { demoSeeder.seedIfEmpty() }
     }
 }

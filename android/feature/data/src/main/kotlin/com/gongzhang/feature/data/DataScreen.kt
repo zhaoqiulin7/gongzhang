@@ -10,7 +10,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.gongzhang.android.core.data.BackupImportService
 import com.gongzhang.android.core.data.BackupService
+import com.gongzhang.android.core.data.ImportResult
 import com.gongzhang.android.core.data.SnapshotService
 import com.gongzhang.android.core.data.TrashItem
 import com.gongzhang.core.database.Snapshot
@@ -36,6 +41,7 @@ class DataViewModel @Inject constructor(
     private val exportService: ExportService,
     private val backupService: BackupService,
     private val snapshotService: SnapshotService,
+    private val importService: BackupImportService,
 ) : ViewModel() {
     val snapshots: StateFlow<List<Snapshot>> =
         snapshotService.observeSnapshots().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -78,6 +84,16 @@ class DataViewModel @Inject constructor(
         }
     }
 
+    fun import(uri: Uri) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(exporting = true, message = null)
+            when (val r = importService.stage(uri)) {
+                is ImportResult.Staged -> _state.value = _state.value.copy(exporting = false, message = "已导入，重启 App 后生效")
+                is ImportResult.Rejected -> _state.value = _state.value.copy(exporting = false, message = r.reason)
+            }
+        }
+    }
+
     fun refresh() { _state.value = _state.value.copy(dbSizeKb = exportService.databaseSizeKb()) }
 }
 
@@ -114,7 +130,14 @@ fun DataScreen(onBack: () -> Unit, viewModel: DataViewModel = hiltViewModel()) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = viewModel::backup, enabled = !s.exporting, modifier = Modifier.fillMaxWidth()) { Text("完整备份 .gzj") }
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("从备份导入（待接入）") }
+                val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) viewModel.import(uri)
+                }
+                OutlinedButton(
+                    onClick = { picker.launch(arrayOf("application/octet-stream", "application/zip", "*/*")) },
+                    enabled = !s.exporting,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("从备份导入 .gzj") }
             }
             Spacer(Modifier.height(12.dp))
             GzCard {

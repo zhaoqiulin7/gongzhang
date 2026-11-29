@@ -38,7 +38,13 @@ class ReconciliationRepository(
                     else -> SettlementStatus.CONFIRMED
                 },
                 issuedOn = dates.today(),
-                lines = emptyList(),
+                lines = listOf(
+                    com.gongzhang.core.domain.SettlementLine(
+                        zone = "", name = "合计", unit = "项",
+                        qtyMilli = 1, unitPriceCents = e.totalCents - e.adjustmentCents,
+                        amount = Money(e.totalCents - e.adjustmentCents),
+                    )
+                ),
                 adjustment = Money(e.adjustmentCents),
                 paid = Money(row.paidCents),
             )

@@ -59,6 +59,8 @@ object DatabaseModule {
     @Provides @Singleton fun reconciliation(txnDao: TxnDao, nodeDao: NodeDao, settlementDao: SettlementDao, dates: DateProvider) =
         ReconciliationRepository(txnDao, nodeDao, settlementDao, dates)
 
+    @Provides @Singleton fun importer(@ApplicationContext context: android.content.Context) = BackupImportService(context)
+
     @Provides @Singleton fun snapshots(@ApplicationContext context: android.content.Context, snapshotDao: SnapshotDao, txnDao: TxnDao, dates: DateProvider) =
         SnapshotService(context, snapshotDao, txnDao, dates)
 

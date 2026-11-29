@@ -1,6 +1,8 @@
 package com.gongzhang.android.core.data
 
 import android.content.Context
+import com.gongzhang.core.model.GzDate
+import com.gongzhang.core.data.DateProvider
 import com.gongzhang.core.database.*
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.json.JSONObject
@@ -22,10 +24,21 @@ class DemoSeeder @Inject constructor(
     private val categoryDao: CategoryDao,
     private val partyDao: PartyDao,
     private val tradeDao: TradeDao,
+    private val dates: DateProvider,
 ) {
     suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
         if (accountDao.count() > 0) return@withContext
         val now = "2025-05-18T09:00:00+08:00"
+        val today = dates.today()
+        val monthShift = (today.year() * 12 + today.month()) - (2025 * 12 + 5)
+        fun sd(s: String): String {
+            val d = GzDate.parse(s)
+            val total = d.year() * 12 + (d.month() - 1) + monthShift
+            val y = total / 12
+            val m = total % 12 + 1
+            val day = minOf(d.day(), com.gongzhang.core.model.GzMonth.of(y, m).length())
+            return GzDate.of(y, m, day).toString()
+        }
 
         tradeDao.upsertAll(
             listOf("拆除", "水电", "泥瓦", "木工", "油漆", "安装").mapIndexed { i, n ->
@@ -76,8 +89,8 @@ class DemoSeeder @Inject constructor(
                 Project(
                     id = it.id, code = it.code, name = it.name,
                     ownerName = null, ownerPhone = null, address = null, manager = "陈工长",
-                    contractCents = it.contract, startOn = "2025-04-10", durationDays = 75,
-                    workdayMode = 0, plannedEndOn = "2025-07-15", status = it.status,
+                    contractCents = it.contract, startOn = sd("2025-04-10"), durationDays = 75,
+                    workdayMode = 0, plannedEndOn = sd("2025-07-15"), status = it.status,
                     archivedAt = null, note = null, createdAt = now, updatedAt = now, deletedAt = null, rev = 1,
                 )
             )
@@ -95,8 +108,8 @@ class DemoSeeder @Inject constructor(
                 listOf(
                     ProjectNode(
                         id = "pj1-n${it.seq}", projectId = "pj1", seq = it.seq.toLong(),
-                        name = it.name, ratioBp = 0, amountCents = it.amount, dueOn = it.due,
-                        state = "PENDING", completedOn = if (it.seq <= 2) it.due else null,
+                        name = it.name, ratioBp = 0, amountCents = it.amount, dueOn = sd(it.due),
+                        state = "PENDING", completedOn = if (it.seq <= 2) sd(it.due) else null,
                     )
                 )
             )
@@ -125,17 +138,87 @@ class DemoSeeder @Inject constructor(
             T("t14", "INCOME", 6_800_000, "2024-12-20", "a1", "pj4", due = "2024-12-20"),
             T("t15", "EXPENSE", 5_200_000, "2025-01-05", "a1", "pj4", due = "2025-01-05"),
         )
-        rows.forEach { r ->
+        rows.filter { it.id != "t16" }.forEach { r ->
             txnDao.insert(
                 Txn(
                     id = r.id, serialNo = "TX-" + r.date.replace("-", "") + "-" + r.id.takeLast(4).uppercase(),
-                    type = r.type, amountCents = r.amount, occurredOn = r.date, categoryId = "c1",
+                    type = r.type, amountCents = r.amount, occurredOn = sd(r.date), categoryId = "c1",
                     projectId = r.project, projectNodeId = r.node, partyId = r.party,
                     accountId = r.account, toAccountId = if (r.type == "TRANSFER") "a2" else null,
                     settlementId = if (r.id == "t16") "st1" else null, note = null, countedInBalance = 1,
-                    settleState = r.settle, settledOn = if (r.settle == "SETTLED") r.date else null,
-                    reviewState = "NORMAL", dueOn = r.due, handlerName = null, source = "SEED",
+                    settleState = r.settle, settledOn = if (r.settle == "SETTLED") sd(r.date) else null,
+                    reviewState = "NORMAL", dueOn = r.due?.let(::sd), handlerName = null, source = "SEED",
                     createdAt = now, updatedAt = now, deletedAt = null, rev = 1,
+                )
+            )
+        }
+
+        // 47 行泥工结算单（与 fixtures/settlement-mudong.json 同源）
+        val json = JSONObject(context.assets.open("settlement-mudong.json").bufferedReader().use { it.readText() })
+        val st = json.getJSONObject("settlement")
+        settlementDao.upsert(
+            Settlement(
+                id = "st1", projectId = "pj1", partyId = "p7",
+                title = st.getString("title"), subtotalCents = st.getLong("subtotal_cents"),
+                adjustmentCents = 0, totalCents = st.getLong("total_cents"), status = "CONFIRMED",
+                issuedOn = sd("2025-04-20"), note = null, createdAt = now, updatedAt = now, deletedAt = null, rev = 1,
+            )
+        )
+        val lineArray = json.getJSONArray("lines")
+        settlementDao.upsertLines(
+            (0 until lineArray.length()).map { i ->
+                val o = lineArray.getJSONObject(i)
+                SettlementLine(
+                    id = "st1-l" + (i + 1), settlementId = "st1", seq = (i + 1).toLong(),
+                    zone = o.optString("zone").ifBlank { null }, name = o.getString("name"),
+                    unit = o.optString("unit", "项"), qtyMilli = o.getLong("qty_milli"),
+                    unitPriceCents = o.getLong("unit_price_cents"), amountCents = o.getLong("amount_cents"),
+                    note = null, priceItemId = null,
+                )
+            }
+        )
+
+        // t16 依赖 st1，必须放在结算单之后
+        txnDao.insert(
+            Txn(
+                id = "t16", serialNo = "TX-20250425-T016", type = "EXPENSE", amountCents = 422_755,
+                occurredOn = sd("2025-04-25"), categoryId = "c1", projectId = "pj1", projectNodeId = null,
+                partyId = "p7", accountId = "a1", toAccountId = null, settlementId = "st1", note = null,
+                countedInBalance = 1, settleState = "SETTLED", settledOn = sd("2025-04-25"),
+                reviewState = "NORMAL", dueOn = sd("2025-04-25"), handlerName = null, source = "SEED",
+                createdAt = now, updatedAt = now, deletedAt = null, rev = 1,
+            )
+        )
+
+        priceDao.upsertBook(
+            PriceBook(
+                id = "pb1", partyId = "p7", name = "泥工 2025 标准价", tradeId = "tr2",
+                isDefault = 1, note = null, createdAt = now, updatedAt = now, deletedAt = null, rev = 1,
+            )
+        )
+        data class PI(val id: String, val zone: String, val name: String, val unit: String, val price: Long)
+        listOf(
+            PI("pi1", "主卫", "60*120 地砖铺贴", "㎡", 6500),
+            PI("pi2", "主卫", "60*120 墙砖铺贴", "㎡", 6500),
+            PI("pi3", "主卫", "碰角", "m", 2500),
+            PI("pi4", "主卫", "墙面归方找平", "㎡", 1500),
+            PI("pi5", "主卫", "防水二次找平", "项", 10000),
+            PI("pi6", "屋顶", "地砖拼花", "㎡", 5000),
+            PI("pi7", "屋顶", "墙面砖铺贴", "㎡", 5000),
+            PI("pi8", "屋顶", "地面找平", "㎡", 2000),
+            PI("pi9", "屋顶", "楼梯踏步", "步", 10000),
+            PI("pi10", "客餐厅", "地面 70*150 地砖铺贴", "㎡", 6500),
+            PI("pi11", "客餐厅", "地暖保护垫层", "㎡", 1200),
+            PI("pi12", "客餐厅", "地脚线", "m", 2000),
+        ).forEachIndexed { index, item ->
+            priceDao.upsertItems(
+                listOf(
+                    PriceItem(
+                        id = item.id, bookId = "pb1", zoneHint = item.zone, name = item.name,
+                        unit = item.unit, unitPriceCents = item.price, note = null,
+                        sort = (index + 1).toLong(), active = 1,
+                        createdAt = now, updatedAt = now, deletedAt = null, rev = 1,
+                    )
                 )
             )
         }
