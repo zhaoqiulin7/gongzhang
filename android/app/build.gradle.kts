@@ -18,6 +18,7 @@ dependencies {
     implementation(project(":android:feature:entry"))
     implementation(project(":android:feature:ledger"))
     implementation(project(":android:feature:project"))
+    implementation(project(":android:feature:settlement"))
     implementation(project(":android:core:data"))
     implementation(project(":android:core:designsystem"))
     implementation(platform(libs.compose.bom))

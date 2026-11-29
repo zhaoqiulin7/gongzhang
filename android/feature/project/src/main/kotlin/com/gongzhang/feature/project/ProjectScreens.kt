@@ -141,7 +141,7 @@ class ProjectDetailViewModel @Inject constructor(
 
 
 @Composable
-fun ProjectDetailScreen(onBack: () -> Unit, viewModel: ProjectDetailViewModel = hiltViewModel()) {
+fun ProjectDetailScreen(onBack: () -> Unit, onSettlements: () -> Unit = {}, viewModel: ProjectDetailViewModel = hiltViewModel()) {
     val s by viewModel.state.collectAsState()
     Scaffold(
         containerColor = GzColors.Canvas,
@@ -156,6 +156,7 @@ fun ProjectDetailScreen(onBack: () -> Unit, viewModel: ProjectDetailViewModel = 
             item {
                 Spacer(Modifier.height(8.dp))
                 GzCard {
+                    TextButton(onClick = onSettlements) { Text("查看结算单") }
                     Text("合同口径", style = GzType.Caption, color = GzColors.Muted)
                     GzAmountText(s.pnl?.gross ?: Money.ZERO)
                     Text(

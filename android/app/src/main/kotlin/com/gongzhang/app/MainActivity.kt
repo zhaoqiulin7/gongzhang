@@ -24,6 +24,8 @@ import com.gongzhang.feature.ledger.LedgerScreen
 import com.gongzhang.feature.project.ProjectDetailScreen
 import com.gongzhang.feature.project.ProjectFormScreen
 import com.gongzhang.feature.project.ProjectListScreen
+import com.gongzhang.feature.settlement.SettlementDetailScreen
+import com.gongzhang.feature.settlement.SettlementListScreen
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -76,7 +78,9 @@ private fun AppNav() {
                 )
             }
             composable("projects/new") { ProjectFormScreen(onBack = { nav.popBackStack() }) }
-            composable("projects/{id}") { ProjectDetailScreen(onBack = { nav.popBackStack() }) }
+            composable("projects/{id}") { ProjectDetailScreen(onBack = { nav.popBackStack() }, onSettlements = { nav.navigate("settlements") }) }
+            composable("settlements") { SettlementListScreen(onOpen = { id -> nav.navigate("settlements/$id") }) }
+            composable("settlements/{id}") { SettlementDetailScreen(onBack = { nav.popBackStack() }) }
         }
     }
 }

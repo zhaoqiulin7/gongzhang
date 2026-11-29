@@ -47,6 +47,9 @@ interface PriceDao {
 
 @Dao
 interface SettlementDao {
+    @Query("SELECT * FROM settlement WHERE deleted_at IS NULL ORDER BY issued_on DESC")
+    fun observeAll(): Flow<List<Settlement>>
+
     @Query("SELECT * FROM settlement WHERE project_id = :projectId ORDER BY issued_on DESC")
     fun observeByProject(projectId: String): Flow<List<Settlement>>
 
