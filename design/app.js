@@ -36,7 +36,11 @@
     },
     bills: function () { return get('gz.bills', {}); },
     setBill: function (id, st) { var b = Demo.bills(); b[id] = st; set('gz.bills', b); },
-    clear: function () { set('gz.flows', []); set('gz.recent', []); set('gz.bills', {}); }
+    settled: function () { return get('gz.settled', []); },
+    addSettled: function (k) { if (!k) return; var a = Demo.settled(); if (a.indexOf(k) < 0) { a.push(k); set('gz.settled', a); } },
+    last: function () { return get('gz.last', null); },
+    setLast: function (o) { set('gz.last', o); },
+    clear: function () { set('gz.flows', []); set('gz.recent', []); set('gz.bills', {}); set('gz.settled', []); set('gz.last', null); }
   };
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
@@ -262,7 +266,19 @@
       });
     });
 
-    /* ── 字段读取 ── */
+        /* 上次金额快捷项：跟着最近一次保存走 */
+    function updateLastChip(amt, cat) {
+      if (!amt) return;
+      var chips = $$('.quick-amt [data-quick]');
+      var chip = chips[chips.length - 1];
+      if (!chip) return;
+      chip.setAttribute('data-quick', String(amt));
+      var short = fmt(amt).replace(/\.00$/, '');
+      chip.innerHTML = '上次 ' + short + (cat ? '<small class="u">' + esc(cat) + '</small>' : '');
+    }
+    var lastRec = Demo.last();
+    if (lastRec) updateLastChip(lastRec.amt, lastRec.cat);
+/* ── 字段读取 ── */
     function visible(sel) {
       var els = $$(sel);
       for (var i = 0; i < els.length; i++) { if (els[i].offsetParent !== null) return els[i]; }
@@ -330,7 +346,7 @@
         type: typeLabel(), cat: catName(), party: fieldVal('往来对象'),
         proj: fieldVal('归属项目'), acct: fieldVal('结算账户'), amt: v, t: Date.now()
       };
-      try { Demo.addFlow(rec); Demo.addRecent(rec); } catch (e) {}
+      try { Demo.addFlow(rec); Demo.addRecent(rec); Demo.setLast({ amt: v, cat: rec.cat }); updateLastChip(v, rec.cat); } catch (e) {}
       haptic(18);
       if (again) {
         flashSaved();
@@ -663,6 +679,8 @@
   function settleRow(row, amount, label) {
     if (row.getAttribute('data-settled') === '1') return;
     row.setAttribute('data-settled', '1');
+    var key = row.getAttribute('data-key');
+    if (key) { try { Demo.addSettled(key); } catch (e) {} }
     haptic(18);
     var amtEl = $('.v', row);
     row.classList.add('is-settling');
@@ -973,35 +991,95 @@
     }
   }
 
-  /* 对账 / 首页：单据付清后把那条待办去掉 */
-  function initBillSync() {
-    if (!Demo.bills()['JS-20250420']) return;
-    var hit = null;
-    $$('.tk').forEach(function (r) {
-      if (r.textContent.indexOf('结算单待付') >= 0) hit = r;
+  /* 已结清 / 已付清的键（含结算单付清） */
+  function settledKeys() {
+    var k = Demo.settled().slice();
+    if (Demo.bills()['JS-20250420'] && k.indexOf('bill') < 0) k.push('bill');
+    return k;
+  }
+
+  /* 对账：把已结清的待办在加载时就去掉（刷新也保持） */
+  function initSettledLoad() {
+    var keys = settledKeys();
+    if (!keys.length) return;
+    $$('.tk[data-key]').forEach(function (row) {
+      var k = row.getAttribute('data-key');
+      if (keys.indexOf(k) < 0) return;
+      var amt = 0;
+      var v = $('.v', row);
+      if (v) amt = toNum(v.textContent);
+      row.remove();
+      try { bumpCounters(-1, amt); } catch (e) {}
     });
-    if (hit) {
-      hit.remove();
-      $$('.tab-badge').forEach(function (el) { el.textContent = '5'; });
-      var due = $('.stat--out .v');
-      if (due) due.textContent = '¥' + fmt(toNum(due.textContent) - 19246.60);
-      var cnt = $('.stat--out .k');
-      if (cnt) cnt.innerHTML = '待付 4 笔 <span class="tag">现金口径</span>';
-      $$('.seg-td .c').forEach(function (el) { el.textContent = '5'; });
-      return;
+  }
+
+  /* 首页：已结清的待办也去掉，并修正「N 项 / 展开另外 N 项」 */
+  function pruneHomeTodos() {
+    var keys = settledKeys();
+    if (!keys.length) return;
+    var removed = 0;
+    $$('.todo[data-key]').forEach(function (t) {
+      if (keys.indexOf(t.getAttribute('data-key')) >= 0) { t.remove(); removed++; }
+    });
+    if (!removed) return;
+    var badge = $('.card--todo .card-hd h2 .badge');
+    if (badge) {
+      var m = badge.textContent.match(/(\d+)/);
+      if (m) badge.textContent = Math.max(0, parseInt(m[1], 10) - removed) + ' 项';
     }
-    /* 首页待办 */
-    var todo = null;
-    $$('.todo').forEach(function (r) {
-      if (r.textContent.indexOf('结算单') >= 0) todo = r;
+    var more = $('.todo-more span');
+    if (more) {
+      var m2 = more.textContent.match(/(\d+)/);
+      if (m2) more.textContent = '展开另外 ' + Math.max(0, parseInt(m2[1], 10) - removed) + ' 项';
+    }
+    $$('.tab-badge').forEach(function (el) {
+      var n = parseInt(el.textContent, 10) || 0;
+      el.textContent = Math.max(0, n - removed);
     });
-    if (todo) {
-      todo.remove();
-      $$('.tab-badge').forEach(function (el) { el.textContent = '5'; });
-      var badge = $('.card--todo .card-hd h2 .badge');
-      if (badge) badge.textContent = '5 项';
-      var more = $('.todo-more span');
-      if (more) more.textContent = '展开另外 2 项';
+  }
+
+  /* 首页：刚记的账并入余额、本月已收/已支/结余与最近流水 */
+  function initHomeLedger() {
+    var saved = Demo.flows();
+    if (!saved.length) return;
+    var bal = $('.balance .v');
+    if (!bal) return;
+    var inc = 0, exp = 0;
+    saved.forEach(function (f) { if (f.type === '收入') inc += f.amt; else exp += f.amt; });
+
+    var tiles = $$('.tile-v');
+    if (tiles[0]) tiles[0].textContent = '+' + fmt(toNum(tiles[0].textContent) + inc);
+    if (tiles[1]) tiles[1].textContent = '-' + fmt(Math.abs(toNum(tiles[1].textContent)) + exp);
+    if (tiles[2]) {
+      var nv = toNum(tiles[2].textContent) + inc - exp;
+      tiles[2].textContent = (nv < 0 ? '-' : '+') + fmt(Math.abs(nv));
+      tiles[2].className = 'tile-v num ' + (nv < 0 ? 'minus' : 'plus');
+    }
+    bal.textContent = '¥' + fmt(toNum(bal.textContent) + inc - exp);
+
+    var first = $('.flow');
+    if (!first) return;
+    var card = first.closest('.card');
+    if (!card) return;
+    saved.forEach(function (f) {
+      var isIn = f.type === '收入';
+      var a = doc.createElement('a');
+      a.className = 'flow ajax-in';
+      a.href = 'transaction-detail.html';
+      a.innerHTML =
+        '<div class="flow-top"><span class="flow-t">' + esc(f.cat) +
+        ' <span class="badge b-solid" style="height:16px;padding:0 5px">新增</span></span>' +
+        '<span class="flow-amt num ' + (isIn ? 'plus' : 'minus') + '">' +
+        (isIn ? '+' : '-') + fmt(f.amt) + '</span></div>' +
+        '<div class="flow-bot"><span class="flow-pj">' + esc(f.proj) + '</span>' +
+        '<span class="flow-s">' + esc(f.party) + ' · ' + esc(f.acct) + '</span>' +
+        '<span class="badge b-ok">' + (isIn ? '已结清' : '未结清') + '</span></div>';
+      card.insertBefore(a, card.firstChild);
+    });
+    var cnt = $('.sec-t .n');
+    if (cnt) {
+      var m = cnt.textContent.match(/(\d+)/);
+      if (m) cnt.textContent = (parseInt(m[1], 10) + saved.length) + ' 笔';
     }
   }
 
@@ -1087,7 +1165,9 @@
     try { applyStateFromUrl(); } catch (e) {}
     try { initPrivacy(); } catch (e) {}
     try { initToggles(); } catch (e) {}
+    try { pruneHomeTodos(); } catch (e) {}
     try { initTodoCollapse(); } catch (e) {}
+    try { initHomeLedger(); } catch (e) {}
     try { initKeypad(); } catch (e) {}
     try { initMonths(); } catch (e) {}
     try { initSavedFlows(); } catch (e) {}
@@ -1100,7 +1180,7 @@
     try { initPickers(); } catch (e) {}
     try { initTemplates(); } catch (e) {}
     try { initBillState(); } catch (e) {}
-    try { initBillSync(); } catch (e) {}
+    try { initSettledLoad(); } catch (e) {}
     try { initResetDemo(); } catch (e) {}
     try { initMisc(); } catch (e) {}
   }

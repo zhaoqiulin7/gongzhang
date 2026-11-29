@@ -1,15 +1,18 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.compose.compiler)
 }
 android {
     namespace = "com.gongzhang.feature.home"
     compileSdk = 36
     defaultConfig { minSdk = 26 }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
-}apply(plugin = "com.google.devtools.ksp")
-apply(plugin = "dagger.hilt.android.plugin")
+    // jvmTarget 见文件末尾 kotlin.compilerOptions
+}
+apply(plugin = "com.google.devtools.ksp")
 android { buildFeatures { compose = true } }
 dependencies {
     implementation(project(":shared:model"))

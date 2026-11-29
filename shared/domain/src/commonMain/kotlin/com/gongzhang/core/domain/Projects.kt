@@ -70,10 +70,11 @@ object NodeService {
         nodes.sortedBy { it.seq }.map { node ->
             val received = LedgerEngine.nodeReceived(node.id, txns)
             val remaining = node.amount - received
+            val due = node.dueOn
             val state = when {
                 remaining.cents <= 0 -> NodeState.RECEIVED
                 received.cents > 0 -> NodeState.PARTIAL
-                node.dueOn != null && node.dueOn < today -> NodeState.OVERDUE
+                due != null && due < today -> NodeState.OVERDUE
                 else -> NodeState.PENDING
             }
             NodeProgress(node, received, remaining, state)

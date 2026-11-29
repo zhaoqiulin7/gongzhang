@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.compose.compiler)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
@@ -9,7 +10,7 @@ android {
     compileSdk = 36
     defaultConfig { applicationId = "com.gongzhang.app"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "1.0.0" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
+    // jvmTarget 见文件末尾 kotlin.compilerOptions
     buildFeatures { compose = true }
 }
 dependencies {
