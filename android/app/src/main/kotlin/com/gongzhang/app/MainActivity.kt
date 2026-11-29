@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.gongzhang.core.designsystem.GongzhangTheme
+import com.gongzhang.android.core.data.DemoSeeder
 import com.gongzhang.feature.entry.EntryScreen
 import com.gongzhang.feature.home.HomeScreen
 import com.gongzhang.feature.ledger.LedgerScreen
@@ -25,9 +26,21 @@ import com.gongzhang.feature.project.ProjectFormScreen
 import com.gongzhang.feature.project.ProjectListScreen
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @HiltAndroidApp
-class GongzhangApp : Application()
+class GongzhangApp : Application() {
+    @Inject lateinit var demoSeeder: DemoSeeder
+
+    override fun onCreate() {
+        super.onCreate()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { demoSeeder.seedIfEmpty() }
+    }
+}
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
