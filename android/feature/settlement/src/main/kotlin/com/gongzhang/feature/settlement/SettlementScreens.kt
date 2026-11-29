@@ -31,13 +31,14 @@ class SettlementListViewModel @Inject constructor(repo: SettlementRepository) : 
 }
 
 @Composable
-fun SettlementListScreen(onOpen: (String) -> Unit, viewModel: SettlementListViewModel = hiltViewModel()) {
+fun SettlementListScreen(onOpen: (String) -> Unit, onPriceBooks: () -> Unit = {}, viewModel: SettlementListViewModel = hiltViewModel()) {
     val list by viewModel.state.collectAsState()
     Scaffold(containerColor = GzColors.Canvas) { padding ->
         LazyColumn(Modifier.padding(padding).padding(horizontal = 16.dp)) {
             item {
                 Spacer(Modifier.height(16.dp))
                 Text("结算单", style = GzType.Title)
+                TextButton(onClick = onPriceBooks) { Text("单价体系") }
                 Spacer(Modifier.height(8.dp))
             }
             items(list, key = { it.id }) { s ->

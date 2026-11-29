@@ -18,6 +18,7 @@ class DemoSeeder @Inject constructor(
     private val nodeDao: NodeDao,
     private val txnDao: TxnDao,
     private val settlementDao: SettlementDao,
+    private val priceDao: PriceDao,
 ) {
     suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
         if (accountDao.count() > 0) return@withContext

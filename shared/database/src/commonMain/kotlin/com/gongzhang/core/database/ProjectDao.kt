@@ -35,6 +35,9 @@ interface NodeDao {
 
 @Dao
 interface PriceDao {
+    @Query("SELECT * FROM price_book WHERE deleted_at IS NULL ORDER BY is_default DESC")
+    fun observeAllBooks(): Flow<List<PriceBook>>
+
     @Query("SELECT * FROM price_book WHERE party_id = :partyId ORDER BY is_default DESC")
     fun observeBooks(partyId: String): Flow<List<PriceBook>>
 
