@@ -20,6 +20,9 @@ import com.gongzhang.core.designsystem.GongzhangTheme
 import com.gongzhang.feature.entry.EntryScreen
 import com.gongzhang.feature.home.HomeScreen
 import com.gongzhang.feature.ledger.LedgerScreen
+import com.gongzhang.feature.project.ProjectDetailScreen
+import com.gongzhang.feature.project.ProjectFormScreen
+import com.gongzhang.feature.project.ProjectListScreen
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.HiltAndroidApp
 
@@ -45,6 +48,7 @@ private fun AppNav() {
                 NavigationBarItem(selected = route == "home", onClick = { nav.navigate("home") { launchSingleTop = true } }, label = { Text("首页") }, icon = {})
                 NavigationBarItem(selected = route == "ledger", onClick = { nav.navigate("ledger") { launchSingleTop = true } }, label = { Text("流水") }, icon = {})
                 NavigationBarItem(selected = route == "entry", onClick = { nav.navigate("entry") { launchSingleTop = true } }, label = { Text("记一笔") }, icon = {})
+                NavigationBarItem(selected = route?.startsWith("projects") == true, onClick = { nav.navigate("projects") { launchSingleTop = true } }, label = { Text("项目") }, icon = {})
             }
         },
     ) { padding ->
@@ -52,6 +56,14 @@ private fun AppNav() {
             composable("home") { HomeScreen(onAdd = { nav.navigate("entry") { launchSingleTop = true } }) }
             composable("ledger") { LedgerScreen() }
             composable("entry") { EntryScreen(onBack = { nav.popBackStack() }) }
+            composable("projects") {
+                ProjectListScreen(
+                    onOpen = { id -> nav.navigate("projects/$id") },
+                    onCreate = { nav.navigate("projects/new") },
+                )
+            }
+            composable("projects/new") { ProjectFormScreen(onBack = { nav.popBackStack() }) }
+            composable("projects/{id}") { ProjectDetailScreen(onBack = { nav.popBackStack() }) }
         }
     }
 }

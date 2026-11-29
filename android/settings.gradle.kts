@@ -9,7 +9,7 @@ rootProject.name = "gongzhang"
 
 include(":android:app")
 include(":android:core:data", ":android:core:designsystem")
-include(":android:feature:home", ":android:feature:entry", ":android:feature:ledger")
+include(":android:feature:home", ":android:feature:entry", ":android:feature:ledger", ":android:feature:project")
 
 include(":shared:model", ":shared:domain", ":shared:data-api", ":shared:data", ":shared:database", ":shared:export")
 project(":shared:model").projectDir = file("../shared/model")
@@ -25,3 +25,4 @@ project(":android:core:designsystem").projectDir = file("core/designsystem")
 project(":android:feature:home").projectDir = file("feature/home")
 project(":android:feature:entry").projectDir = file("feature/entry")
 project(":android:feature:ledger").projectDir = file("feature/ledger")
+project(":android:feature:project").projectDir = file("feature/project")

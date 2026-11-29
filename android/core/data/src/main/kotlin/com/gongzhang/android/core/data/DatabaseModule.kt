@@ -50,4 +50,6 @@ object DatabaseModule {
     @Provides @Singleton fun accounts(dao: AccountDao, dates: DateProvider) = AccountRepository(dao, dates)
     @Provides @Singleton fun categories(dao: CategoryDao) = CategoryRepository(dao)
     @Provides @Singleton fun txns(dao: TxnDao, dates: DateProvider) = TxnRepository(dao, dates)
+    @Provides @Singleton fun projects(projectDao: ProjectDao, nodeDao: NodeDao, dates: DateProvider) =
+        ProjectRepository(projectDao, nodeDao, dates)
 }
