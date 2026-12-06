@@ -102,7 +102,7 @@ pwsh -File .\00-总览\check-env.ps1
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| git 2.54 + git-lfs 3.7 | 已就绪 | 仓库已初始化，`main` 分支 3 次提交 |
+| git 2.54 + git-lfs 3.7 | 已就绪 | 仓库已推送到 GitHub，`main` 分支 |
 | Node.js v24 | 已就绪 | 跑 51 项口径单测与本地预览 |
 | JDK 21 | 已就绪 | `javac -source 8` 可编译外壳；Gradle 亦可用 |
 | Android SDK | 已就绪 | build-tools 36.0.0、platform android-36、adb |
@@ -137,6 +137,32 @@ winget install Python.Python.3.12
 
 ---
 
-## 七、下一步
+## 七、版本库
+
+| 项 | 值 |
+|---|---|
+| 远程 | https://github.com/zhaoqiulin7/gongzhang |
+| 分支 | `main`（远程与本地一致） |
+| 二进制 | `*.apk` / `*.pdf` / `*.jpg` / `*.png` / `*.woff2` 走 Git LFS，克隆前先 `git lfs install` |
+| 不入库 | `*.jks`、`keystore.properties`、`.ssh/`、`local.properties` |
+
+```powershell
+git lfs install
+git clone https://github.com/zhaoqiulin7/gongzhang.git
+```
+
+日常提交：
+
+```powershell
+git add -A
+git commit -m "feat(w1): ..."
+git push
+```
+
+> 该仓库此前是空的；早期原生骨架的 21 条提交仍只存在于 `D:\deepseek工作区域\工账APP\.git`，未推送。如需保留那段历史，可另行作为 `legacy` 分支推送。
+
+---
+
+## 八、下一步
 
 阅读 `00-总览/开发计划.md`：当前进度评估、待开发模块优先级、W0–W6 里程碑、技术架构确认、风险与协作方式。
