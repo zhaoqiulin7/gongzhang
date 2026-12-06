@@ -241,7 +241,14 @@ public class MainActivity extends Activity {
         public void toastMsg(String msg) { toast(msg); }
 
         @JavascriptInterface
-        public String appVersion() { return "1.5.0"; }
+        public String appVersion() {
+            try {
+                android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                return pi.versionName == null ? "0.0.0" : pi.versionName;
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                return "0.0.0";
+            }
+        }
 
         @JavascriptInterface
         public void exitApp() {

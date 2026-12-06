@@ -2,9 +2,11 @@
 
 工长、项目经理在工地上用的「工程账本」：记一笔、按单价体系出结算单、看项目毛利、对账结清；**无网也能用，联网后自动云备份**。
 
-> **当前交付（2026-11-30）**：按 `工账-交付包-v1.0` 完整实现 30 屏 / 54 状态，产物在
-> [`app/`](app/)（源码）、[`dist/gongzhang-webview-1.8.3.apk`](dist/gongzhang-webview-1.8.3.apk)（已签名 APK）、
-> [`dist/screens/`](dist/screens/)（31 屏实拍）、[`测试`](tests/domain.test.js)。详见 [交付说明](交付说明.md)。
+> **当前交付（2026-12-01，版本 1.13.3）**：按 `工账-交付包-v1.0` 完整实现 30 屏 / 54 状态，产物在
+> [`app/`](app/)（源码）、`06-发布产物/gongzhang-webview-1.13.3.apk`（已签名 APK）、
+> `06-发布产物/current-screens/`（31 屏实拍）、[`测试`](../../05-测试与工具/测试/domain.test.js)。详见 [交付说明](交付说明.md)。
+>
+> 归档副本说明：本文件的相对路径已按本仓库目录结构调整；版本号由 1.8.3 校正为实际产物 1.13.3。详见 [归档校正说明](归档校正说明.md)。
 >
 > 实现方式：WebView 混合应用（界面复用交付包 `tokens.css` / `app.css`，数据层为同构 JS 口径引擎，金额全程整数分）。
 > 旧的原生 Compose 骨架（`android/`、`shared/`、`infra/`）保留作参考，不再是本次交付入口。
@@ -13,11 +15,15 @@
 
 ## 快速开始
 
+先运行归档根目录的 `pwsh -File .\00-总览\assemble-worktree.ps1`，把 `app/ tests/ tools/ android-webview/` 拼到 `%TEMP%\gz-work`，再在组装目录执行：
+
 ```powershell
 node tools/server.js 4173      # 浏览器打开 http://127.0.0.1:4173/index.html
 node tests/domain.test.js      # 51 项口径单测
-pwsh -File tools/build-apk.ps1 # 重新打包 APK
+pwsh -File tools/build-apk.ps1 # 重新打包 APK（需手动放置签名密钥）
 ```
+
+也可以直接跑仓库级门禁：`node 05-测试与工具/测试/ci-check.js`（跨平台，无需组装）。
 
 ---
 
