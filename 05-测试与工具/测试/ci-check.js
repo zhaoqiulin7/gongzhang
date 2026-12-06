@@ -42,6 +42,7 @@ try {
   copy('03-源码/原生内核-KMP', 'shared');
   copy('05-测试与工具/质量门禁', 'android/tools');
   copy('01-文档/架构文档', 'docs/architecture');
+  copy('02-设计/设计稿', 'design');
 
   run('口径单测（51 项）', process.execPath, ['tests/domain.test.js']);
   run('持久化适配层单测', process.execPath, ['tests/db.test.js']);
