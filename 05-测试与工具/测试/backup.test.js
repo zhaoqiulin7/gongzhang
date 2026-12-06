@@ -97,6 +97,13 @@ async function main() {
   const mismatch = { manifest: Object.assign({}, built.manifest, { row_counts: { txns: 99 } }), payload: built.payload };
   throws(() => GZ.backup.validate(mismatch), /条数/, '行数不一致被拒绝');
 
+  /* 旧版 v1 清单（无 row_counts / bytes）仍可导入 */
+  const v1 = { manifest: { format: 'gongzhang.backup', container: 'gzj', version: 1, checksum: GZ.hashStr(built.payload) }, payload: built.payload };
+  ok(GZ.backup.validate(v1).txns.length > 0, '旧版 v1 清单兼容导入');
+
+  throws(() => GZ.backup.validate({ manifest: { format: 'other.app', version: 2 }, payload: built.payload }),
+    /不是工账/, '非工账格式被拒绝');
+
   /* 快照校验和 */
   const snap = GZ.store.createSnapshot('手动', '单测');
   ok(!!snap.checksum && snap.checksum === GZ.hashStr(snap.payload), '快照写入校验和');
