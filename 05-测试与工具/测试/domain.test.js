@@ -17,7 +17,7 @@ const sandbox = {
 };
 sandbox.window.localStorage = sandbox.localStorage;
 vm.createContext(sandbox);
-for (const f of ['seed-settlement.js', 'util.js', 'seed.js', 'store.js', 'domain.js']) {
+for (const f of ['seed-settlement.js', 'util.js', 'seed.js', 'db.js', 'store.js', 'domain.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'app', 'js', f), 'utf8'), sandbox, { filename: f });
 }
 const GZ = sandbox.window.GZ;

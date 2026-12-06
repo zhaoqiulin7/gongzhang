@@ -1,0 +1,168 @@
+#!/usr/bin/env node
+'use strict';
+/* 持久化适配层单测：用 mock GzDb 验证迁移、逐实体写穿与无桥回退。 */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const CWD_APP = path.join(process.cwd(), 'app', 'js');
+const APP = fs.existsSync(CWD_APP)
+  ? CWD_APP
+  : path.join(__dirname, '..', '..', '03-源码', '交付版-WebView', 'app', 'js');
+const FILES = ['seed-settlement.js', 'util.js', 'seed.js', 'db.js', 'store.js', 'domain.js'];
+
+function load(bridge, legacy) {
+  const mem = {};
+  if (legacy) mem['gongzhang.db.v3'] = legacy;
+  const sandbox = {
+    console, window: {},
+    localStorage: {
+      getItem: k => (k in mem ? mem[k] : null),
+      setItem: (k, v) => { mem[k] = String(v); },
+      removeItem: k => { delete mem[k]; }
+    },
+    navigator: { vibrate() {} }, document: { readyState: 'complete', addEventListener() {} },
+    setTimeout, clearTimeout, Date, Math, JSON, parseInt, parseFloat, String, Number, Object, Array,
+    RegExp, TextEncoder, Uint8Array, Uint32Array
+  };
+  sandbox.window.localStorage = sandbox.localStorage;
+  sandbox.window.GzDb = bridge;
+  vm.createContext(sandbox);
+  for (const f of FILES) vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), sandbox, { filename: f });
+  return { GZ: sandbox.window.GZ, mem };
+}
+
+function serialize(data) {
+  const o = {};
+  Object.keys(data).forEach(k => { o[k] = Array.isArray(data[k]) ? data[k] : [data[k]]; });
+  return o;
+}
+
+function makeBridge(initial) {
+  let data = initial ? JSON.parse(initial) : {};
+  const calls = { load: 0, migrate: 0, apply: [] };
+  return {
+    data, calls,
+    dbLoad() { calls.load++; return JSON.stringify(serialize(data)); },
+    dbMigrate(json) { calls.migrate++; data = JSON.parse(json); this.data = data; return '{"ok":true}'; },
+    dbApply(ch) {
+      const parsed = JSON.parse(ch);
+      calls.apply.push(parsed);
+      Object.keys(parsed).forEach(k => {
+        const c = parsed[k];
+        (c.delete || []).forEach(id => {
+          if (!Array.isArray(data[k])) return;
+          data[k] = data[k].filter(x => String(x.id) !== String(id));
+        });
+        (c.upsert || []).forEach(o => {
+          if (!Array.isArray(data[k])) data[k] = [];
+          const i = data[k].findIndex(x => String(x.id) === String(o.id));
+          if (i >= 0) data[k][i] = o; else data[k].push(o);
+        });
+      });
+      return '{"ok":true}';
+    },
+    dbStats() { return '{}'; },
+    dbIntegrity() { return 'ok'; }
+  };
+}
+
+let pass = 0;
+function eq(a, b, label) { assert.deepStrictEqual(a, b, label); pass++; console.log('  OK   ' + label); }
+function ok(cond, label) { assert(cond, label); pass++; console.log('  OK   ' + label); }
+
+console.log('1. 无桥回退 localStorage');
+{
+  const { GZ, mem } = load(null, null);
+  const before = GZ.store.get().txns.length;
+  GZ.store.insertTxn({ type: 'EXPENSE', amount_cents: 1234, occurred_on: '2025-05-18' });
+  ok(!!mem['gongzhang.db.v3'], 'localStorage 键存在');
+  eq(JSON.parse(mem['gongzhang.db.v3']).txns.length, before + 1, '写入落到 localStorage');
+  eq(GZ.db.available, false, 'GZ.db.available = false');
+}
+
+console.log('2. 有桥且库空：从 localStorage 迁移');
+{
+  const legacy = JSON.stringify(load(null, null).GZ.seed.build());
+  const bridge = makeBridge(null);
+  const { GZ } = load(bridge, legacy);
+  eq(bridge.calls.migrate, 1, '调用 dbMigrate 一次');
+  eq(GZ.db.available, true, 'GZ.db.available = true');
+  eq(GZ.store.get().txns.length, 20, '迁移后流水 20 笔');
+}
+
+console.log('3. 有桥且库非空：加载不写入');
+{
+  const seed = load(null, null).GZ.seed.build();
+  const bridge = makeBridge(JSON.stringify(seed));
+  load(bridge, null);
+  eq(bridge.calls.apply.length, 0, '首轮无写操作');
+  eq(bridge.calls.migrate, 0, '未触发迁移');
+}
+
+console.log('4. 有桥：逐实体写穿');
+{
+  const seed = load(null, null).GZ.seed.build();
+  const bridge = makeBridge(JSON.stringify(seed));
+  const { GZ } = load(bridge, null);
+  const db = GZ.store.get();
+  db.txns[0].note = 'W1 改动';
+  GZ.store.save();
+  eq(bridge.calls.apply.length, 1, '调用 dbApply 一次');
+  const ch = bridge.calls.apply[0];
+  ok(ch.txns && ch.txns.upsert.length === 1, 'txns 仅提交 1 个实体');
+  eq(ch.txns.upsert[0].id, db.txns[0].id, '实体 id 一致');
+  ok(ch.txns.upsert[0].note === 'W1 改动', '字段内容正确');
+}
+
+console.log('5. 有桥：新增与删除');
+{
+  const seed = load(null, null).GZ.seed.build();
+  const bridge = makeBridge(JSON.stringify(seed));
+  const { GZ } = load(bridge, null);
+  const db = GZ.store.get();
+  const removed = db.parties.pop().id;
+  db.parties.push({ id: 'p_new', name: '新对象' });
+  GZ.store.save();
+  const ch = bridge.calls.apply[0];
+  ok(ch.parties.upsert.some(x => x.id === 'p_new'), '新增实体进入 upsert');
+  ok(ch.parties.delete.indexOf(removed) >= 0, '删除实体进入 delete');
+}
+
+console.log('6. 有桥：无业务变更时只更新 meta 时间戳');
+{
+  const seed = load(null, null).GZ.seed.build();
+  const bridge = makeBridge(JSON.stringify(seed));
+  load(bridge, null).GZ.store.save();
+  eq(bridge.calls.apply.length, 1, '产生一次写操作');
+  const ch = bridge.calls.apply[0];
+  ok(Object.keys(ch).indexOf('meta') >= 0, '变更集包含 meta');
+  ok(!('txns' in ch), '业务集合未写入');
+}
+
+console.log('7. 迁移保真：全字段往返');
+{
+  const seed = load(null, null).GZ.seed.build();
+  const bridge = makeBridge(null);
+  const { GZ } = load(bridge, JSON.stringify(seed));
+  const canon = function (o) {
+    if (Array.isArray(o)) return '[' + o.map(canon).join(',') + ']';
+    if (o && typeof o === 'object') {
+      return '{' + Object.keys(o).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(o[k]); }).join(',') + '}';
+    }
+    return JSON.stringify(o);
+  };
+  eq(canon(GZ.store.get()), canon(seed), '21 个顶层集合与全部字段一致');
+}
+
+console.log('8. 空库首次启动写入桥');
+{
+  const bridge = makeBridge(null);
+  const { GZ } = load(bridge, null);
+  eq(bridge.calls.apply.length, 1, '首次写入一次');
+  ok(Object.keys(bridge.data).length >= 20, '桥中已保存 20 类数据');
+  eq(GZ.store.get().txns.length, 20, '内存账本正常');
+}
+
+console.log('\n全部通过：' + pass + ' 项');

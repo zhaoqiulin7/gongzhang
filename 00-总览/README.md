@@ -129,7 +129,7 @@ winget install Python.Python.3.12
 |---|---|---|
 | 代码 | `03-源码/交付版-WebView/` | `03-源码/原生内核-KMP/` + `原生外壳-Compose/` |
 | 界面 | 30 屏全部实现，与设计稿像素差 4.3% | Compose 骨架，14 个路由，信息密度远低于设计稿 |
-| 数据层 | `app/js/store.js` → localStorage | Room 19 实体 / 9 视图 + 8 个 Repository |
+| 数据层 | `app/js/db.js` → 原生 SQLite（逐实体事务写穿）；浏览器无桥时回退 localStorage | Room 19 实体 / 9 视图 + 8 个 Repository |
 | 口径 | `app/js/domain.js`（JS） | `shared/domain`（Kotlin，39 条单测） |
 | 状态 | **可安装、可验收** | 可编译，未投产 |
 

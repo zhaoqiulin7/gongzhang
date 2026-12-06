@@ -9,6 +9,10 @@
 
   function read() {
     try {
+      var loaded = GZ.db.load();
+      if (loaded) return loaded;
+    } catch (e) { /* 桥接异常时回退 localStorage */ }
+    try {
       var s = localStorage.getItem(KEY);
       if (!s) return null;
       return JSON.parse(s);
@@ -17,7 +21,7 @@
   function write(db) {
     memory = db;
     try { if (!db.meta) db.meta = {}; db.meta.last_saved_at = new Date().toISOString(); } catch (e) {}
-    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* 配额满时退化为内存 */ }
+    try { GZ.db.save(db); } catch (e) { /* 写入失败不阻断界面，由自检提示 */ }
   }
 
 
@@ -50,13 +54,13 @@
   }
 
   var db = read();
-  if (!db) { db = GZ.seed.build(); write(db); }
-  else if (migrate(db)) { write(db); }
+  if (!db) { db = GZ.seed.build(); write(db); GZ.db.init(db); }
+  else { GZ.db.init(db); if (migrate(db)) write(db); }
 
   var S = GZ.store = {
     get: function () { return db; },
     save: function () { write(db); },
-    reload: function () { db = read() || GZ.seed.build(); if (migrate(db)) write(db); return db; },
+    reload: function () { var fresh = !db; db = read() || GZ.seed.build(); if (fresh) write(db); GZ.db.init(db); if (migrate(db)) write(db); return db; },
     reset: function () {
       db = GZ.seed.build();
       write(db);

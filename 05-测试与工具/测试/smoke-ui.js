@@ -20,8 +20,8 @@ const EXPECTED_SCREENS = [
   'cloud', 'cloud-restore', 'export', 'snapshots', 'trash', 'diagnostics',
   'settings', 'login', 'unlock', 'about', 'search'
 ];
-const CORE_SCRIPTS = ['util.js', 'seed-settlement.js', 'seed.js', 'store.js', 'domain.js', 'xlsx.js', 'icons.js', 'ui.js', 'router.js'];
-const CORE_FILES = ['index.html', 'tokens.css', 'app.css', 'screens.css', 'js/domain.js', 'js/router.js', 'js/store.js'];
+const CORE_SCRIPTS = ['util.js', 'seed-settlement.js', 'seed.js', 'db.js', 'store.js', 'domain.js', 'xlsx.js', 'icons.js', 'ui.js', 'router.js'];
+const CORE_FILES = ['index.html', 'tokens.css', 'app.css', 'screens.css', 'js/domain.js', 'js/router.js', 'js/store.js', 'js/db.js'];
 
 let failed = 0;
 function check(ok, label) {
