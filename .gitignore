@@ -19,3 +19,6 @@ local.properties
 *.keystore
 keystore.properties
 .ssh/
+
+# Office 临时锁文件
+~$*
