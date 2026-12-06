@@ -29,7 +29,9 @@ function check(ok, label) {
   if (!ok) failed++;
 }
 function sha256(file) {
-  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  // 归一化换行：Windows core.autocrlf 与 Linux checkout 的 CRLF/LF 差异不应触发告警
+  var text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
 if (!fs.existsSync(APP)) {

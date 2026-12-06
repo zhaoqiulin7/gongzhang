@@ -36,12 +36,12 @@
   ],
   "previews": 33,
   "hashes": {
-    "index.html": "293b9d1b0bbbd8e2bb6930067fed586619d85f6462779ec686dced1bce615441",
+    "index.html": "68a10836f7d25d5858aaf6d1dc8ce65334f24adf41dad1b65443dbb018375166",
     "tokens.css": "79bed85403be46825f370a06f7d65b51b85a36524b980447fd8fd3226d4f0476",
-    "app.css": "bbeef550b3e9ac2da1aad1efac62469cddffef35701f6f0d72eaf44189a904fe",
-    "screens.css": "819c203b4a77deaf8a38b1de3f01cfe7e3006764a198713837c3f880624a2c21",
-    "js/domain.js": "542630b8dc7a3edd67b4263c11cc3fca982f3e0bb73798123b42a844cbf1b0f0",
-    "js/router.js": "f363ee76bf1c112ae7b2573876b1c534bb1c8cbf33ab65152855b4f33e6eb3a6",
-    "js/store.js": "c20d08d56008d2a3c13a2e77e34b7610bfc774aa93af81f6993d78641db3c009"
+    "app.css": "3bdc9de891e4096d044b8ca39e6a4b67623d23a760d6cf3f22c1d047020c2593",
+    "screens.css": "f129999ed072e5a471aae3d5b2c127d7f679c809e14caf51d4c730c2c94f7547",
+    "js/domain.js": "28a91cfb529d551ffbf7557dd0be2052ca3fb30689754cdeee761bfb59f0f407",
+    "js/router.js": "9181de80d85f0f2c67cbf142283342fde11161e58c96feaa482b5e882c439a55",
+    "js/store.js": "85e05f1edb92107af3d31559cbd4bfd4e6b68f0c39ea4cad98a1907aa9a091f2"
   }
 }
