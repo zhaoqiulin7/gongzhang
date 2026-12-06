@@ -76,8 +76,8 @@
       keep.meta.demo = false; keep.meta.business_date = GZ.nowISO(); keep.meta.ledger_start = GZ.nowISO().slice(0, 8) + '01';
       db = keep; write(db); return db;
     },
-    /* 演示业务日期（账本时点） */
-    today: function () { return db.meta.business_date || '2025-05-18'; },
+    /* 账本时点 = 设备当天（旧版本曾固定在演示日期） */
+    today: function () { return GZ.nowISO(); },
     nowStamp: function () { return new Date().toISOString(); },
     nextSerial: function (iso) {
       var d = (iso || S.today()).replace(/-/g, '');

@@ -193,12 +193,16 @@
 
   GZ.seed = {
     version: 1,
-    build: function () {
+    /* 演示账本锚定在 2025-05-18 的样本；首次生成时整体平移到 anchor（默认设备今天），
+       保证示例数据落在本月且相对关系、单号日期一致。 */
+    build: function (anchor) {
+      var a = anchor || GZ.seed.anchor || GZ.nowISO();
+      var delta = GZ.diffDays(a, '2025-05-18');
       var now = new Date().toISOString();
-      return {
+      var db = {
         meta: {
           schema_version: 4, seed_version: 1, demo: true,
-          business_date: '2025-05-18', ledger_start: '2025-01-01',
+          business_date: a, ledger_start: '2025-01-01',
           first_open_at: now, last_check_at: now
         },
         profile: { id: 'me', name: '陈工长', phone: '138 1122 3344', years_experience: 12, cert_label: '资深工长认证', team_id: 'team1', avatar_path: '' },
@@ -222,8 +226,45 @@
         settings: GZ.clone(settings),
         audit: []
       };
+      shiftDemoDates(db, delta, a);
+      db.meta.ledger_start = shiftISO('2025-01-01', delta, a);
+      /* 平移后可能越过今天，统一把单号日期对齐到实际发生日 */
+      (db.txns || []).forEach(function (t) {
+        if (/^TX-\d{8}-\d+$/.test(t.serial_no || '') && GZ.isRealDate(t.occurred_on)) {
+          t.serial_no = 'TX-' + t.occurred_on.replace(/-/g, '') + '-' + t.serial_no.slice(12);
+        }
+      });
+      return db;
     }
   };
+
+  /* 批量平移演示数据里的日期与单号，保持相对顺序；只处理日期型字段。
+     平移后不晚于 cap（默认锚定日），避免示例账出现未来流水。 */
+  function shiftDemoDates(node, delta, cap) {
+    if (!delta || !node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach(function (x) { shiftDemoDates(x, delta, cap); }); return; }
+    Object.keys(node).forEach(function (k) {
+      var v = node[k];
+      if (typeof v === 'string') {
+        if (k === 'serial_no' && /^TX-\d{8}-\d+$/.test(v)) {
+          var iso = v.slice(3, 7) + '-' + v.slice(7, 9) + '-' + v.slice(9, 11);
+          node[k] = 'TX-' + shiftISO(iso, delta, cap).replace(/-/g, '') + v.slice(11);
+        } else if (/(^|_)(on|at)$/.test(k) && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+          node[k] = shiftISO(v, delta, cap);
+        } else if (/(^|_)(on|at)$/.test(k) && /^\d{4}-\d{2}-\d{2}T/.test(v)) {
+          node[k] = shiftISO(v.slice(0, 10), delta, cap) + v.slice(10);
+        }
+        return;
+      }
+      if (v && typeof v === 'object') shiftDemoDates(v, delta, cap);
+    });
+  }
+  function shiftISO(iso, delta, cap) {
+    var d = GZ.parseISO(iso);
+    d.setDate(d.getDate() + delta);
+    var out = GZ.iso(d);
+    return cap && out > cap ? cap : out;
+  }
 })(window);
 
 

@@ -44,7 +44,7 @@ try {
   copy('01-文档/架构文档', 'docs/architecture');
   copy('02-设计/设计稿', 'design');
 
-  run('口径单测（51 项）', process.execPath, ['tests/domain.test.js']);
+  run('口径单测', process.execPath, ['tests/domain.test.js']);
   run('持久化适配层单测', process.execPath, ['tests/db.test.js']);
   run('备份加密与导入校验单测', process.execPath, ['tests/backup.test.js']);
   run('UI 冒烟基线', process.execPath, [path.join(ROOT, '05-测试与工具/测试/smoke-ui.js')], ROOT);

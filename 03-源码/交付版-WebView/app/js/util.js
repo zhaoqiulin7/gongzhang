@@ -110,6 +110,10 @@
   GZ.diffDays = function (a, b) {
     return Math.round((GZ.parseISO(a) - GZ.parseISO(b)) / 86400000);
   };
+  GZ.isRealDate = function (s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return false;
+    return GZ.iso(GZ.parseISO(s)) === String(s);
+  };
   GZ.md = function (iso) { var p = String(iso).split('-'); return p[1] + '-' + p[2]; };
   GZ.monthOf = function (iso) { return String(iso).slice(0, 7); };
   GZ.monthLabel = function (ym) {

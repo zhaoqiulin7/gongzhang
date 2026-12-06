@@ -29,7 +29,10 @@ function load(bridge, legacy) {
   sandbox.window.localStorage = sandbox.localStorage;
   sandbox.window.GzDb = bridge;
   vm.createContext(sandbox);
-  for (const f of FILES) vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), sandbox, { filename: f });
+  for (const f of FILES.slice(0, 3)) vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), sandbox, { filename: f });
+  sandbox.window.GZ.seed.anchor = '2025-05-18';
+  sandbox.window.GZ.nowISO = function () { return '2025-05-18'; };
+  for (const f of FILES.slice(3)) vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), sandbox, { filename: f });
   return { GZ: sandbox.window.GZ, mem };
 }
 

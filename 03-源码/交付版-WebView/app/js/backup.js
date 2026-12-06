@@ -44,7 +44,7 @@
       manifest: {
         format: 'gongzhang.backup', container: 'gzj', version: 3,
         schema_version: (db.meta && db.meta.schema_version) || 4,
-        app_version: appVersion || '1.13.6',
+        app_version: appVersion || '1.14.0',
         created_at: new Date().toISOString(), device: '工账 WebView',
         row_counts: B.rowCounts(db), bytes: utf8Bytes(payload),
         attachment_count: keys.length,
@@ -125,7 +125,9 @@
       if (t.settlement_id != null && !ids.stl[String(t.settlement_id)]) badRef++;
       var amt = t.amount_cents;
       if (typeof amt !== 'number' || !isFinite(amt) || amt < 0 || Math.floor(amt) !== amt) badRow++;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(t.occurred_on || ''))) badRow++;
+      if (!GZ.isRealDate(t.occurred_on)) badRow++;
+      if (t.due_on != null && !GZ.isRealDate(t.due_on)) badRow++;
+      if (t.settled_on != null && !GZ.isRealDate(t.settled_on)) badRow++;
     });
     if (badRef) fail('有 ' + badRef + ' 条流水引用了不存在的分类 / 项目 / 账户，已取消导入');
     if (badRow) fail('有 ' + badRow + ' 条流水的金额或日期不合法，已取消导入');

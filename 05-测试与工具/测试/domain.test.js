@@ -17,8 +17,18 @@ const sandbox = {
 };
 sandbox.window.localStorage = sandbox.localStorage;
 vm.createContext(sandbox);
-for (const f of ['seed-settlement.js', 'util.js', 'seed.js', 'db.js', 'store.js', 'domain.js']) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'app', 'js', f), 'utf8'), sandbox, { filename: f });
+const CWD_APP = path.join(process.cwd(), 'app', 'js');
+const APP = fs.existsSync(CWD_APP)
+  ? CWD_APP
+  : path.join(__dirname, '..', '..', '03-源码', '交付版-WebView', 'app', 'js');
+for (const f of ['seed-settlement.js', 'util.js', 'seed.js']) {
+  vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), sandbox, { filename: f });
+}
+/* 口径单测锁定在样本原始时点，避免随设备日期漂移 */
+sandbox.window.GZ.seed.anchor = '2025-05-18';
+sandbox.window.GZ.nowISO = function () { return '2025-05-18'; };
+for (const f of ['db.js', 'store.js', 'domain.js']) {
+  vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), sandbox, { filename: f });
 }
 const GZ = sandbox.window.GZ;
 const D = GZ.domain;
@@ -116,6 +126,16 @@ eq(GZ.parseYuan('1,234.56'), 123456, '输入解析');
 eq(GZ.parseYuan('0.1') + GZ.parseYuan('0.2'), 30, '0.1 + 0.2 = 0.30（分）');
 eq(GZ.capital(38000000), '叁拾捌万元整', '合同额大写');
 eq(GZ.capital(123456), '壹仟贰佰叁拾肆元伍角陆分', '角分大写');
+
+console.log('12. 日期真实性与演示锚定');
+eq(GZ.isRealDate('2024-02-29'), true, '闰年 2 月 29 日有效');
+eq(GZ.isRealDate('2025-02-30'), false, '2 月 30 日无效');
+eq(GZ.isRealDate('2025-13-01'), false, '13 月无效');
+const demo = GZ.seed.build('2026-12-06');
+eq(demo.meta.business_date, '2026-12-06', '演示账本锚定当天');
+eq(demo.txns.filter(t => t.occurred_on === '2026-12-06').length > 0, true, '当天有示例流水');
+eq(/^TX-20261206-/.test(demo.txns.filter(t => t.occurred_on === '2026-12-06')[0].serial_no), true, '单号随锚定日期重算');
+eq(demo.txns.every(t => t.occurred_on <= '2026-12-06'), true, '示例流水不晚于当天');
 
 console.log('\n全部通过：' + pass + ' 项');
 

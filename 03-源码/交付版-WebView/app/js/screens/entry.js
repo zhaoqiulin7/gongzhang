@@ -268,6 +268,7 @@
         }
         if (cents > 99999999999) { GZ.ui.toast('单笔金额不能超过 999,999,999.99', 'err'); return false; }
         if (!draft.catId) { GZ.ui.toast('请选择分类', 'err'); return false; }
+        if (!GZ.isRealDate(draft.date)) { GZ.ui.toast('发生日期无效，请重新选择', 'err'); return false; }
         if (draft.type === 'TRANSFER' && draft.accountId === draft.toAccountId) { GZ.ui.toast('转出与转入账户不能相同', 'err'); return false; }
         return true;
       }

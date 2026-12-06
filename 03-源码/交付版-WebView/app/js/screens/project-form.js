@@ -198,7 +198,7 @@
     if (!amount) { GZ.ui.toast('请填写合同金额', 'err'); return; }
     if (/^-/.test(amountRaw)) { GZ.ui.toast('合同金额不能为负数', 'err'); return; }
     if (amount > 99999999999) { GZ.ui.toast('金额超出上限', 'err'); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) { GZ.ui.toast('开工日期格式应为 2025-05-20', 'err'); return; }
+    if (!GZ.isRealDate(start)) { GZ.ui.toast('开工日期无效，请重新选择', 'err'); return; }
     if (!days) { GZ.ui.toast('请填写施工工期', 'err'); return; }
     var db = GZ.store.get();
     var code;
