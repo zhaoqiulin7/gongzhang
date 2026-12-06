@@ -257,6 +257,54 @@ public class MainActivity extends Activity {
             }
         }
 
+        /* 备份加密：AES-256-GCM，PBKDF2-SHA256 210000 次派生；salt 16B / iv 12B */
+        private byte[] deriveKey(String pwd, byte[] salt) throws Exception {
+            javax.crypto.spec.PBEKeySpec spec = new javax.crypto.spec.PBEKeySpec(pwd.toCharArray(), salt, 210000, 256);
+            byte[] key = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+            spec.clearPassword();
+            return key;
+        }
+
+        @JavascriptInterface
+        public String cryptoSeal(String plain, String pwd) {
+            try {
+                byte[] salt = new byte[16], iv = new byte[12];
+                new java.security.SecureRandom().nextBytes(salt);
+                new java.security.SecureRandom().nextBytes(iv);
+                javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                c.init(javax.crypto.Cipher.ENCRYPT_MODE,
+                    new javax.crypto.spec.SecretKeySpec(deriveKey(pwd, salt), "AES"),
+                    new javax.crypto.spec.GCMParameterSpec(128, iv));
+                byte[] ct = c.doFinal(plain.getBytes("UTF-8"));
+                byte[] out = new byte[salt.length + iv.length + ct.length];
+                System.arraycopy(salt, 0, out, 0, salt.length);
+                System.arraycopy(iv, 0, out, salt.length, iv.length);
+                System.arraycopy(ct, 0, out, salt.length + iv.length, ct.length);
+                return "gzjx2:" + Base64.encodeToString(out, Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public String cryptoOpen(String token, String pwd) {
+            try {
+                String b64 = token != null && token.indexOf("gzjx2:") == 0 ? token.substring(6) : token;
+                byte[] all = Base64.decode(b64, Base64.NO_WRAP);
+                if (all.length < 29) return "";
+                byte[] salt = new byte[16], iv = new byte[12];
+                System.arraycopy(all, 0, salt, 0, 16);
+                System.arraycopy(all, 16, iv, 0, 12);
+                javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                c.init(javax.crypto.Cipher.DECRYPT_MODE,
+                    new javax.crypto.spec.SecretKeySpec(deriveKey(pwd, salt), "AES"),
+                    new javax.crypto.spec.GCMParameterSpec(128, iv));
+                return new String(c.doFinal(all, 28, all.length - 28), "UTF-8");
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public void exitApp() {
             runOnUiThread(new Runnable() { @Override public void run() { finish(); } });

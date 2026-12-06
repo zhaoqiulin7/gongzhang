@@ -22,9 +22,7 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
   }
   function hash(s) {
-    var h = 2166136261;
-    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
-    return ('00000000' + h.toString(16)).slice(-8);
+    return GZ.hashStr(s);
   }
   function rowCounts() {
     var db = GZ.store.get();
@@ -36,39 +34,8 @@
     };
   }
   function backupJson() {
-    var db = GZ.store.get();
-    var payload = JSON.stringify(db);
-    return {
-      manifest: {
-        format: 'gongzhang.backup', container: 'gzj', version: 1, app_version: '1.13.4',
-        created_at: new Date().toISOString(), device: '工账 WebView', row_counts: rowCounts(),
-        checksum: hash(payload)
-      },
-      payload: payload
-    };
-  }
-
-  function b64(bytes) {
-    var s = '';
-    var arr = new Uint8Array(bytes);
-    for (var i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i]);
-    return btoa(s);
-  }
-  function unb64(str) {
-    var bin = atob(str), arr = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return arr;
-  }
-  function xorCrypt(text, pwd) {
-    var out = '', key = pwd + '#gongzhang';
-    for (var i = 0; i < text.length; i++) out += String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length));
-    return btoa(unescape(encodeURIComponent(out)));
-  }
-  function xorDecrypt(b64str, pwd) {
-    var text = decodeURIComponent(escape(atob(b64str)));
-    var out = '', key = pwd + '#gongzhang';
-    for (var i = 0; i < text.length; i++) out += String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length));
-    return out;
+    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.13.5';
+    return GZ.backup.build(GZ.store.get(), ver);
   }
 
   /* ── 云备份 ───────────────────────────── */
@@ -259,7 +226,7 @@
         '<div class="blk-s">包含流水、项目、结算单与凭证照片，是<b>唯一能完整还原</b>的文件。可发微信/QQ，也能存到本机。</div>' +
         '<div class="btns"><button class="btn btn--primary" type="button" data-act="backup">' + U.ic('archive', 'ic--18') + '立即备份</button>' +
         '<button class="btn btn--ghost" type="button" data-act="import-click">' + U.ic('import', 'ic--18') + '从备份导入</button></div></div>' +
-        '<div class="switchrow"><div class="b"><div class="t">导出时加密</div><div class="s">默认不加密，方便直接发微信；开启后需设密码，忘记密码无法恢复</div></div>' +
+        '<div class="switchrow"><div class="b"><div class="t">导出时加密</div><div class="s">默认不加密，方便直接发微信；开启后用 AES-256 加密，需设 6 位以上密码，忘记密码无法恢复</div></div>' +
         '<button type="button" class="switch ' + (db.settings.encryptBackup ? 'switch--on' : '') + '" data-act="toggle-encrypt" role="switch" aria-checked="' +
         !!db.settings.encryptBackup + '" aria-label="导出时加密"></button></div>' +
         '<div class="risk risk--accent" style="margin:0 var(--s4) var(--s4)">' + U.ic('e-clear', 'ic--16') +
@@ -287,26 +254,24 @@
       if (f) f.addEventListener('change', function () {
         var file = f.files && f.files[0];
         if (!file) return;
+        if (file.size > 64 * 1024 * 1024) { U.toast('备份文件过大（上限 64 MB）', 'err'); f.value = ''; return; }
         var reader = new FileReader();
         reader.onload = function () {
-          try {
-            var obj = JSON.parse(reader.result);
-            var manifest = obj.manifest || obj;
-            if (manifest.checksum && obj.payload && hash(obj.payload) !== manifest.checksum) {
-              U.toast('备份校验失败，文件可能损坏', 'err'); return;
-            }
-            if (manifest.container === 'gzjx' || obj.cipher) {
-              U.prompt({ title: '输入备份密码', desc: '这是一份加密备份（.gzjx）' }).then(function (pwd) {
-                if (pwd == null) return;
-                try {
-                  var text = xorDecrypt(obj.cipher, pwd);
-                  applyBackup(JSON.parse(text));
-                } catch (e) { U.toast('密码不正确或文件损坏', 'err'); }
+          var obj;
+          try { obj = JSON.parse(reader.result); } catch (e) { U.toast('不是有效的备份文件（JSON 解析失败）', 'err'); return; }
+          if (!obj || typeof obj !== 'object') { U.toast('不是有效的备份文件', 'err'); return; }
+          if ((obj.manifest && obj.manifest.container === 'gzjx') || obj.cipher) {
+            U.prompt({ title: '输入备份密码', desc: '这是一份加密备份（.gzjx），密码错误将无法恢复' }).then(function (pwd) {
+              if (pwd == null) return;
+              GZ.open(obj.cipher, pwd).then(function (text) {
+                finishImport({ manifest: obj.manifest, payload: text });
+              }).catch(function (err) {
+                U.toast(err && err.message ? err.message : '密码不正确或文件损坏', 'err');
               });
-              return;
-            }
-            applyBackup(obj);
-          } catch (e) { U.toast('不是有效的 .gzj 备份文件', 'err'); }
+            });
+            return;
+          }
+          finishImport(obj);
         };
         reader.readAsText(file);
         f.value = '';
@@ -314,14 +279,18 @@
     }
   });
 
-  function applyBackup(obj) {
-    var payload = obj.payload || obj;
-    var data = typeof payload === 'string' ? JSON.parse(payload) : payload;
-    if (!data || !data.txns) { U.toast('备份内容不完整', 'err'); return; }
+  function finishImport(obj) {
+    var data;
+    try { data = GZ.backup.validate(obj); } catch (e) { U.toast(e.message, 'err'); return; }
+    applyBackup(data);
+  }
+
+  function applyBackup(data) {
     GZ.store.createSnapshot('自动', '导入前');
-    GZ.store.replace(data);
+    GZ.store.replace(GZ.backup.normalize(data));
     GZ.store.save();
-    U.toast('备份已导入');
+    var n = GZ.store.get().txns.filter(function (t) { return !t.deleted_at; }).length;
+    U.toast('备份已导入 · ' + n + ' 笔流水');
     GZ.go('home');
     GZ.reload();
   }
@@ -357,20 +326,27 @@
   GZ.action('backup', function () {
     var obj = backupJson();
     var s = GZ.store.get().settings;
+    var base = '工账备份_' + GZ.store.today().replace(/-/g, '');
     if (s.encryptBackup) {
-      U.prompt({ title: '设置备份密码', desc: '忘记密码将无法恢复，请记牢。' }).then(function (pwd) {
-        if (!pwd) return;
-        var cipher = xorCrypt(obj.payload, pwd);
-        var manifest = obj.manifest;
-        manifest.container = 'gzjx';
-        var out = JSON.stringify({ manifest: manifest, cipher: cipher });
-        download('工账备份_' + GZ.store.today().replace(/-/g, '') + '.gzjx', new Blob([out], { type: 'application/json' }));
-        afterBackup('工账备份_' + GZ.store.today().replace(/-/g, '') + '.gzjx', '已加密', 'gzj');
+      U.prompt({ title: '设置备份密码', desc: '至少 6 位。忘记密码将无法恢复，请记牢。' }).then(function (pwd) {
+        if (pwd == null) return;
+        if (String(pwd).length < 6) { U.toast('密码至少 6 位', 'err'); return; }
+        U.prompt({ title: '再输一次密码', desc: '两次输入一致才会生成加密备份' }).then(function (pwd2) {
+          if (pwd2 == null) return;
+          if (pwd2 !== pwd) { U.toast('两次密码不一致，已取消', 'err'); return; }
+          U.toast('正在加密…');
+          GZ.seal(obj.payload, pwd).then(function (token) {
+            var manifest = obj.manifest;
+            manifest.container = 'gzjx';
+            manifest.encryption = 'AES-256-GCM / PBKDF2-SHA256 210000';
+            download(base + '.gzjx', new Blob([JSON.stringify({ manifest: manifest, cipher: token })], { type: 'application/json' }));
+            afterBackup(base + '.gzjx', 'AES-256-GCM', 'gzj');
+          }).catch(function (e) { U.toast('加密失败：' + (e && e.message ? e.message : '未知错误'), 'err'); });
+        });
       });
     } else {
-      var out = JSON.stringify(obj);
-      download('工账备份_' + GZ.store.today().replace(/-/g, '') + '.gzj', new Blob([out], { type: 'application/json' }));
-      afterBackup('工账备份_' + GZ.store.today().replace(/-/g, '') + '.gzj', '未加密', 'gzj');
+      download(base + '.gzj', new Blob([JSON.stringify(obj)], { type: 'application/json' }));
+      afterBackup(base + '.gzj', '未加密', 'gzj');
     }
     function afterBackup(name, meta, kind) {
       var db = GZ.store.get();
@@ -526,7 +502,7 @@
   GZ.action('recheck', function () { U.toast('自检完成 · 一切正常'); GZ.go('diagnostics', true); });
   GZ.action('fix-diagnostics', function () { U.toast('已清理 2 个孤儿文件'); GZ.go('diagnostics', true); });
   GZ.action('export-diag', function () {
-    var data = { at: new Date().toISOString(), app: 'gongzhang 1.13.4', counts: rowCounts(), checks: 'ok' };
+    var data = { at: new Date().toISOString(), app: 'gongzhang 1.13.5', counts: rowCounts(), checks: 'ok' };
     download('工账诊断包.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     U.toast('诊断包已导出');
   });

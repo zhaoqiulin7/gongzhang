@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+'use strict';
+/* 工账 · 备份加密与导入校验单测
+   覆盖：AES-256-GCM 往返 / 错误口令 / 旧版 XOR 兼容 / manifest 校验和 / 版本 / 结构 / 外键 / 金额 / 行数 / 快照校验。 */
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+const assert = require('assert');
+const nodeCrypto = require('crypto');
+
+const CWD_APP = path.join(process.cwd(), 'app', 'js');
+const APP = fs.existsSync(CWD_APP)
+  ? CWD_APP
+  : path.join(__dirname, '..', '..', '03-源码', '交付版-WebView', 'app', 'js');
+const mem = {};
+const sandbox = {
+  console, btoa, atob, TextEncoder, TextDecoder, unescape, escape,
+  crypto: nodeCrypto.webcrypto,
+  localStorage: {
+    getItem: k => (k in mem ? mem[k] : null),
+    setItem: (k, v) => { mem[k] = String(v); },
+    removeItem: k => { delete mem[k]; }
+  },
+  navigator: { vibrate() {} },
+  document: { readyState: 'complete', addEventListener() {} },
+  setTimeout, clearTimeout, Date, Math, JSON, parseInt, parseFloat, String, Number, Object, Array, RegExp,
+  Uint8Array, Uint32Array, Buffer
+};
+sandbox.window = sandbox;
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+
+for (const f of ['seed-settlement.js', 'util.js', 'crypto.js', 'backup.js', 'seed.js', 'db.js', 'store.js', 'domain.js']) {
+  vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), sandbox, { filename: f });
+}
+
+const GZ = sandbox.window.GZ;
+let pass = 0;
+function ok(cond, label) { assert.ok(cond, label); pass++; console.log('  OK   ' + label); }
+function throws(fn, re, label) {
+  let msg = '';
+  try { fn(); } catch (e) { msg = e.message || String(e); }
+  assert.ok(re.test(msg), label + ' → ' + msg);
+  pass++; console.log('  OK   ' + label);
+}
+async function main() {
+  console.log('备份加密与导入校验');
+  const db = GZ.store.get();
+  const built = GZ.backup.build(db, '1.13.5');
+  ok(built.manifest.version === 2, 'manifest 版本为 2');
+  ok(built.manifest.format === 'gongzhang.backup', '含格式标识');
+  ok(built.manifest.checksum === GZ.hashStr(built.payload), '清单校验和与 payload 一致');
+  ok(built.manifest.row_counts.txns === db.txns.filter(t => !t.deleted_at).length, '行数与账本一致');
+  ok(built.manifest.bytes > 0, '记录字节数');
+
+  /* 加密往返 */
+  const plain = built.payload;
+  const token = await GZ.seal(plain, 'abc123456');
+  ok(token.indexOf('gzjx2:') === 0, '密文带 gzjx2 前缀');
+  const back = await GZ.open(token, 'abc123456');
+  ok(back === plain, 'AES-256-GCM 解密还原一致');
+  let err = '';
+  try { await GZ.open(token, 'wrong-password'); } catch (e) { err = e.message; }
+  ok(/密码不正确/.test(err), '错误口令被拒绝');
+
+  /* 旧版 XOR 兼容 */
+  function xorEnc(text, pwd) {
+    let out = '', key = pwd + '#gongzhang';
+    for (let i = 0; i < text.length; i++) out += String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+    return Buffer.from(unescape(encodeURIComponent(out)), 'binary').toString('base64');
+  }
+  ok(GZ.legacyOpen(xorEnc(plain, 'x'), 'x') === plain, '旧版 XOR 密文仍可解密');
+
+  /* 导入校验 */
+  const good = { manifest: built.manifest, payload: built.payload };
+  ok(GZ.backup.validate(good).txns.length === db.txns.length, '合法备份通过五级校验');
+
+  const bad = JSON.parse(JSON.stringify(good));
+  bad.payload = bad.payload.replace('"txns"', '"txnz"');
+  throws(() => GZ.backup.validate(bad), /校验失败/, '篡改 payload 被校验和拦截');
+
+  throws(() => GZ.backup.validate({ manifest: { version: 99, format: 'gongzhang.backup' }, payload: built.payload }),
+    /更新版本/, '高版本备份被拒绝');
+
+  const miss = JSON.parse(built.payload);
+  delete miss.categories;
+  throws(() => GZ.backup.validate({ manifest: {}, payload: JSON.stringify(miss) }), /缺少 categories/, '缺少集合被拒绝');
+
+  const dangling = JSON.parse(built.payload);
+  dangling.txns[0].account_id = 'not-exist';
+  throws(() => GZ.backup.validate({ manifest: {}, payload: JSON.stringify(dangling) }), /引用/, '悬空外键被拒绝');
+
+  const badAmt = JSON.parse(built.payload);
+  badAmt.txns[1].amount_cents = -1;
+  throws(() => GZ.backup.validate({ manifest: {}, payload: JSON.stringify(badAmt) }), /金额或日期/, '非法金额被拒绝');
+
+  const mismatch = { manifest: Object.assign({}, built.manifest, { row_counts: { txns: 99 } }), payload: built.payload };
+  throws(() => GZ.backup.validate(mismatch), /条数/, '行数不一致被拒绝');
+
+  /* 快照校验和 */
+  const snap = GZ.store.createSnapshot('手动', '单测');
+  ok(!!snap.checksum && snap.checksum === GZ.hashStr(snap.payload), '快照写入校验和');
+  GZ.store.snap(snap.id).payload = snap.payload.replace('"txns"', '"txnz"');
+  ok(GZ.store.restoreSnapshot(snap.id) === false, '快照被篡改后拒绝恢复');
+  ok(GZ.store.snap(snap.id).checksum_ok === false, '快照标记校验失败');
+
+  console.log('\n全部通过：' + pass + ' 项');
+}
+main().catch(e => { console.error('\n失败：' + (e && e.message ? e.message : e)); process.exit(1); });

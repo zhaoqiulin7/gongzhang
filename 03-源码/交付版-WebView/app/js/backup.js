@@ -1,0 +1,112 @@
+/* 工账 · 备份清单与导入校验（无 DOM 依赖，可在 Node 单测）
+   build：生成 v2 manifest（版本 / schema / 行数 / 字节数 / 校验和）
+   validate：五级校验——容器格式 → 版本 → 校验和 → 结构 → 引用与金额；失败抛出可展示的中文错误。 */
+(function (root) {
+  'use strict';
+  var GZ = root.GZ = root.GZ || {};
+  var B = GZ.backup = GZ.backup || {};
+
+  var LISTS = ['txns', 'projects', 'nodes', 'parties', 'categories', 'accounts', 'settlements',
+    'settlementLines', 'priceBooks', 'priceItems', 'snapshots', 'trash', 'exports', 'templates', 'audit'];
+  var REQUIRED = ['txns', 'projects', 'accounts', 'parties', 'categories'];
+
+  function utf8Bytes(s) {
+    try { return unescape(encodeURIComponent(s)).length; } catch (e) { return s.length * 2; }
+  }
+  function live(list) {
+    return (list || []).filter(function (x) { return x && !x.deleted_at; });
+  }
+  function fail(msg) { throw new Error(msg); }
+
+  B.rowCounts = function (db) {
+    return {
+      txns: live(db.txns).length,
+      projects: live(db.projects).length,
+      parties: (db.parties || []).length,
+      accounts: (db.accounts || []).length,
+      settlements: (db.settlements || []).length,
+      settlement_lines: (db.settlementLines || []).length,
+      price_items: (db.priceItems || []).length
+    };
+  };
+
+  B.build = function (db, appVersion) {
+    var payload = JSON.stringify(db);
+    return {
+      manifest: {
+        format: 'gongzhang.backup', container: 'gzj', version: 2,
+        schema_version: (db.meta && db.meta.schema_version) || 4,
+        app_version: appVersion || '1.13.5',
+        created_at: new Date().toISOString(), device: '工账 WebView',
+        row_counts: B.rowCounts(db), bytes: utf8Bytes(payload),
+        checksum: GZ.hashStr(payload)
+      },
+      payload: payload
+    };
+  };
+
+  B.validate = function (obj) {
+    if (!obj || typeof obj !== 'object') fail('不是有效的备份文件');
+    var m = obj.manifest && typeof obj.manifest === 'object' ? obj.manifest : {};
+    if (m.format && m.format !== 'gongzhang.backup') fail('不是工账生成的备份文件');
+    var ver = m.version || 1;
+    if (ver > 2) fail('备份来自更新版本（v' + ver + '），请升级 App 后再导入');
+
+    var payload = obj.payload;
+    if (payload == null) fail('备份缺少账本数据');
+    var text = typeof payload === 'string' ? payload : JSON.stringify(payload);
+    if (m.checksum && GZ.hashStr(text) !== m.checksum) fail('备份校验失败：文件已损坏或被修改');
+
+    var data;
+    try { data = typeof payload === 'string' ? JSON.parse(payload) : payload; } catch (e) { fail('账本数据无法解析'); }
+    if (!data || typeof data !== 'object') fail('账本数据无法解析');
+
+    REQUIRED.forEach(function (k) {
+      if (!Array.isArray(data[k])) fail('备份结构不完整：缺少 ' + k);
+    });
+    if (m.row_counts && typeof m.row_counts.txns === 'number' && ver >= 2) {
+      var n = live(data.txns).length;
+      if (n !== m.row_counts.txns) fail('流水条数与备份清单不一致（' + n + ' / ' + m.row_counts.txns + '）');
+    }
+
+    var ids = {};
+    function index(list, bucket) {
+      ids[bucket] = {};
+      (list || []).forEach(function (x) { if (x && x.id != null) ids[bucket][String(x.id)] = 1; });
+    }
+    index(data.categories, 'cat');
+    index(data.projects, 'proj');
+    index(data.accounts, 'acct');
+    index(data.parties, 'party');
+    index(data.settlements, 'stl');
+    index(data.txns, 'txn');
+
+    var badRef = 0, badRow = 0;
+    live(data.txns).forEach(function (t) {
+      if (!ids.cat[String(t.category_id)]) badRef++;
+      if (!ids.acct[String(t.account_id)]) badRef++;
+      if (t.project_id != null && !ids.proj[String(t.project_id)]) badRef++;
+      if (t.party_id != null && !ids.party[String(t.party_id)]) badRef++;
+      if (t.settlement_id != null && !ids.stl[String(t.settlement_id)]) badRef++;
+      var amt = t.amount_cents;
+      if (typeof amt !== 'number' || !isFinite(amt) || amt < 0 || Math.floor(amt) !== amt) badRow++;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(t.occurred_on || ''))) badRow++;
+    });
+    if (badRef) fail('有 ' + badRef + ' 条流水引用了不存在的分类 / 项目 / 账户，已取消导入');
+    if (badRow) fail('有 ' + badRow + ' 条流水的金额或日期不合法，已取消导入');
+
+    return data;
+  };
+
+  B.normalize = function (data) {
+    LISTS.forEach(function (k) {
+      if (!Array.isArray(data[k])) data[k] = [];
+    });
+    var base = GZ.seed && GZ.seed.build ? GZ.seed.build() : {};
+    ['meta', 'settings', 'cloud', 'profile', 'team'].forEach(function (k) {
+      if (!data[k] || typeof data[k] !== 'object') data[k] = base[k] || {};
+    });
+    if (data.meta && !data.meta.schema_version) data.meta.schema_version = 4;
+    return data;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

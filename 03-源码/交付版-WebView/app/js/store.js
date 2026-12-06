@@ -176,7 +176,8 @@
         id: GZ.uid('sn'), at: GZ.nowText(), kind: kind || '手动', label: label || '',
         txns: db.txns.filter(function (t) { return !t.deleted_at; }).length,
         projects: db.projects.filter(function (p) { return !p.deleted_at; }).length,
-        size: (payload.length / 1024).toFixed(1) + ' KB', checksum_ok: true, payload: payload
+        size: (payload.length / 1024).toFixed(1) + ' KB',
+        checksum: GZ.hashStr(payload), checksum_ok: true, payload: payload
       };
       db.snapshots.unshift(snap);
       db.snapshots = db.snapshots.slice(0, 7);
@@ -185,9 +186,14 @@
     },
     restoreSnapshot: function (id) {
       var s = S.snap(id); if (!s) return false;
-      S.createSnapshot('自动', '恢复前');
       var payload = s.payload;
       if (!payload) return false;
+      if (s.checksum && GZ.hashStr(payload) !== s.checksum) {
+        s.checksum_ok = false;
+        S.save();
+        return false;
+      }
+      S.createSnapshot('自动', '恢复前');
       S.applySnapshot(payload);
       return true;
     },
