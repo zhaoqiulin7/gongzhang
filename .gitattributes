@@ -3,3 +3,8 @@
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text
 *.woff2 filter=lfs diff=lfs merge=lfs -text
+
+# 换行符：shell 与 python 保持 LF，PowerShell 用 CRLF
+*.sh text eol=lf
+*.py text eol=lf
+*.ps1 text eol=crlf
