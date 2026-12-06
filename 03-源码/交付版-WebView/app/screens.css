@@ -303,7 +303,7 @@ html.no-anim .card .flow{animation:none !important}
   background:var(--world-50);border:1px solid var(--line);border-radius:5px;min-height:44px;padding:0 9px;flex-shrink:0}
 .settle{display:flex;align-items:center;gap:6px;margin:var(--s1) var(--pad) 0;font-size:var(--t-12);color:var(--muted)}
 .settle b{font-weight:600;color:var(--ink-2)}
-.pad{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:var(--screen-w);z-index:40;background:var(--surface);
+.pad{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--screen-w);z-index:40;background:var(--surface);
   border-top:1px solid var(--line);padding:7px var(--pad) calc(7px + var(--safe-bottom));
   display:grid;grid-template-columns:1fr 104px;gap:8px;box-shadow:0 -8px 24px -14px rgba(22,56,40,.18)}
 .pad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}

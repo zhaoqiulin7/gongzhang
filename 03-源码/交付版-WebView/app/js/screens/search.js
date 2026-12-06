@@ -10,10 +10,13 @@
       var list = [];
       if (q) {
         var needle = q.toLowerCase();
+        /* 金额同时按千分位原样与去掉分隔符两种口径匹配，输入 5300 / 5,300 都能命中 */
+        var needlePlain = needle.replace(/[,\s]/g, '');
         list = db.txns.filter(function (t) { return !t.deleted_at; }).filter(function (t) {
           var cat = GZ.store.cat(t.category_id), pj = GZ.store.proj(t.project_id), party = GZ.store.party(t.party_id);
           var hay = [t.note, t.serial_no, cat && cat.name, pj && pj.name, party && party.name, GZ.money0(t.amount_cents)].join(' ').toLowerCase();
-          return hay.indexOf(needle) >= 0;
+          if (hay.indexOf(needle) >= 0) return true;
+          return needlePlain ? hay.replace(/[,\s]/g, '').indexOf(needlePlain) >= 0 : false;
         }).sort(function (a, b) { return a.occurred_on < b.occurred_on ? 1 : -1; });
       }
       var html = U.top({ title: '搜索流水', back: true });

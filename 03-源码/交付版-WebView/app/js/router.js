@@ -137,7 +137,12 @@
       document.body.classList.add('has-gtab');
       app.classList.add('has-gtab');
       var mn = app.querySelector('main');
-      if (mn) mn.style.paddingBottom = 'calc(' + (app.querySelector('.dock') ? '166px' : '86px') + ' + var(--safe-bottom))';
+      if (mn) {
+        /* 底部留白要盖住 tabbar，有悬挂“记一笔”按钮时再加 66px，避免遮挡末行 */
+        var padBottom = app.querySelector('.dock') ? 166 : 86;
+        if (gbar.querySelector('.fab')) padBottom += 66;
+        mn.style.paddingBottom = 'calc(' + padBottom + 'px + var(--safe-bottom))';
+      }
     }
 
     /* 状态栏改成真机系统状态栏，只设置颜色与图标深浅 */

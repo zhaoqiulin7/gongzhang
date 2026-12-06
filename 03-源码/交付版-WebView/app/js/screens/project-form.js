@@ -15,6 +15,23 @@
     return { end: GZ.iso(d), span: GZ.diffDays(GZ.iso(d), start) + 1, excluded: GZ.diffDays(GZ.iso(d), start) + 1 - days };
   }
 
+  /* 日历日排期：工期 N 天即开工日起第 N 个自然日 */
+  function addCalendarDays(start, days) {
+    var d = GZ.parseISO(start);
+    d.setDate(d.getDate() + Math.max(0, days - 1));
+    return { end: GZ.iso(d), span: days, excluded: 0 };
+  }
+
+  function estimate(start, days, workday) {
+    return workday ? addWorkdays(start, days) : addCalendarDays(start, days);
+  }
+
+  function estNote(e, workday) {
+    return workday
+      ? '总日历跨度 <b>' + e.span + ' 天</b>，已自动顺延排除 <b>' + e.excluded + ' 天</b>（周末与法定假期）。'
+      : '按日历日 <b>' + e.span + ' 天</b>计算，不排除周末与法定假期。';
+  }
+
   GZ.screen('project-form', {
     render: function (ctx) {
       var id = ctx.seg[1];
@@ -28,7 +45,8 @@
       statusSel = status;
       var start = p ? p.start_on : GZ.store.today();
       var days = p ? p.duration_days : 60;
-      var est = addWorkdays(start, days);
+      var wdInit = !p || !!p.workday_mode;
+      var est = estimate(start, days, wdInit);
 
       var html = U.top({
         variant: 'paper', back: true,
@@ -42,13 +60,13 @@
       html += '<section class="card"><div class="card-hd"><h2>' + U.ic('e-project', 'ic--18') + '工程基本档案</h2>' +
         '<span class="r">必填项按合同填报</span></div><div class="card-bd card-bd--form">' +
         '<div class="field"><label class="field-lb" for="f-name">项目全称 <span class="req">*</span></label>' +
-        '<div class="field-in field-in--lg"><input id="f-name" type="text" value="' + GZ.esc(p ? p.name : '') + '" placeholder="例如：保利天悦 12-201 雅苑全案"></div></div>' +
+        '<div class="field-in field-in--lg"><input id="f-name" type="text" value="' + GZ.esc(p ? p.name : '') + '" placeholder="例如：保利天悦 12-201"></div></div>' +
         '<div class="two"><div class="field"><label class="field-lb" for="f-code">工程代码</label>' +
-        '<div class="field-in"><input id="f-code" type="text" value="' + (p ? p.code : nextCode) + '" readonly tabindex="-1" style="color:var(--world-700);font-weight:600"><span class="suf" style="color:var(--muted);font-weight:600">自动生成</span></div></div>' +
+        '<div class="field-in"><input id="f-code" type="text" value="' + (p ? p.code : nextCode) + '" readonly tabindex="-1" style="color:var(--world-700);font-weight:600;font-size:var(--t-14)"><span class="suf" style="color:var(--muted);font-weight:600">自动</span></div></div>' +
         '<div class="field"><label class="field-lb" for="f-manager">项目负责人</label>' +
         '<div class="field-in"><input id="f-manager" type="text" value="' + GZ.esc(p ? p.manager : GZ.store.get().profile.name) + '"></div></div></div>' +
         '<div class="field"><label class="field-lb" for="f-addr">施工地点 / 地址</label>' +
-        '<div class="field-in"><input id="f-addr" type="text" value="' + GZ.esc(p ? p.address : '') + '" placeholder="例如：滨江区闻涛路 12 幢 201 室"></div></div>' +
+        '<div class="field-in"><input id="f-addr" type="text" value="' + GZ.esc(p ? p.address : '') + '" placeholder="例如：滨江区闻涛路 12 幢"></div></div>' +
         '</div></section>';
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd"><h2>' + U.ic('tab-me', 'ic--18') + '业主客户信息</h2>' +
@@ -56,7 +74,7 @@
         '<div class="field"><label class="field-lb" for="c-name">业主姓名 <span class="req">*</span></label>' +
         '<div class="field-in"><input id="c-name" type="text" value="' + GZ.esc(p ? p.owner_name : '') + '" placeholder="例如：王先生"></div></div>' +
         '<div class="field"><label class="field-lb" for="c-tel">联系电话 <span class="req">*</span></label>' +
-        '<div class="field-in">' + U.ic('phone', 'ic--18') + '<input id="c-tel" type="tel" value="' + GZ.esc(p ? p.owner_phone : '') + '" placeholder="138 0000 0000"></div></div>' +
+        '<div class="field-in">' + U.ic('phone', 'ic--18') + '<input id="c-tel" type="tel" value="' + GZ.esc(p ? p.owner_phone : '') + '" placeholder="13800000000" style="font-size:var(--t-14)"></div></div>' +
         '</div></div></section>';
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd"><h2>' + U.ic('e-book', 'ic--18') + '合同工程总价</h2>' +
@@ -72,7 +90,7 @@
         '</div></section>';
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd"><h2>' + U.ic('e-clock', 'ic--18') + '施工工期与竣工推算</h2>' +
-        '<span class="r"><span class="badge b-ok">智能跳过节假日</span></span></div><div class="card-bd card-bd--form">' +
+        '<span class="r"><span class="badge ' + (wdInit ? 'b-ok' : 'b-neutral') + '" id="f-wd-badge">' + (wdInit ? '智能跳过节假日' : '按日历日排期') + '</span></span></div><div class="card-bd card-bd--form">' +
         '<div class="two"><div class="field"><label class="field-lb" for="f-start">计划开工日期 <span class="req">*</span></label>' +
         '<div class="field-in"><input id="f-start" type="text" value="' + start + '">' + U.ic('e-cal', 'ic--18') + '</div></div>' +
         '<div class="field"><label class="field-lb" for="f-days">施工工期（天）<span class="req">*</span></label>' +
@@ -83,10 +101,10 @@
         '</div></div>' +
         '<div class="row" style="justify-content:space-between;align-items:flex-start;padding-top:2px"><div>' +
         '<div class="t14 b6">工作日排期模式</div><div class="t11 muted" style="margin-top:2px">开启后自动规避周六日与中国法定假期</div></div>' +
-        '<span class="switch ' + (!p || p.workday_mode ? 'switch--on' : '') + '" role="switch" id="f-workday" aria-checked="' + (!p || p.workday_mode ? 'true' : 'false') + '"></span></div>' +
+        '<span class="switch ' + (wdInit ? 'switch--on' : '') + '" role="switch" id="f-workday" aria-checked="' + (wdInit ? 'true' : 'false') + '"></span></div>' +
         '<div class="est"><div class="k">' + U.ic('e-clock', 'ic--16') + '系统联动预计竣工日</div>' +
         '<div class="v" id="f-est">' + est.end + '</div>' +
-        '<div class="n" id="f-est-note">总日历跨度 <b>' + est.span + ' 天</b>，已自动顺延排除 <b>' + est.excluded + ' 天</b>（周末与法定假期）。</div></div>' +
+        '<div class="n" id="f-est-note">' + estNote(est, wdInit) + '</div></div>' +
         '</div></section>';
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd"><h2>' + U.ic('e-snaps', 'ic--18') + '工程生命周期与结清风控</h2>' +
@@ -122,20 +140,31 @@
         });
       }
       var days = document.getElementById('f-days'), start = document.getElementById('f-start');
+      var wdEl = document.getElementById('f-workday');
+      function workdayOn() { return !!(wdEl && wdEl.classList.contains('switch--on')); }
+      function syncWdBits() {
+        var on = workdayOn(), b = document.getElementById('f-wd-badge');
+        if (b) {
+          b.textContent = on ? '智能跳过节假日' : '按日历日排期';
+          b.className = 'badge ' + (on ? 'b-ok' : 'b-neutral');
+        }
+      }
       function updateEst() {
         var n = parseInt(days.value.replace(/[^\d]/g, ''), 10) || 0;
         var s = start.value.replace(/\//g, '-');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !n) return;
-        var e = addWorkdays(s, n);
+        var e = estimate(s, n, workdayOn());
         document.getElementById('f-est').textContent = e.end;
-        document.getElementById('f-est-note').innerHTML = '总日历跨度 <b>' + e.span + ' 天</b>，已自动顺延排除 <b>' + e.excluded + ' 天</b>（周末与法定假期）。';
+        document.getElementById('f-est-note').innerHTML = estNote(e, workdayOn());
       }
       if (days) { days.addEventListener('input', updateEst); start.addEventListener('change', updateEst); }
-      var wd = document.getElementById('f-workday');
-      if (wd) wd.addEventListener('click', function () {
-        wd.classList.toggle('switch--on');
-        wd.setAttribute('aria-checked', wd.classList.contains('switch--on') ? 'true' : 'false');
+      if (wdEl) wdEl.addEventListener('click', function () {
+        wdEl.classList.toggle('switch--on');
+        wdEl.setAttribute('aria-checked', workdayOn() ? 'true' : 'false');
         GZ.haptic(8);
+        syncWdBits();
+        updateEst();
+        U.toast(workdayOn() ? '已开启工作日排期' : '已改为按日历日排期');
       });
     }
   });
@@ -180,7 +209,7 @@
     } else {
       code = (GZ.store.proj(id) || {}).code;
     }
-    var est = addWorkdays(start, days);
+    var est = estimate(start, days, wd);
     var status = statusSel;
     if (id === 'new') {
       var p = {

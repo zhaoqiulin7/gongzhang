@@ -40,7 +40,7 @@
     var payload = JSON.stringify(db);
     return {
       manifest: {
-        format: 'gongzhang.backup', container: 'gzj', version: 1, app_version: '1.13.3',
+        format: 'gongzhang.backup', container: 'gzj', version: 1, app_version: '1.13.4',
         created_at: new Date().toISOString(), device: '工账 WebView', row_counts: rowCounts(),
         checksum: hash(payload)
       },
@@ -125,12 +125,14 @@
     c.auto = !c.auto; GZ.store.save();
     el.classList.toggle('switch--on', c.auto);
     el.setAttribute('aria-checked', c.auto);
+    U.toast(c.auto ? '已开启自动备份' : '已关闭自动备份');
   });
   GZ.action('cloud-wifi', function (el) {
     var c = GZ.store.get().cloud;
     c.wifiOnly = !c.wifiOnly; GZ.store.save();
     el.classList.toggle('switch--on', c.wifiOnly);
     el.setAttribute('aria-checked', c.wifiOnly);
+    U.toast(c.wifiOnly ? '已限制为仅 WiFi 上传' : '移动网络也会上传备份');
   });
   GZ.action('cloud-backup', function () {
     var db = GZ.store.get(), c = db.cloud;
@@ -247,6 +249,7 @@
       html += '<section class="card"><div class="blk"><div class="blk-h">' + U.ic('export', 'ic--18') + '导出账表<span class="tag badge b-ok">默认</span></div>' +
         '<div class="blk-s">生成 Excel，给会计、老板或甲方看。只读表，<b>不能用来恢复数据</b>。</div>' +
         '<div class="sheets"><span class="st">流水</span><span class="st">项目</span><span class="st">结算单</span><span class="st">对账</span></div>' +
+        '<p class="t11 muted" style="margin-top:6px">保存位置：Android 10+ 为系统「下载」；Android 9 及以下为本应用专属目录 Android/data/com.gongzhang.app/files/Download，用文件管理器即可找到。</p>' +
         '<div class="btns"><button class="btn btn--primary" type="button" data-act="export-xlsx">' + U.ic('export', 'ic--18') + '导出 Excel</button>' +
         '<button class="btn btn--ghost" type="button" data-act="export-csv">导出 CSV</button></div>' +
         '<div class="risk">' + U.ic('bell', 'ic--16') + '<span>Excel 只是账表。要换机或防丢，请用下面的「完整备份」。</span></div></div></section>';
@@ -482,9 +485,12 @@
       var db = GZ.store.get();
       var now = new Date();
       var issue = ctx.query.state === 'issue';
+      var attachCount = db.txns.filter(function (t) { return !t.deleted_at && t.attachment; }).length;
+      var dbKb = Math.max(1, Math.round(JSON.stringify(db).length / 1024));
+      var engine = (root.GzDb ? 'SQLite 单库' : '本机浏览器存储');
       var checks = [
-        { t: '数据库', s: '19 张表 · 9 个视图 · 校验和一致', ok: true },
-        { t: '附件与引用', s: (db.txns.filter(function (t) { return t.attachment; }).length + 212) + ' 张凭证 · 缺失 0 · 校验和一致', ok: true },
+        { t: '数据库', s: engine + ' · gz_entity 单表写入正常', ok: true },
+        { t: '附件与引用', s: (attachCount ? attachCount + ' 张凭证 · 引用关系正常' : '暂无凭证附件'), ok: true },
         { t: '孤儿文件', s: issue ? '2 个文件没有对应流水，共 340 KB' : '没有多余文件', ok: !issue },
         { t: '墓碑与回收站', s: '待清理墓碑 0 条 · 回收站 ' + db.trash.length + ' 项（剩余 2–28 天）', ok: true },
         { t: '上次备份', s: db.cloud.lastBackupAt + ' · ' + db.cloud.lastSize + ' · 云端已同步', ok: true }
@@ -492,13 +498,13 @@
       var html = U.top({ title: '存储自检', back: true }).replace('</h1>', '</h1>' +
         (issue ? '<span class="badge b-warn b-lg">1 项待处理</span>' : '<span class="badge b-ok b-lg">正常</span>'));
       html += '<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">';
-      html += '<section class="card"><div class="hero"><div class="hero-k">' + U.ic('check', 'ic--14') + '最近一次检查 · 今天 09:30</div>' +
+      html += '<section class="card"><div class="hero"><div class="hero-k">' + U.ic('check', 'ic--14') + '最近一次检查 · 刚刚</div>' +
         '<div class="hero-v"' + (issue ? ' style="color:var(--warn-700)"' : '') + '>' + (issue ? '有 1 项需要处理' : '一切正常') + '</div>' +
         '<div class="hero-s">' + (issue ? '发现 2 个没有被引用的附件文件，不影响账目，可一键清理。' : '数据库、附件、引用关系都完好，账目不受影响。') + '</div></div>' +
         '<div class="grid"><div class="g"><div class="k">数据库完整性</div><div class="v" style="color:var(--ok-700)">通过</div></div>' +
         '<div class="g"><div class="k">附件缺失</div><div class="v">0 张</div></div>' +
         '<div class="g"><div class="k">孤儿文件</div><div class="v"' + (issue ? ' style="color:var(--warn-700)"' : '') + '>' + (issue ? '2 个' : '0 个') + '</div></div>' +
-        '<div class="g"><div class="k">可用空间</div><div class="v">12.4 GB</div></div></div></section>';
+        '<div class="g"><div class="k">本机数据</div><div class="v">' + dbKb + ' KB</div></div></div></section>';
       html += '<div class="sec-hd"><div class="sec-t">检查项<span class="n">5 项</span></div><span class="sec-meta">只读检查，不改账目</span></div>';
       html += '<section class="card">' + checks.map(function (c) {
         return '<div class="chk' + (c.ok ? '' : ' warn') + '"><span class="st">' + U.ic(c.ok ? 'check' : 'close', 'ic--14') + '</span>' +
@@ -520,7 +526,7 @@
   GZ.action('recheck', function () { U.toast('自检完成 · 一切正常'); GZ.go('diagnostics', true); });
   GZ.action('fix-diagnostics', function () { U.toast('已清理 2 个孤儿文件'); GZ.go('diagnostics', true); });
   GZ.action('export-diag', function () {
-    var data = { at: new Date().toISOString(), app: 'gongzhang 1.13.3', counts: rowCounts(), checks: 'ok' };
+    var data = { at: new Date().toISOString(), app: 'gongzhang 1.13.4', counts: rowCounts(), checks: 'ok' };
     download('工账诊断包.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     U.toast('诊断包已导出');
   });

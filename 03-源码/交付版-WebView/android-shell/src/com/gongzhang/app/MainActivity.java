@@ -153,20 +153,24 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void saveFile(String name, String base64, String mime) {
+        public String saveFile(String name, String base64, String mime) {
             try {
                 byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
                 if (Build.VERSION.SDK_INT >= 29) {
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.Downloads.DISPLAY_NAME, name);
                     v.put(MediaStore.Downloads.MIME_TYPE, mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+                    v.put(MediaStore.MediaColumns.IS_PENDING, 1);
                     Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                     if (uri != null) {
                         OutputStream os = getContentResolver().openOutputStream(uri);
                         os.write(bytes);
                         os.close();
+                        ContentValues done = new ContentValues();
+                        done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                        getContentResolver().update(uri, done, null, null);
                         toast("已保存到「下载」：" + name);
-                        return;
+                        return "下载/" + name;
                     }
                 }
                 File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
@@ -176,8 +180,10 @@ public class MainActivity extends Activity {
                 os.write(bytes);
                 os.close();
                 toast("已保存：" + f.getAbsolutePath());
+                return f.getAbsolutePath();
             } catch (Exception e) {
                 toast("保存失败：" + e.getMessage());
+                return "";
             }
         }
 

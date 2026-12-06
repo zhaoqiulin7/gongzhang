@@ -378,16 +378,22 @@
     GZ.store.save();
     el.classList.toggle('switch--on', !!c.active);
     el.setAttribute('aria-checked', !!c.active);
+    U.toast((c.active ? '已启用「' : '已停用「') + c.name + '」');
     GZ.reload();
   });
   GZ.action('add-category', function (el) {
     var dir = el.getAttribute('data-arg');
     U.prompt({ title: '新增分类', desc: '填写分类名称', placeholder: '例如：防水材料' }).then(function (v) {
-      if (!v) return;
+      if (v == null) return;
+      var name = String(v).trim();
+      if (!name) { U.toast('请填写分类名称', 'err'); return; }
       var db = GZ.store.get();
+      if (db.categories.some(function (c) { return c.name === name && c.direction === (dir === 'in' ? 'IN' : dir === 'transfer' ? 'TRANSFER' : 'OUT'); })) {
+        U.toast('已有同名分类', 'err'); return;
+      }
       db.categories.push({
         id: GZ.uid('c'), direction: dir === 'in' ? 'IN' : dir === 'transfer' ? 'TRANSFER' : 'OUT',
-        name: v, icon_key: 'tag', sort: db.categories.length + 1, builtin: 0, active: 1
+        name: name, icon_key: 'tag', sort: db.categories.length + 1, builtin: 0, active: 1
       });
       GZ.store.save(); U.toast('分类已创建'); GZ.reload();
     });
@@ -420,13 +426,20 @@
   GZ.action('toggle-trade', function (el) {
     var t = GZ.store.trade(el.getAttribute('data-arg'));
     t.active = t.active ? 0 : 1;
-    GZ.store.save(); GZ.reload();
+    GZ.store.save();
+    U.toast((t.active ? '已启用「' : '已停用「') + t.name + '」');
+    GZ.reload();
   });
   GZ.action('add-trade', function () {
     U.prompt({ title: '新增工种', desc: '填写工种名称', placeholder: '例如：防水' }).then(function (v) {
-      if (!v) return;
+      if (v == null) return;
+      var name = String(v).trim();
+      if (!name) { U.toast('请填写工种名称', 'err'); return; }
       var db = GZ.store.get();
-      db.trades.push({ id: GZ.uid('tr'), name: v, sort: db.trades.length + 1, active: 1 });
+      if (db.trades.some(function (t) { return t.name === name && !t.deleted_at; })) {
+        U.toast('已有同名工种', 'err'); return;
+      }
+      db.trades.push({ id: GZ.uid('tr'), name: name, sort: db.trades.length + 1, active: 1 });
       GZ.store.save(); U.toast('工种已创建'); GZ.reload();
     });
   });
