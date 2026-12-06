@@ -157,6 +157,66 @@
   };
 
   /* 读取凭证照片：压缩到最长边 1400px 的 JPEG dataURL（可持久化，不用 blob URL） */
+  /* 凭证照片：压缩后落盘（原生），只把缩略图留在页面/备份里便于展示 */
+  GZ.savePhoto = function (file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type || '')) { reject(new Error('请选择图片文件')); return; }
+      if (file.size > 12 * 1024 * 1024) { reject(new Error('图片太大，请选择 12MB 以内的照片')); return; }
+      var fr = new FileReader();
+      fr.onerror = function () { reject(new Error('照片读取失败')); };
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            function draw(max, q) {
+              var scale = Math.min(1, max / Math.max(img.width, img.height));
+              var c = document.createElement('canvas');
+              c.width = Math.max(1, Math.round(img.width * scale));
+              c.height = Math.max(1, Math.round(img.height * scale));
+              c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+              return c.toDataURL('image/jpeg', q);
+            }
+            var full = draw(1600, 0.82), thumb = draw(360, 0.7);
+            var b = root.AndroidBridge;
+            if (b && typeof b.saveAttachment === 'function') {
+              var ref = b.saveAttachment(full.split(',')[1] || '', 'jpg');
+              if (!ref) { reject(new Error('照片保存失败，请重试')); return; }
+              resolve({ ref: ref, thumb: thumb });
+            } else {
+              resolve({ ref: full, thumb: thumb });
+            }
+          } catch (e) { reject(new Error('照片处理失败')); }
+        };
+        img.onerror = function () { reject(new Error('照片读取失败')); };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  };
+
+  /* 列表/详情用的可同步渲染地址：缩略图优先，旧数据（data:/assets/）直接用 */
+  GZ.attThumb = function (t) {
+    if (!t) return '';
+    var a = typeof t === 'string' ? t : (t.attachment || '');
+    if (typeof t !== 'string' && t.attachment_thumb) return t.attachment_thumb;
+    if (/^(data:|assets\/|https?:)/.test(a)) return a;
+    return '';
+  };
+
+  /* 全屏查看：file: 引用按需从本机读取，其余直接返回 */
+  GZ.attSrc = function (att) {
+    return new Promise(function (resolve, reject) {
+      if (!att) { reject(new Error('没有凭证')); return; }
+      if (/^(data:|assets\/|https?:)/.test(att)) { resolve(att); return; }
+      var b = root.AndroidBridge;
+      if (b && typeof b.readAttachment === 'function') {
+        var b64 = b.readAttachment(att);
+        if (b64) { resolve('data:image/jpeg;base64,' + b64); return; }
+      }
+      reject(new Error('凭证文件缺失'));
+    });
+  };
+
   GZ.readPhoto = function (file) {
     return new Promise(function (resolve, reject) {
       if (!file || !/^image\//.test(file.type || '')) { reject(new Error('请选择图片文件')); return; }

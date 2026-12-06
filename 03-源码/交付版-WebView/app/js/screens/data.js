@@ -34,8 +34,23 @@
     };
   }
   function backupJson() {
-    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.13.5';
-    return GZ.backup.build(GZ.store.get(), ver);
+    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.13.6';
+    var db = GZ.store.get();
+    return GZ.backup.build(db, ver, collectAttachments(db));
+  }
+
+  /* 把 file: 引用的照片读成 base64，随备份一起带走 */
+  function collectAttachments(db) {
+    var map = {}, b = window.AndroidBridge;
+    if (!b || typeof b.readAttachment !== 'function') return map;
+    db.txns.forEach(function (t) {
+      var a = t.attachment;
+      if (!t.deleted_at && a && /^file:/.test(a) && !map[a]) {
+        var b64 = b.readAttachment(a);
+        if (b64) map[a] = b64;
+      }
+    });
+    return map;
   }
 
   /* ── 云备份 ───────────────────────────── */
@@ -286,11 +301,18 @@
   }
 
   function applyBackup(data) {
+    var atts = GZ.backup.takeAttachments(data);
+    var bridge = window.AndroidBridge, restored = 0, failed = 0;
+    if (Object.keys(atts).length && bridge && typeof bridge.saveAttachment === 'function') {
+      var r = GZ.backup.remapAttachments(data, atts, function (b64, ext) { return bridge.saveAttachment(b64, ext); });
+      restored = r.restored; failed = r.failed;
+    }
     GZ.store.createSnapshot('自动', '导入前');
     GZ.store.replace(GZ.backup.normalize(data));
     GZ.store.save();
     var n = GZ.store.get().txns.filter(function (t) { return !t.deleted_at; }).length;
-    U.toast('备份已导入 · ' + n + ' 笔流水');
+    U.toast('备份已导入 · ' + n + ' 笔流水' + (restored ? ' · 凭证 ' + restored + ' 张' : ''));
+    if (failed) U.toast('有 ' + failed + ' 张凭证未能还原，缩略图仍可查看', 'err');
     GZ.go('home');
     GZ.reload();
   }
@@ -502,7 +524,7 @@
   GZ.action('recheck', function () { U.toast('自检完成 · 一切正常'); GZ.go('diagnostics', true); });
   GZ.action('fix-diagnostics', function () { U.toast('已清理 2 个孤儿文件'); GZ.go('diagnostics', true); });
   GZ.action('export-diag', function () {
-    var data = { at: new Date().toISOString(), app: 'gongzhang 1.13.5', counts: rowCounts(), checks: 'ok' };
+    var data = { at: new Date().toISOString(), app: 'gongzhang 1.13.6', counts: rowCounts(), checks: 'ok' };
     download('工账诊断包.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     U.toast('诊断包已导出');
   });

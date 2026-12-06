@@ -247,6 +247,47 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void toastMsg(String msg) { toast(msg); }
 
+        /* 凭证附件：存应用私有 files/attachments/yyyy/MM/<uuid>.jpg，DB 只存 file: 相对路径 */
+        @JavascriptInterface
+        public String saveAttachment(String b64, String ext) {
+            try {
+                byte[] bytes = Base64.decode(b64, Base64.NO_WRAP);
+                String ym = new java.text.SimpleDateFormat("yyyy/MM", java.util.Locale.US).format(new java.util.Date());
+                File dir = new File(getFilesDir(), "attachments/" + ym);
+                if (!dir.exists() && !dir.mkdirs()) return "";
+                String safe = (ext == null || !ext.matches("[a-zA-Z0-9]{2,5}")) ? "jpg" : ext.toLowerCase();
+                String name = java.util.UUID.randomUUID().toString().replace("-", "") + "." + safe;
+                File f = new File(dir, name);
+                FileOutputStream os = new FileOutputStream(f);
+                os.write(bytes);
+                os.close();
+                return "file:attachments/" + ym + "/" + name;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public String readAttachment(String ref) {
+            try {
+                String rel = ref != null && ref.indexOf("file:") == 0 ? ref.substring(5) : ref;
+                File f = new File(getFilesDir(), rel);
+                if (!f.exists() || f.length() <= 0 || f.length() > 20 * 1024 * 1024) return "";
+                byte[] buf = new byte[(int) f.length()];
+                java.io.FileInputStream is = new java.io.FileInputStream(f);
+                int off = 0;
+                while (off < buf.length) {
+                    int n = is.read(buf, off, buf.length - off);
+                    if (n <= 0) break;
+                    off += n;
+                }
+                is.close();
+                return Base64.encodeToString(buf, Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public String appVersion() {
             try {

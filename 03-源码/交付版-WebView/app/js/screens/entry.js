@@ -5,8 +5,12 @@
   var draft = null;
 
   function voucherSlotHTML() {
-    if (draft && draft.attachment) return '<button class="vouch-thumb" type="button" data-act="view-draft-voucher" aria-label="查看凭证"><img src="' + draft.attachment + '" alt="凭证照片"></button>' +
-      '<button class="vouch-x" type="button" data-act="remove-voucher" aria-label="移除凭证">×</button>';
+    if (draft && (draft.attachment || draft.attachmentThumb)) {
+      var src = GZ.attThumb({ attachment: draft.attachment, attachment_thumb: draft.attachmentThumb });
+      return '<button class="vouch-thumb" type="button" data-act="view-draft-voucher" aria-label="查看凭证">' +
+        (src ? '<img src="' + src + '" alt="凭证照片">' : '<span class="t11 muted">已添加凭证</span>') + '</button>' +
+        '<button class="vouch-x" type="button" data-act="remove-voucher" aria-label="移除凭证">×</button>';
+    }
     return '<button class="vouchbtn" type="button" data-act="add-voucher">' + GZ.ui.ic('camera', 'ic--14') + '加凭证</button>';
   }
 
@@ -54,7 +58,7 @@
       partyId: party ? party.id : null, accountId: acc ? acc.id : 'a1', toAccountId: to ? to.id : 'a2',
       date: q.date || today(), amountRaw: q.amt ? String(q.amt).replace(/,/g, '') : '',
       note: q.note || '', settled: q.settled === '0' ? false : true,
-      bill: q.bill || null, settlementId: q.settlement || null, attachment: null, count: 0, total: 0, flashUntil: 0, completed: false
+      bill: q.bill || null, settlementId: q.settlement || null, attachment: null, attachmentThumb: null, count: 0, total: 0, flashUntil: 0, completed: false
     };
     if (!proj && q.project) draft.projectId = q.project;
   }
@@ -73,7 +77,7 @@
             accountId: tx.account_id, toAccountId: tx.to_account_id || 'a2', date: tx.occurred_on,
             amountRaw: GZ.centsToInput(tx.amount_cents), note: tx.note || '',
             settled: tx.settle_state === 'SETTLED', bill: tx.settlement_id || null, settlementId: tx.settlement_id || null,
-            attachment: tx.attachment || null, count: 0, total: 0, flashUntil: 0, editId: tx.id, completed: false
+            attachment: tx.attachment || null, attachmentThumb: tx.attachment_thumb || null, count: 0, total: 0, flashUntil: 0, editId: tx.id, completed: false
           };
         }
       } else if (!draft || draft.completed || q.fresh === '1' || (wantType && draft.type !== wantType) || q.bill || q.amt ||
@@ -283,7 +287,8 @@
           settled_on: (draft.type === 'TRANSFER' || settled) ? draft.date : null,
           review_state: draft.editId ? ((GZ.store.txn(draft.editId) || {}).review_state || 'NORMAL') : 'NORMAL',
           due_on: draft.type === 'TRANSFER' ? null : (draft.editId ? ((GZ.store.txn(draft.editId) || {}).due_on || due) : due),
-          settlement_id: draft.settlementId || null, attachment: draft.attachment || null
+          settlement_id: draft.settlementId || null, attachment: draft.attachment || null,
+          attachment_thumb: draft.attachmentThumb || null
         };
         /* 收入挂到节点款：取该项目最早未收满的节点 */
         if (draft.type === 'INCOME' && draft.projectId) {
@@ -376,16 +381,19 @@
         if (slot) slot.innerHTML = voucherSlotHTML();
       }
       GZ.actions['add-voucher'] = function () { if (file) file.click(); };
-      GZ.actions['view-draft-voucher'] = function () { U.viewPhoto(draft.attachment); };
+      GZ.actions['view-draft-voucher'] = function () {
+        GZ.attSrc(draft.attachment).then(U.viewPhoto).catch(function (e) { U.toast(e.message || '凭证打不开', 'err'); });
+      };
       GZ.actions['remove-voucher'] = function () {
-        draft.attachment = null; paintVoucher(); U.toast('已移除凭证');
+        draft.attachment = null; draft.attachmentThumb = null; paintVoucher(); U.toast('已移除凭证');
       };
       if (file) file.addEventListener('change', function () {
         var f = file.files && file.files[0];
         if (!f) return;
         U.toast('正在处理照片…');
-        GZ.readPhoto(f).then(function (dataUrl) {
-          draft.attachment = dataUrl;
+        GZ.savePhoto(f).then(function (p) {
+          draft.attachment = p.ref;
+          draft.attachmentThumb = p.thumb;
           paintVoucher();
           U.toast('凭证已添加');
         }).catch(function (e) { U.toast(e.message || '照片读取失败', 'err'); });

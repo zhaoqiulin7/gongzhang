@@ -46,12 +46,13 @@ function throws(fn, re, label) {
 async function main() {
   console.log('备份加密与导入校验');
   const db = GZ.store.get();
-  const built = GZ.backup.build(db, '1.13.5');
-  ok(built.manifest.version === 2, 'manifest 版本为 2');
+  const built = GZ.backup.build(db, '1.13.6');
+  ok(built.manifest.version === 3, 'manifest 版本为 3');
   ok(built.manifest.format === 'gongzhang.backup', '含格式标识');
   ok(built.manifest.checksum === GZ.hashStr(built.payload), '清单校验和与 payload 一致');
   ok(built.manifest.row_counts.txns === db.txns.filter(t => !t.deleted_at).length, '行数与账本一致');
   ok(built.manifest.bytes > 0, '记录字节数');
+  ok(built.manifest.attachment_count === 0, '无附件时计数为 0');
 
   /* 加密往返 */
   const plain = built.payload;
@@ -103,6 +104,21 @@ async function main() {
 
   throws(() => GZ.backup.validate({ manifest: { format: 'other.app', version: 2 }, payload: built.payload }),
     /不是工账/, '非工账格式被拒绝');
+
+  /* 附件随备份走：_attachments 计入校验和，导入时摘出并重新落盘 */
+  const ref = 'file:attachments/2025/05/abc.jpg';
+  const withAtt = GZ.backup.build(db, '1.13.6', (() => { const m = {}; m[ref] = 'QUJD'; return m; })());
+  ok(withAtt.manifest.version === 3 && withAtt.manifest.attachment_count === 1, 'v3 清单记录附件数');
+  ok(JSON.parse(withAtt.payload)._attachments[ref] === 'QUJD', '附件内容进入 payload');
+  ok(GZ.backup.validate(withAtt).txns.length === db.txns.length, '含附件的备份通过校验');
+  const attData = JSON.parse(withAtt.payload);
+  const attMap = GZ.backup.takeAttachments(attData);
+  ok(!('_attachments' in attData) && attMap[ref] === 'QUJD', '导入前摘出附件并清理保留键');
+  attData.txns[0].attachment = ref;
+  const remap = GZ.backup.remapAttachments(attData, attMap, () => 'file:attachments/2025/06/new.jpg');
+  ok(remap.restored === 1 && attData.txns[0].attachment === 'file:attachments/2025/06/new.jpg', '附件重新落盘并改写引用');
+  const remapFail = GZ.backup.remapAttachments(attData, attMap, () => '');
+  ok(remapFail.failed === 1, '落盘失败时计数上报');
 
   /* 快照校验和 */
   const snap = GZ.store.createSnapshot('手动', '单测');

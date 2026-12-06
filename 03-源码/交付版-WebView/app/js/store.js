@@ -124,7 +124,7 @@
         settlement_id: null, note: '', counted_in_balance: 1, settle_state: 'UNSETTLED',
         settled_on: null, review_state: 'NORMAL', due_on: null, handler_name: db.profile.name,
         source: 'MANUAL', created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-        deleted_at: null, rev: 1, attachment: null
+        deleted_at: null, rev: 1, attachment: null, attachment_thumb: null
       }, data);
       db.txns.push(t);
       S.audit('txn', 'CREATE', null, t);

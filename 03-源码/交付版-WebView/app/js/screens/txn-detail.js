@@ -66,7 +66,7 @@
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd">' +
         '<h2>' + U.ic('camera', 'ic--18') + '单据凭证照片</h2><button class="linkbtn" type="button" data-act="view-txn-voucher" data-arg="' + t.id + '">全屏比对' + U.ic('chr-s', 'ic--14') + '</button></div>' +
         '<div style="padding:0 var(--s4) var(--s4)">' + (t.attachment || t.id === 't16'
-          ? '<button class="vouch vouch--tap" type="button" data-act="view-txn-voucher" data-arg="' + t.id + '"><img src="' + (t.attachment || 'assets/img/voucher-1.jpg') + '" alt="现场凭证照片">' +
+          ? '<button class="vouch vouch--tap" type="button" data-act="view-txn-voucher" data-arg="' + t.id + '"><img src="' + (GZ.attThumb(t) || 'assets/img/voucher-1.jpg') + '" alt="现场凭证照片">' +
             '<span class="vtag">现场纸质单据留底 · 1 份</span><span class="vmore">查看原图</span></button>'
           : '<a class="vouch vouch--empty" href="#/entry?edit=' + t.id + '">暂无凭证 · 点击补拍</a>') +
         '</div></section>';
@@ -127,5 +127,6 @@
 
   GZ.action('view-txn-voucher', function (el) {
     var t = GZ.store.txn(el.getAttribute('data-arg'));
-    GZ.ui.viewPhoto((t && t.attachment) || 'assets/img/voucher-1.jpg');
+    var ref = (t && t.attachment) || 'assets/img/voucher-1.jpg';
+    GZ.attSrc(ref).then(GZ.ui.viewPhoto).catch(function (e) { GZ.ui.toast(e.message || '凭证打不开', 'err'); });
   });

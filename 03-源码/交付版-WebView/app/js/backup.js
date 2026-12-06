@@ -30,19 +30,54 @@
     };
   };
 
-  B.build = function (db, appVersion) {
-    var payload = JSON.stringify(db);
+  B.build = function (db, appVersion, attachmentMap) {
+    var payload;
+    var keys = attachmentMap ? Object.keys(attachmentMap) : [];
+    if (keys.length) {
+      var clone = JSON.parse(JSON.stringify(db));
+      clone._attachments = attachmentMap;
+      payload = JSON.stringify(clone);
+    } else {
+      payload = JSON.stringify(db);
+    }
     return {
       manifest: {
-        format: 'gongzhang.backup', container: 'gzj', version: 2,
+        format: 'gongzhang.backup', container: 'gzj', version: 3,
         schema_version: (db.meta && db.meta.schema_version) || 4,
-        app_version: appVersion || '1.13.5',
+        app_version: appVersion || '1.13.6',
         created_at: new Date().toISOString(), device: '工账 WebView',
         row_counts: B.rowCounts(db), bytes: utf8Bytes(payload),
+        attachment_count: keys.length,
         checksum: GZ.hashStr(payload)
       },
       payload: payload
     };
+  };
+
+  /* 导入前摘出附件映射（file: 路径 → base64），并校验引用是否都有内容 */
+  B.takeAttachments = function (data) {
+    var map = data && data._attachments;
+    if (data) delete data._attachments;
+    if (!map || typeof map !== 'object') return {};
+    var out = {};
+    Object.keys(map).forEach(function (k) {
+      if (typeof map[k] === 'string' && map[k]) out[k] = map[k];
+    });
+    return out;
+  };
+
+  /* 把备份里的附件重新落盘，返回旧引用→新引用的映射；saveFn 由调用方注入（原生桥） */
+  B.remapAttachments = function (data, map, saveFn) {
+    var remap = {}, failed = 0;
+    Object.keys(map || {}).forEach(function (oldRef) {
+      var ext = String(oldRef.split('.').pop() || 'jpg').replace(/[^a-zA-Z0-9]/g, '') || 'jpg';
+      var ref = saveFn(map[oldRef], ext);
+      if (ref) remap[oldRef] = ref; else failed++;
+    });
+    live(data.txns).forEach(function (t) {
+      if (t.attachment && remap[t.attachment]) t.attachment = remap[t.attachment];
+    });
+    return { restored: Object.keys(remap).length, failed: failed };
   };
 
   B.validate = function (obj) {
@@ -50,7 +85,7 @@
     var m = obj.manifest && typeof obj.manifest === 'object' ? obj.manifest : {};
     if (m.format && m.format !== 'gongzhang.backup') fail('不是工账生成的备份文件');
     var ver = m.version || 1;
-    if (ver > 2) fail('备份来自更新版本（v' + ver + '），请升级 App 后再导入');
+    if (ver > 3) fail('备份来自更新版本（v' + ver + '），请升级 App 后再导入');
 
     var payload = obj.payload;
     if (payload == null) fail('备份缺少账本数据');
