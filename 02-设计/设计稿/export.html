@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN" data-state="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:正常, failed:上次备份失败">
+<title>数据与备份 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .rec .r{text-align:right;flex-shrink:0;font-size:var(--t-11);color:var(--muted);line-height:1.5}
+  .rec .r b{display:block;font-size:var(--t-12);color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+  .blk{padding:var(--s4)}
+  .blk-h{display:flex;align-items:center;gap:6px;font-size:var(--t-14);font-weight:700}
+  .blk-h .tag{margin-left:auto}
+  .blk-s{font-size:var(--t-12);color:var(--muted);margin-top:4px;line-height:1.6}
+  .sheets{display:flex;gap:6px;flex-wrap:wrap;margin-top:var(--s3)}
+  .st{font-size:var(--t-11);font-weight:600;color:var(--ink-2);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:5px;padding:3px 7px}
+  .btns{display:flex;gap:var(--s2);margin-top:var(--s3)}
+  .btns .btn{flex:1}
+  .risk{display:flex;gap:6px;margin-top:var(--s3);padding:9px var(--s3);border-radius:var(--r-sm);
+    background:var(--warn-50);border:1px solid var(--warn-100);font-size:var(--t-11);
+    color:var(--warn-700);line-height:1.65}
+  .risk--accent{background:var(--accent-50);border-color:var(--accent-100);color:var(--accent-700)}
+  [data-state="failed"] .only-ok{display:none}
+  .only-failed{display:none}
+  [data-state="failed"] .only-failed{display:block}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回"><i class="ic ic--24 ic-back"></i></a>
+    <h1>数据与备份</h1>
+    <span class="badge b-neutral b-lg">本地优先</span>
+  </header>
+</div>
+
+<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">
+
+  <!-- 导出账表：默认 -->
+  <section class="card">
+    <div class="blk">
+      <div class="blk-h"><i class="ic ic--18 ic-export"></i>导出账表<span class="tag badge b-ok">默认</span></div>
+      <div class="blk-s">生成 Excel，给会计、老板或甲方看。只读表，<b>不能用来恢复数据</b>。</div>
+      <div class="sheets">
+        <span class="st">流水</span><span class="st">项目</span><span class="st">结算单</span><span class="st">对账</span>
+      </div>
+      <div class="btns">
+        <a class="btn btn--primary" href="export.html"><i class="ic ic--18 ic-export"></i>导出 Excel</a>
+        <a class="btn btn--ghost" href="export.html">导出 CSV</a>
+      </div>
+      <div class="risk">
+        <i class="ic ic--16 ic-bell" style="flex-shrink:0;margin-top:1px"></i>
+        <span>Excel 只是账表。要换机或防丢，请用下面的「完整备份」。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 完整备份 -->
+  <section class="card">
+    <div class="blk">
+      <div class="blk-h"><i class="ic ic--18 ic-e-snaps"></i>完整备份<span class="tag badge b-neutral">.gzj</span></div>
+      <div class="blk-s">包含流水、项目、结算单与凭证照片，是<b>唯一能完整还原</b>的文件。可发微信/QQ，也能存到本机。</div>
+      <div class="btns">
+        <a class="btn btn--primary" href="export.html"><i class="ic ic--18 ic-e-snaps"></i>立即备份</a>
+        <a class="btn btn--ghost" href="export.html"><i class="ic ic--18 ic-import"></i>从备份导入</a>
+      </div>
+    </div>
+    <div class="switchrow">
+      <div class="b">
+        <div class="t">导出时加密</div>
+        <div class="s">默认不加密，方便直接发微信；开启后需设密码，忘记密码无法恢复</div>
+      </div>
+      <span class="switch" role="switch" aria-checked="false" aria-label="导出时加密"></span>
+    </div>
+    <div class="risk risk--accent" style="margin:0 var(--s4) var(--s4)">
+      <i class="ic ic--16 ic-e-clear" style="flex-shrink:0;margin-top:1px"></i>
+      <span><b>默认不加密</b>：任何人拿到这份文件都能看到全部账目。只发给自己或信任的人；在意的账本请打开上面的开关。</span>
+    </div>
+  </section>
+
+  <!-- 上次结果 -->
+  <div class="sec-hd">
+    <div class="sec-t">最近一次<span class="n">2 条</span></div>
+    <a class="sec-meta" href="snapshots.html">本地快照<i class="ic ic--14 ic-chr-s"></i></a>
+  </div>
+
+  <section class="card only-ok">
+    <div class="rec">
+      <span class="icb"><i class="ic ic--16 ic-export"></i></span>
+      <div class="b"><div class="t">账表已导出</div><div class="s">工账账表_2025-05_20251129.xlsx · 38 KB</div></div>
+      <div class="r"><b>今天 09:20</b>4 张表</div>
+    </div>
+    <div class="rec">
+      <span class="icb"><i class="ic ic--16 ic-e-snaps"></i></span>
+      <div class="b"><div class="t">完整备份已保存</div><div class="s">工账备份_20251129_0912.gzj · 46.2 MB</div></div>
+      <div class="r"><b>今天 09:12</b>未加密</div>
+    </div>
+  </section>
+
+  <section class="card only-failed">
+    <div class="rec">
+      <span class="icb" style="background:var(--accent-50);color:var(--accent-700);border-color:var(--accent-100)"><i class="ic ic--16 ic-e-clear"></i></span>
+      <div class="b"><div class="t">上次备份失败</div><div class="s">存储空间不足，已生成 0 字节文件</div></div>
+      <div class="r"><b style="color:var(--accent-700)">失败</b>重试</div>
+    </div>
+  </section>
+
+  <p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s2);line-height:1.8">
+    导入会覆盖本机全部数据，导入前会自动存一份快照。<br>账表（Excel/CSV）不能导入，只有 .gzj 可以。
+  </p>
+
+</main>
+
+<script src="app.js" defer></script>
+</body>
+</html>

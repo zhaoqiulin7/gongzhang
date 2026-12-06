@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>编辑账户 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .kind{display:grid;place-items:center;height:44px;border-radius:var(--r-sm);
+    background:var(--surface);border:1px solid var(--line);font-size:var(--t-12);font-weight:700;color:var(--ink-2)}
+  .kind--on{background:var(--world-800);border-color:var(--world-800);color:var(--on-green)}
+  .bal{display:flex;align-items:baseline;gap:6px}
+  .bal .pre{font-size:var(--t-17);font-weight:700;color:var(--ink-2)}
+  .bal input{font-size:var(--t-19);font-weight:800;font-variant-numeric:tabular-nums}
+  .status{display:flex;align-items:center;gap:var(--s3);padding:13px var(--s4);min-height:58px}
+  .status .b{flex:1}
+  .status .t{font-size:var(--t-14);font-weight:600}
+  .status .s{font-size:var(--t-11);color:var(--muted);margin-top:2px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="accounts.html" aria-label="返回账户库"><i class="ic ic--24 ic-back"></i></a>
+    <div class="grow">
+      <h1>编辑账户</h1>
+      <div class="appsub">余额由流水实时算出</div>
+    </div>
+    <span class="badge b-ok b-lg">正常</span>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <section class="card">
+    <div class="card-bd">
+      <div class="field">
+        <label class="field-lb" for="f-name">账户名称 <span class="req">*</span></label>
+        <div class="field-in field-in--lg"><input id="f-name" type="text" value="建设银行卡"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-lb">账户类型 <span class="req">*</span></label>
+        <div class="kinds">
+          <a class="kind" href="account-form.html">现金</a>
+          <a class="kind kind--on" href="account-form.html">银行卡</a>
+          <a class="kind" href="account-form.html">微信</a>
+          <a class="kind" href="account-form.html">支付宝</a>
+          <a class="kind" href="account-form.html">其他</a>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <label class="field-lb" for="f-open">期初余额</label>
+        <div class="field-in field-in--lg bal">
+          <span class="pre">¥</span>
+          <input id="f-open" type="text" value="20,000.00" inputmode="decimal">
+        </div>
+        <p class="t11 muted" style="margin-top:6px;line-height:1.6">开始记账时这个账户里已有的钱。改期初会直接影响总余额，历史流水不变。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-bd">
+      <div class="field" style="margin-bottom:0">
+        <label class="field-lb" for="f-on">期初日期</label>
+        <div class="field-in">
+          <input id="f-on" type="text" value="2025-01-01">
+          <i class="ic ic--18 ic-e-clock" style="color:var(--muted)"></i>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="status">
+      <div class="b">
+        <div class="t">当前余额</div>
+        <div class="s">期初 20,000.00 + 收 322,000.00 − 支 155,077.55 − 调出 15,000.00</div>
+      </div>
+      <span class="num" style="font-size:var(--t-17);font-weight:800">¥171,922.45</span>
+    </div>
+    <div class="status" style="border-top:1px solid var(--line-soft)">
+      <div class="b">
+        <div class="t">注销这个账户</div>
+        <div class="s">余额为 0 才能注销；注销后不计入总余额，历史流水仍显示账户名</div>
+      </div>
+      <a class="btn btn--sm btn--ghost del" href="accounts.html" style="flex-shrink:0">注销</a>
+    </div>
+  </section>
+
+  <p class="tips">账户类型只影响图标与文案，不参与任何计算。同一类可以建多个（比如两张建设银行卡）。</p>
+
+</main>
+
+<div class="dock">
+  <div class="actionbar">
+    <a class="btn btn--ghost" href="accounts.html">取消</a>
+    <a class="btn btn--primary" href="accounts.html"><i class="ic ic--18 ic-check"></i>保存账户</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

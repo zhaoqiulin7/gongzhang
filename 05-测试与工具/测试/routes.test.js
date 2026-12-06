@@ -1,0 +1,82 @@
+/* 全路由冒烟测试：每条路由渲染、无 JS 异常、图标全部内联、状态栏完整 */
+const { spawn } = require('child_process');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe']
+  .find(p => fs.existsSync(p));
+const PORT = 9340;
+const BASE = 'file:///D:/deepseek工作区域/工账APP/app/index.html#/';
+const routes = [
+  'home', 'ledger', 'projects', 'project/pj1', 'project-form/new', 'recon', 'recon/todo',
+  'txn/t16', 'profile', 'entry?type=expense', 'settlement/st1', 'pricebook/pb1',
+  'pricebook-item/pi1', 'parties', 'party-form/p6', 'accounts', 'account-form/a1',
+  'categories', 'trades', 'pickers/project', 'project-nodes/pj1', 'cloud', 'cloud-restore',
+  'export', 'snapshots', 'trash', 'diagnostics', 'settings/display', 'login', 'unlock',
+  'about', 'search?q=保利'
+];
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function getJSON(p) {
+  return new Promise((res, rej) => {
+    http.get({ host: '127.0.0.1', port: PORT, path: p }, r => {
+      let s = ''; r.on('data', d => s += d); r.on('end', () => { try { res(JSON.parse(s)); } catch (e) { rej(e); } });
+    }).on('error', rej);
+  });
+}
+
+(async () => {
+  const profile = path.join(require('os').tmpdir(), 'gz-routes-profile');
+  const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    '--remote-debugging-port=' + PORT, '--user-data-dir=' + profile, '--window-size=400,890', 'about:blank'], { stdio: 'ignore' });
+  let tabs;
+  for (let i = 0; i < 40; i++) { await sleep(250); try { tabs = await getJSON('/json'); break; } catch (e) {} }
+  if (!tabs) { console.error('chrome not ready'); chrome.kill(); process.exit(1); }
+  const tab = tabs.find(t => t.type === 'page');
+  const ws = new WebSocket(tab.webSocketDebuggerUrl);
+  let id = 0; const pending = new Map(); const errors = [];
+  const send = (method, params) => new Promise(res => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
+  await new Promise(r => ws.addEventListener('open', r));
+  ws.addEventListener('message', ev => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); }
+    else if (m.method === 'Runtime.exceptionThrown') errors.push((m.params.exceptionDetails.exception || {}).description || 'error');
+  });
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 890, deviceScaleFactor: 1, mobile: true });
+  await send('Page.navigate', { url: BASE + 'home' });
+  await sleep(1200);
+
+  let failed = 0;
+  for (const route of routes) {
+    errors.length = 0;
+    await send('Runtime.evaluate', { expression: `location.hash = '#/${route}'` });
+    await sleep(130);
+    const r = await send('Runtime.evaluate', {
+      expression: `({main:document.querySelectorAll('main').length,icons:document.querySelectorAll('i.ic').length,status:document.querySelectorAll('.statusbar .sb-signal svg').length,gtab:document.querySelectorAll('.gtab').length})`,
+      returnByValue: true
+    });
+    const v = r.result.value || {};
+    const ok = errors.length === 0 && v.icons === 0 && (v.main > 0 || route === 'unlock') && (v.status === 3 || route === 'unlock');
+    if (!ok) failed++;
+    console.log((ok ? 'PASS' : 'FAIL') + '  ' + route.padEnd(24) + ' main=' + (v.main || 0) + ' icons=' + (v.icons || 0) + ' status=' + (v.status || 0) + ' gtab=' + (v.gtab || 0) + (errors.length ? '  ERR=' + errors[0].slice(0, 120) : ''));
+  }
+
+  // 行为断言：快速金额 / 搜索
+  await send('Runtime.evaluate', { expression: `location.hash = '#/entry?type=expense&fresh=1'` });
+  await sleep(150);
+  const quick = await send('Runtime.evaluate', {
+    expression: `(function(){document.querySelector('[data-quick="50000"]').click();return {int:document.querySelector('[data-amt-int]').textContent,dec:document.querySelector('[data-amt-dec]').textContent};})()`,
+    returnByValue: true
+  });
+  const q = quick.result.value || {};
+  const quickOk = q.int === '500' && q.dec === '.00';
+  if (!quickOk) failed++;
+  console.log((quickOk ? 'PASS' : 'FAIL') + '  quick-500                ' + JSON.stringify(q));
+
+  ws.close(); chrome.kill();
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额'));
+  process.exit(failed ? 1 : 0);
+})();

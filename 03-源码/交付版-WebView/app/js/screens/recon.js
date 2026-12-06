@@ -1,0 +1,274 @@
+/* 对账 · 往来对账（按单位）/ 收付款待办（按笔）/ 批量结清 */
+(function (root) {
+  'use strict';
+  var GZ = root.GZ, U = GZ.ui;
+  var sel = {};
+
+  GZ.screen('recon', {
+    render: function (ctx) {
+      var q = ctx.query;
+      var tab = (ctx.seg[1] === 'todo' || q.tab === 'todo' || ctx.query.state === 'todo') ? 'todo' : 'party';
+      var type = q.type || 'ALL';
+      var kw = (q.q || '').trim().toLowerCase();
+      var focus = q.focus || '';
+      var todos = GZ.domain.todos();
+      var pid = q.project || '';
+      var parties = GZ.domain.partyRows().filter(function (g) {
+        if (type !== 'ALL' && g.party.type !== type) return false;
+        if (pid && !g.rows.some(function (t) { return t.project_id === pid; })) return false;
+        if (!kw) return true;
+        return (g.party.name + ' ' + (g.rows.map(function (t) { return t.note + ' ' + (GZ.store.cat(t.category_id) || {}).name; }).join(' '))).toLowerCase().indexOf(kw) >= 0;
+      });
+      var rt = GZ.domain.reconTotals();
+      var payable = todos.filter(function (t) { return t.source !== 'node'; }).reduce(function (s, t) { return s + t.amount; }, 0);
+      var payableCount = todos.filter(function (t) { return t.source !== 'node'; }).length;
+      var receivable = todos.filter(function (t) { return t.source === 'node'; }).reduce(function (s, t) { return s + t.amount; }, 0);
+      var receivableCount = todos.filter(function (t) { return t.source === 'node'; }).length;
+      var empty = todos.length === 0;
+      var settleCount = GZ.domain.unsettled().length;
+
+      var html = '<div class="top top--paper"><div class="statusbar" aria-hidden="true"></div>' +
+        '<div class="rchd"><img class="brandmark" src="assets/brand/gz-logo-icon-small-reverse.svg" alt="工账" width="34" height="34">' +
+        '<div class="grow"><div class="tt">对账待办</div><div class="st">转账严格不参与对账与损益</div></div>' +
+        '</div></div>';
+
+      html += '<main class="main main--withtab main--tight">';
+      html += '<div class="seg seg-2" style="margin-bottom:var(--s3)">' +
+        '<a class="seg-i seg-rc" href="#/recon">' + U.ic('contacts', 'ic--16') + '往来对账 <span class="c">' +
+        GZ.domain.partyRows().length + '</span></a>' +
+        '<a class="seg-i seg-td" href="#/recon/todo">' + U.ic('e-clock', 'ic--16') + '收付款待办 <span class="c">' +
+        todos.length + '</span></a></div>';
+
+      /* 往来对账 */
+      html += '<div class="only-default">';
+      html += '<section class="card"><div class="card-hd"><h2>' + U.ic('e-book', 'ic--18') + '未结清对账总览</h2>' +
+        '<span class="r">未结单位 ' + GZ.domain.partyRows().length + ' 家</span></div>' +
+        '<div class="card-bd" style="padding:var(--s3) var(--s4)"><div class="tiles" style="margin-top:0">' +
+        '<div class="tile"><div class="tile-k"><i class="ic ic--14 ic-arr" style="transform:rotate(45deg)"></i>总应收</div>' +
+        '<div class="tile-v num ' + (rt.receivable ? 'plus' : 'muted') + '">' + GZ.yuan(rt.receivable) + '</div></div>' +
+        '<div class="tile tile--out"><div class="tile-k"><i class="ic ic--14 ic-arr" style="transform:rotate(-45deg)"></i>总应付</div>' +
+        '<div class="tile-v num minus">' + GZ.yuan(rt.payable) + '</div></div>' +
+        '<div class="tile"><div class="tile-k">' + U.ic('e-book', 'ic--14') + '未结净额</div>' +
+        '<div class="tile-v num ' + (rt.net ? 'minus' : '') + '">' + GZ.yuan(rt.net) + '</div></div></div></div></section>';
+
+      html += '<section class="card" style="margin-top:var(--s3);padding:var(--s3) var(--s4)">' +
+        '<div class="row" style="gap:var(--s2)"><span class="t12 muted" style="flex-shrink:0">类型</span>' +
+        '<div class="chips" style="padding:0;overflow:visible">' + typeChip('ALL', '全部', type) +
+        typeChip('WORKER', '工人', type) + typeChip('CREW', '班组', type) + typeChip('SUPPLIER', '供应商', type) + '</div></div>' +
+        '<div class="row" style="gap:var(--s2);margin-top:var(--s2)">' +
+        '<button class="field-in" type="button" data-act="filter-project" style="flex:0 0 138px;min-height:44px;border:1px solid var(--line);background:var(--surface)"><span class="t14 b6" style="flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + GZ.esc(pid ? ((GZ.store.proj(pid) || {}).short || (GZ.store.proj(pid) || {}).name || '全部项目') : '全部项目') + '</span>' +
+        U.ic('chd', 'ic--16') + '</button>' +
+        '<div class="field-in" style="flex:1">' + U.ic('search', 'ic--16') + '<input id="rc-search" type="search" value="' +
+        GZ.esc(q.q || '') + '" placeholder="搜单位 / 项目" aria-label="搜索对账"></div></div></section>';
+
+      html += parties.map(function (g) {
+        var p = g.party, total = g.payable + g.receivable;
+        var overdue = g.earliest && g.earliest < GZ.store.today() ? GZ.diffDays(GZ.store.today(), g.earliest) : 0;
+        var sub = '未结 ' + g.rows.length + ' 笔 · ' +
+          (g.rows[0].review_state === 'PENDING' ? '待业主确认' :
+            overdue >= 2 ? '最早 ' + GZ.md(g.earliest) + ' 逾期 ' + overdue + ' 天' : '约定 ' + GZ.md(g.earliest) + ' 结清');
+        return '<section class="card cp" id="cp-' + p.id + '" style="margin-top:var(--s3)">' +
+          '<div class="cp-hd"><span class="ckbox" aria-hidden="true"></span>' +
+          '<div class="grow"><div class="cp-n">' + GZ.esc(p.name.replace(/供销部|有限公司/g, '')) + ' ' +
+          U.badge(p.type === 'WORKER' ? '工人' : p.type === 'CREW' ? '班组' : p.type === 'SUPPLIER' ? '供应商' : '业主', 'b-neutral') + '</div>' +
+          '<div class="cp-s">' + sub + '</div></div>' +
+          '<div class="cp-amt"><div class="k">未结金额</div><div class="v num ' + (g.payable ? 'minus' : 'plus') + '">' + GZ.yuan(total) + '</div></div>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-act="dun" data-arg="' + p.id + '" style="flex-shrink:0">催收</button></div>' +
+          g.rows.map(function (t) {
+            var c = GZ.store.cat(t.category_id) || {};
+            var pr = GZ.store.proj(t.project_id);
+            return '<a class="cp-item" href="#/txn/' + t.id + '">' +
+              '<span class="ckbox' + (sel[t.id] === p.id ? ' on' : '') + '" data-act="row-check" data-arg="' + t.id + '@@' + p.id + '">' +
+              (sel[t.id] === p.id ? U.ic('check', 'ic--14') : '') + '</span>' +
+              '<div class="grow"><div class="ci-t">' + GZ.esc(c.name || '') + U.txnBadge(t) + '</div>' +
+              '<div class="ci-s">' + GZ.esc(pr ? pr.name.split(' ').slice(0, 2).join(' ') : '未归属') + ' · ' +
+              GZ.esc(t.note || '') + '</div></div>' +
+              '<div class="ci-r"><span class="v num minus">' + GZ.yuan(t.amount_cents) + '</span>' + U.ic('chr-s', 'ic--16') + '</div></a>';
+          }).join('') + '</section>';
+      }).join('');
+
+      if (!parties.length && !empty) {
+        html += '<div class="card mt3">' + U.empty('clear', '没有匹配的往来单位', '换个筛选条件或搜索词试试。', '') + '</div>';
+      }
+      html += '<p class="t11 muted" style="text-align:center;padding:var(--s2) 0 var(--s1)">对账只算未结清收付 · 转账与已结清款项不参与</p></div>';
+
+      /* 收付款待办 */
+      html += '<div class="only-todo">';
+      html += '<section class="card"><div class="card-bd" style="padding:var(--s3) var(--s4)"><div class="stat-grid">' +
+        '<div class="stat stat--out"><div class="k">待付 ' + payableCount + ' 笔 <span class="tag">含结算单</span></div>' +
+        '<div class="v num">' + GZ.yuan(payable) + '</div></div>' +
+        '<div class="stat stat--in"><div class="k">待收 ' + receivableCount + ' 笔 </div>' +
+        '<div class="v num">' + GZ.yuan(receivable) + '</div></div></div></div></section>';
+
+      html += '<section class="card" style="margin-top:var(--s3)">' + todos.map(function (t) {
+        var badge = t.source === 'node' ? (t.badge === '已逾期' ? U.badge('逾期', 'b-accent') : U.badge('待收', 'b-neutral')) :
+          t.source === 'bill' ? U.badge('结算单', 'b-warn') :
+            t.txn.review_state === 'PENDING' ? U.badge('待确认', 'b-neutral') :
+              t.badge === '已逾期' ? U.badge('逾期', 'b-accent') : U.badge('待付', 'b-warn');
+        var sub, action;
+        if (t.source === 'txn') {
+          var pr = GZ.store.proj(t.txn.project_id);
+          sub = (pr ? pr.name.split(' ').slice(0, 2).join(' ') : '未归属') + ' · ' +
+            (t.txn.review_state === 'PENDING' ? '已付，待业主确认入账' :
+              t.txn.due_on < GZ.store.today() ? '约定 ' + GZ.md(t.txn.due_on) + ' 结清，已逾期 ' + GZ.diffDays(GZ.store.today(), t.txn.due_on) + ' 天' :
+                '约定 ' + GZ.md(t.txn.due_on) + ' 结清');
+          action = t.txn.review_state === 'PENDING' ? '确认' : '结清';
+        } else if (t.source === 'node') {
+          var np = GZ.store.proj(t.node.project_id);
+          t.title = np.name.split(' ')[0] + ' · ' + (t.node.short === '泥瓦铺贴' ? '泥瓦' : t.node.short) + '节点款';
+          sub = np.name.split(' ').slice(0, 2).join(' ') + ' · ' +
+            (t.node.received > 0 ? '已收 ' + GZ.money0(t.node.received) + ' / ' + GZ.money0(t.node.amount_cents) + ' · ' : '应收进度款 · ') +
+            '约定 ' + GZ.md(t.node.due_on) + (t.node.overdue ? '，已逾期 ' + GZ.diffDays(GZ.store.today(), t.node.due_on) + ' 天' : ' 交付，还有 ' + GZ.diffDays(t.node.due_on, GZ.store.today()) + ' 天');
+          action = '催收';
+        } else {
+          var sp = GZ.store.proj(t.stl.project_id);
+          t.title = t.title + '待付';
+          sub = sp.name.split(' ').slice(0, 2).join(' ') + ' · 已付 ' + GZ.money0(t.stl.paid) + ' / ' + GZ.money0(t.stl.total_cents);
+          action = '去付款';
+        }
+        var cls = t.type === 'INCOME' || t.source === 'node' ? 'plus' : 'minus';
+        return '<div class="tk" data-key="' + GZ.esc(t.key) + '" data-act="todo-open" data-arg="' + GZ.esc(t.key) + '@@' + t.source + '">' +
+          badge + '<div class="grow"><div class="tk-t">' + GZ.esc(t.title) + '</div><div class="tk-s">' + sub + '</div></div>' +
+          '<div class="tk-r"><div class="v num ' + cls + '">' + GZ.yuan(t.amount) + '</div>' +
+          '<div class="b"><button class="btn btn--sm btn--ghost" type="button" data-act="todo-act" data-arg="' +
+          GZ.esc(t.key) + '@@' + t.source + '">' + action + '</button></div></div></div>';
+      }).join('') + '</section>';
+      html += '<p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s1)">结清后自动移出待办，流水与损益同步更新</p></div>';
+
+      /* 空 */
+      html += '<section class="only-empty"><div class="card mt2">' +
+        U.empty('clear', '往来款项全部结清', '当前没有未结清的收付款。结清的记录会留在流水与快照里，可随时回溯。',
+          U.btn('查看已结清流水', { href: '#/ledger', ghost: true })) + '</div></section>';
+
+      html += '</main>';
+      html += '<div class="dock">' + U.tabbar('recon') + '</div>';
+
+      if (Object.keys(sel).length) {
+        var selTxns = Object.keys(sel).map(function (id) { return GZ.store.txn(id); }).filter(Boolean);
+        var selSum = selTxns.reduce(function (s, t) { return s + t.amount_cents; }, 0);
+        html += '<div class="selbar"><span>已选 ' + selTxns.length + ' 笔 · 合计 ¥' + GZ.money(selSum) + '</span>' +
+          '<button type="button" data-act="batch-settle">结清</button><button type="button" data-act="sel-clear">取消</button></div>';
+      }
+      return { html: html, state: empty ? 'empty' : (tab === 'todo' ? 'todo' : 'default'), title: '对账待办' };
+    },
+    mount: function (ctx) {
+      var inp = document.getElementById('rc-search');
+      if (inp) {
+        var run = GZ.debounce(function () {
+          GZ.go('recon?q=' + encodeURIComponent(inp.value.trim()), true);
+        }, 250);
+        inp.addEventListener('input', run);
+      }
+      if (ctx.query.focus) {
+        var card = document.getElementById('cp-' + ctx.query.focus) || document.querySelector('[data-key="' + ctx.query.focus + '"]');
+        if (card) {
+          card.classList.add('focus-flash');
+          setTimeout(function () { card.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
+        }
+      }
+    }
+  });
+
+  function typeChip(key, label, active) {
+    return '<a class="chip' + (active === key ? ' chip--on' : '') + '" href="#/recon?type=' + key + '">' + label + '</a>';
+  }
+
+  GZ.action('cp-check', function (el) {
+    var g = el.closest('.cp');
+    g.classList.toggle('sel');
+    GZ.haptic(8);
+    U.toast(g.classList.contains('sel') ? '已选中该单位' : '已取消');
+  });
+
+  GZ.action('row-check', function (el) {
+    var arg = el.getAttribute('data-arg').split('@@');
+    var id = arg[0], pid = arg[1];
+    if (sel[id]) delete sel[id]; else sel[id] = pid;
+    GZ.reload();
+  });
+
+  GZ.action('sel-clear', function () { sel = {}; GZ.reload(); });
+
+  GZ.action('batch-settle', function () {
+    var ids = Object.keys(sel);
+    if (!ids.length) return;
+    U.confirm({ title: '结清 ' + ids.length + ' 笔？', desc: '结清后移出对账待办，流水与损益同步更新。', ok: '确认结清' }).then(function (ok) {
+      if (!ok) return;
+      ids.forEach(function (id) { GZ.store.updateTxn(id, { settle_state: 'SETTLED', settled_on: GZ.store.today() }); });
+      sel = {};
+      U.toast('已结清 ' + ids.length + ' 笔');
+      GZ.reload();
+    });
+  });
+
+  GZ.action('dun', function (el) {
+    var p = GZ.store.party(el.getAttribute('data-arg'));
+    if (!p) return;
+    U.sheet({
+      title: '催收 · ' + p.name,
+      desc: '未结金额以流水为准；可拨打电话或复制对账清单发给对方。',
+      actions: [
+        { key: 'call', label: '拨打电话', cls: 'btn--ghost', run: function () { if (p.phone) location.href = 'tel:' + p.phone.replace(/\s/g, ''); else U.toast('没有登记电话', 'err'); } },
+        { key: 'copy', label: '复制清单', cls: 'ok', run: function () {
+          var rows = GZ.domain.partyRows().filter(function (g) { return g.party.id === p.id; })[0];
+          var text = p.name + '\n' + (rows ? rows.rows.map(function (t) {
+            return (GZ.store.cat(t.category_id) || {}).name + ' ¥' + GZ.money(t.amount_cents) + ' ' + t.occurred_on;
+          }).join('\n') : '');
+          try { navigator.clipboard.writeText(text); U.toast('对账清单已复制'); } catch (e) { U.toast('复制失败', 'err'); }
+        } }
+      ]
+    });
+  });
+
+  GZ.action('todo-open', function (el) {
+    var arg = el.getAttribute('data-arg').split('@@');
+    var key = arg[0], source = arg[1];
+    if (source === 'txn') GZ.go('txn/' + key);
+    else if (source === 'node') { var nd = GZ.store.node(key.replace('node-', '')); GZ.go('project/' + (nd ? nd.project_id : '')); }
+    else if (source === 'bill') GZ.go('settlement/' + key.replace('bill-', ''));
+  });
+
+  GZ.action('todo-act', function (el, ev) {
+    ev.stopPropagation();
+    var arg = el.getAttribute('data-arg').split('@@');
+    var key = arg[0], source = arg[1];
+    if (source === 'txn') {
+      var t = GZ.store.txn(key);
+      if (!t) return;
+      if (t.review_state === 'PENDING') {
+        GZ.store.updateTxn(t.id, { review_state: 'NORMAL' });
+        U.toast('已确认入账');
+      } else {
+        GZ.store.updateTxn(t.id, { settle_state: 'SETTLED', settled_on: GZ.store.today() });
+        U.toast('已结清 ¥' + GZ.money(t.amount_cents));
+      }
+      GZ.reload();
+    } else if (source === 'node') {
+      GZ.go('project/' + (GZ.store.node(key.replace('node-', '')) || {}).project_id);
+    } else if (source === 'bill') {
+      GZ.go('settlement/' + key.replace('bill-', ''));
+    }
+  });
+})(window);
+
+
+
+
+  GZ.action('filter-project', function () {
+    var db = GZ.store.get();
+    var body = '<div class="sheet-pick">' +
+      '<button type="button" data-sheet-act="all">全部项目</button>' +
+      db.projects.filter(function (p) { return !p.deleted_at; }).map(function (p) {
+        return '<button type="button" data-sheet-act="' + p.id + '">' + GZ.esc(p.name) + '</button>';
+      }).join('') + '</div>';
+    GZ.ui.sheet({
+      title: '按项目筛选',
+      desc: '只看这个项目的往来款',
+      body: body,
+      actions: [],
+      onAction: function (key) {
+        if (key === 'all') GZ.go('recon', true);
+        else GZ.go('recon?project=' + key, true);
+      }
+    });
+  });

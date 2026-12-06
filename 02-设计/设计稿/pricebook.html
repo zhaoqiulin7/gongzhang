@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN" data-state="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:有条目, empty:还没建价">
+<title>单价体系 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .pb-head{padding:var(--s4)}
+  .pb-name{display:flex;align-items:center;gap:6px;font-size:var(--t-17);font-weight:800;letter-spacing:-.01em}
+  .pb-sub{font-size:var(--t-12);color:var(--muted);margin-top:4px}
+  .pb-meta{display:flex;gap:var(--s2);margin-top:var(--s3);flex-wrap:wrap}
+  .pb-tag{font-size:var(--t-11);font-weight:600;color:var(--ink-2);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:5px;padding:3px 7px}
+  .item{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:var(--s3);
+    padding:11px var(--s4);min-height:56px}
+  .item + .item{border-top:1px solid var(--line-soft)}
+  .item:active{background:var(--surface-2)}
+  .it-n{font-size:var(--t-14);font-weight:600;line-height:1.35;min-width:0}
+  .it-u{font-size:var(--t-11);color:var(--muted);font-weight:400;margin-top:2px;display:block}
+  .it-p{font-size:var(--t-14);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .it-p small{font-size:var(--t-11);font-weight:500;color:var(--muted);margin-left:2px}
+  .it-go{color:var(--muted);display:flex;align-items:center;min-height:44px;min-width:24px}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回"><i class="ic ic--24 ic-back"></i></a>
+    <h1>单价体系</h1>
+    <span class="badge b-neutral b-lg">12 项</span>
+    <div class="appbar-r">
+      <a class="btn btn--sm btn--ghost" href="pricebook-item.html">新增</a>
+    </div>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <section class="card">
+    <div class="pb-head">
+      <div class="pb-name">泥工师傅<span class="badge b-neutral">泥工</span></div>
+      <div class="pb-sub">用于结算单自动带价 · 最近更新 2025-05-10</div>
+      <div class="pb-meta">
+        <span class="pb-tag">默认价：泥工 2025 标准价</span>
+        <span class="pb-tag">另一个体系：2024 老价</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="chips only-data" style="margin-top:var(--s3)">
+    <a class="chip chip--on" href="pricebook.html">全部 <span class="c">12</span></a>
+    <a class="chip" href="pricebook.html">主卫</a>
+    <a class="chip" href="pricebook.html">屋顶</a>
+    <a class="chip" href="pricebook.html">客餐厅</a>
+    <a class="chip" href="pricebook.html">厨房</a>
+  </div>
+
+  <section class="card only-data" style="margin-top:var(--s3)">
+    <div class="zone"><b>主卫</b><span>常用区域</span><span class="n">5 项</span></div>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">60*120 地砖铺贴<span class="it-u">按㎡</span></span>
+      <span class="it-p">65<small>元/㎡</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">60*120 墙砖铺贴<span class="it-u">按㎡</span></span>
+      <span class="it-p">65<small>元/㎡</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">碰角<span class="it-u">按米</span></span>
+      <span class="it-p">25<small>元/m</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">墙面归方找平<span class="it-u">按㎡</span></span>
+      <span class="it-p">15<small>元/㎡</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">防水二次找平<span class="it-u">按项</span></span>
+      <span class="it-p">100<small>元/项</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+  </section>
+
+  <section class="card only-data">
+    <div class="zone"><b>屋顶</b><span>常用区域</span><span class="n">4 项</span></div>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">地砖拼花<span class="it-u">按㎡</span></span>
+      <span class="it-p">50<small>元/㎡</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">墙面砖铺贴<span class="it-u">按㎡</span></span>
+      <span class="it-p">50<small>元/㎡</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">地面找平<span class="it-u">按㎡</span></span>
+      <span class="it-p">20<small>元/㎡</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">楼梯踏步<span class="it-u">按步</span></span>
+      <span class="it-p">100<small>元/步</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+  </section>
+
+  <section class="card only-data">
+    <div class="zone"><b>客餐厅</b><span>常用区域</span><span class="n">3 项</span></div>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">地面 70*150 地砖铺贴<span class="it-u">按㎡</span></span>
+      <span class="it-p">65<small>元/㎡</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">地暖保护垫层<span class="it-u">按㎡</span></span>
+      <span class="it-p">12<small>元/㎡</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+    <a class="item" href="pricebook-item.html">
+      <span class="it-n">地脚线<span class="it-u">按米</span></span>
+      <span class="it-p">20<small>元/m</small></span>
+      <span class="it-go"><i class="ic ic--16 ic-chr-s"></i></span>
+    </a>
+  </section>
+
+  <a class="addrow only-data" href="pricebook-item.html">
+    <i class="ic ic--16 ic-plus"></i>新增单价条目
+  </a>
+
+  <p class="tips only-data">单价是「参考价」：填进结算单时会存一份快照，之后改这里不会改动已建的单据。<br>长按条目可拖动排序；被结算单引用过的条目只能停用，不能删除。</p>
+
+  <!-- 空态 -->
+  <section class="only-empty">
+    <div class="card" style="margin-top:var(--s4)">
+      <div class="empty">
+        <i class="ic ic-e-book empty-ico"></i>
+        <p class="empty-t">还没有这个师傅的单价</p>
+        <p class="empty-s">建好单价后，结算单里填数量就能自动算钱。也可以从常用模板一次导入。</p>
+        <a class="btn btn--primary" href="pricebook-item.html"><i class="ic ic--18 ic-plus"></i>新增第一条</a>
+        <a class="btn btn--ghost" href="pricebook.html" style="margin-top:var(--s2)">从模板导入</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="dock">
+  <div class="actionbar">
+    <a class="btn btn--ghost" href="pricebook.html">从模板导入</a>
+    <a class="btn btn--primary" href="pricebook-item.html"><i class="ic ic--18 ic-plus"></i>新增条目</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

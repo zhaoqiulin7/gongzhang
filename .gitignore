@@ -1,0 +1,21 @@
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.log
+
+# 临时组装的工作区（assemble-worktree.ps1 的产物，默认在 %TEMP%）
+.worktree/
+_worktree/
+
+# 本地环境
+local.properties
+*.iml
+
+# 签名材料绝不入库
+*.jks
+*.keystore
+keystore.properties
+.ssh/

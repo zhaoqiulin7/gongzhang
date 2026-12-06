@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  工账 GONGZHANG · 定稿 v3 · Android 自适应图标背景层
+  432 × 432 满版（= 108dp×4），无圆角、无图形；遮罩由系统加。
+  与前景层 gz-logo-adaptive-foreground.svg 配套使用。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" shape-rendering="geometricPrecision">
+  <title>工账 Logo · 定稿 v3 · 自适应图标背景</title>
+  <rect x="0" y="0" width="432" height="432" fill="#1E4A38"/>
+</svg>

@@ -1,0 +1,18 @@
+.ssh/
+.gradle/
+build/
+**/build/
+build-verify/
+android/build-verify/
+local.properties
+*.iml
+.idea/
+.DS_Store
+ios/build/
+# 签名材料绝不入库（08 §11.1）
+*.jks
+*.keystore
+android/keystore/
+# 构建日志
+android/build-release.log
+dist/

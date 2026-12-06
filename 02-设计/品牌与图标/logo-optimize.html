@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>工账 Logo · 优化建议</title>
+<style>
+  :root{
+    --paper:#F3EEE3;
+    --card:#FDFAF3;
+    --world:#1E4A38;
+    --deep:#163828;
+    --red:#C0392B;
+    --rule:#CDBB98;
+    --ink:#23302A;
+    --muted:#5A6157;
+    --line:rgba(30,74,56,.16);
+    --line-soft:rgba(30,74,56,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--paper);color:var(--ink);
+    font:15px/1.7 "PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:64px 48px 80px}
+
+  /* ── 抬头 ── */
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--red);text-transform:uppercase}
+  h1{font-size:clamp(30px,3.2vw,40px);line-height:1.2;font-weight:800;letter-spacing:-.01em;margin:14px 0 16px;max-width:20em;text-wrap:balance}
+  .lead{font-size:16px;line-height:1.85;color:var(--muted);max-width:64ch;text-wrap:pretty}
+  .lead b{color:var(--ink);font-weight:700}
+
+  /* ── 结论条 ── */
+  .status{background:rgba(30,74,56,.07);border:1px solid var(--line);border-left:3px solid var(--world);border-radius:10px;padding:14px 18px;margin:26px 0 0;font-size:14px;line-height:1.75;color:var(--muted)}
+  .status b{color:var(--world)}
+  .status code{font-size:12px;color:var(--world)}
+  .verdict{background:var(--world);border-radius:20px;padding:28px 30px;margin:36px 0 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  .verdict h3{font-size:12px;font-weight:800;letter-spacing:.1em;color:rgba(253,250,243,.62);margin-bottom:10px}
+  .verdict p{font-size:14px;line-height:1.75;color:#FDFAF3;text-wrap:pretty}
+  .verdict p b{color:#F0C9BF;font-weight:700}
+
+  /* ── 区块 ── */
+  section{margin-top:56px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;border-top:1px solid var(--line);padding-top:18px;margin-bottom:6px}
+  .sec-head .no{font-size:12px;font-weight:800;color:var(--red);letter-spacing:.08em}
+  .sec-head h2{font-size:21px;font-weight:800;letter-spacing:-.005em}
+  .sec-head .tag{margin-left:auto;font-size:12px;color:var(--muted)}
+  .sec-lead{color:var(--muted);font-size:14px;max-width:70ch;margin-bottom:22px}
+
+  /* ── 体检三连 ── */
+  .findings{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .finding{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 20px 18px}
+  .finding .shot{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .finding .shot img,.finding .shot canvas{display:block;border-radius:4px;width:72px;height:72px;image-rendering:pixelated}
+  .finding .shot .cap{font-size:12px;color:var(--muted);line-height:1.55}
+  .finding h4{font-size:15px;font-weight:800;margin-bottom:6px}
+  .finding p{font-size:14px;line-height:1.75;color:var(--muted)}
+  .finding p b{color:var(--ink)}
+  .finding .fix{display:block;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:12px;color:var(--world);font-weight:700}
+
+  /* ── 实景 ── */
+  .realbar{background:var(--world);border-radius:14px;padding:14px 16px;margin-top:18px;
+    background-image:repeating-linear-gradient(to bottom,rgba(253,250,243,.07) 0 1px,transparent 1px 26px);
+    display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+  .realbar .m{display:flex;align-items:center;gap:10px;color:#FDFAF3}
+  .realbar .m img{display:block;flex-shrink:0}
+  .realbar .m .nm{font-size:16px;font-weight:800;line-height:1.2}
+  .realbar .m .sub{font-size:12px;color:rgba(253,250,243,.62);line-height:1.4;margin-top:2px}
+  .realbar .m b.chip{font-size:12px;font-weight:600;padding:1px 5px;border-radius:4px;border:1px solid rgba(253,250,243,.18);color:rgba(253,250,243,.75);margin-left:5px;vertical-align:2px}
+
+  /* ── 对比组 ── */
+  .compare{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .panel .ph{display:flex;align-items:baseline;gap:8px;margin-bottom:16px}
+  .panel .ph .k{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--red)}
+  .panel .ph .t{font-size:14px;font-weight:800}
+  .panel .ph .n{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .ladder{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .ladder .s{text-align:center}
+  .ladder .s img{display:block;margin:0 auto}
+  .ladder .s span{display:block;font-size:12px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
+  .panel.dark{background:var(--world);border-color:transparent}
+  .panel.dark .ph .t{color:#FDFAF3}
+  .panel.dark .ladder .s span{color:rgba(253,250,243,.62)}
+
+  /* ── 改动表 ── */
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+  th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--line);vertical-align:top}
+  thead th{background:var(--world);color:#FDFAF3;font-size:12px;font-weight:700;letter-spacing:.06em;border-top:none}
+  tbody tr:nth-child(even){background:rgba(30,74,56,.025)}
+  td.num{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--world);font-weight:700}
+  td.old{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.why{color:var(--muted);line-height:1.65}
+  td.why b{color:var(--ink)}
+  .rule-note{font-size:12px;color:var(--muted);margin-top:10px}
+
+  /* ── 清单 ── */
+  .checklist{display:grid;gap:1px;background:var(--line-soft);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .checkrow{display:grid;grid-template-columns:180px 1fr 1.25fr;background:var(--card);gap:0}
+  .checkrow > div{padding:12px 16px;font-size:14px;line-height:1.65}
+  .checkrow .k{font-weight:800}
+  .checkrow .now{color:var(--muted)}
+  .checkrow .do{color:var(--ink)}
+  .checkrow .do b{color:var(--red)}
+  .checkrow.head{background:var(--world);color:#FDFAF3;font-size:12px;font-weight:700;letter-spacing:.06em}
+
+  /* ── 步骤 ── */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .step .no{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--red)}
+  .step h4{font-size:15px;font-weight:800;margin:6px 0 8px}
+  .step p{font-size:14px;line-height:1.7;color:var(--muted)}
+  .step .cost{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:var(--world);background:rgba(30,74,56,.07);border-radius:999px;padding:3px 10px}
+
+  .foot{margin-top:52px;border-top:1px solid var(--line);padding-top:18px;font-size:12px;line-height:1.8;color:var(--muted)}
+  .foot b{color:var(--ink)}
+
+  @media (max-width:900px){
+    .wrap{padding:40px 22px 56px}
+    .verdict,.findings,.compare,.steps{grid-template-columns:1fr}
+    .checkrow{grid-template-columns:1fr}
+    .checkrow > div{padding:10px 14px}
+    .checkrow.head{display:none}
+    .sec-head .tag{display:none}
+    .verdict{padding:22px 20px;gap:18px}
+    .realbar{gap:16px}
+    /* 表格在小屏改成逐条卡片，不再横向撑破屏幕 */
+    table{display:block;border:none;background:transparent;border-radius:0;font-size:14px}
+    thead{display:none}
+    tbody{display:block}
+    tbody tr{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+    tbody tr:nth-child(even){background:var(--card)}
+    tbody td{display:block;border:none;padding:0;white-space:normal}
+    tbody td:first-child{font-size:15px;font-weight:800;color:var(--world);margin-bottom:4px}
+    tbody td:nth-child(2){color:var(--muted)}
+    tbody td:nth-child(2)::before{content:"定稿 · ";font-weight:400;color:var(--muted)}
+    tbody td:nth-child(3){margin-top:2px}
+    tbody td:nth-child(3)::before{content:"v3 · ";font-weight:400;color:var(--muted)}
+    tbody td:nth-child(4){margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--muted);line-height:1.7}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">品牌标识 · v2 → v3 改造记录</div>
+  <h1>工账 Logo：从 v2 到 v3，<span style="white-space:nowrap">改了哪些</span></h1>
+  <p class="lead">「账本工牌」这个方向是成立的：书脊锁住账本、工字压在账页、朱红底横点出钱，三件事一句话说得清。问题不在好不好看，而在三个实际落点——<b>缩到 32px 以下会糊</b>、<b>压在深绿上会闷</b>、<b>离开米白底就没有边界</b>。下面按「该保留 / 该微调 / 该补」复盘判断，并记录 v3 的落地结果。</p>
+
+  <div class="status"><b>已落地。</b>v3 现在是定稿：本页下方所有「v2」指已归档的旧版（<code>brand/archive/</code>），「v3」指v2文件。规范以 <code>brand/README.md</code> 与 <code>logo-board.html</code> 为准。</div>
+
+  <div class="verdict">
+    <div>
+      <h3>该保留</h3>
+      <p>书脊 + 工字 + 朱红底横的三段式识别；R96 方牌；横笔轴与账格轴逐线重合的构造法。这是这枚标识最值钱的部分，<b>不要动</b>。</p>
+    </div>
+    <div>
+      <h3>该微调</h3>
+      <p>账格线只有 <b>1.31:1</b>，等于不可见；反白书脊 <b>1.28:1</b>；工字只占画布宽 <b>40.7%</b>，偏小；书脊占 <b>16.7%</b>，偏重。</p>
+    </div>
+    <div>
+      <h3>该补</h3>
+      <p>16–32px 小尺寸版、单色挖空版、圆形头像、透明底组合稿——<b>四种场景都在硬套同一张图</b>。</p>
+    </div>
+  </div>
+
+  <!-- 01 -->
+  <section>
+    <div class="sec-head"><span class="no">01</span><h2>三个「一缩小就消失」的细节</h2><span class="tag">按真实像素渲染，不是肉眼估</span></div>
+    <p class="sec-lead">把同一份 SVG 按真实像素渲染再放大看，问题很明确：能活下来的只有「卡片、书脊、工字、红横」四个大块，账格线在 32px 以下必然糊成灰雾。</p>
+
+    <div class="findings">
+      <div class="finding">
+        <div class="shot">
+          <canvas class="px32" data-src="brand/archive/gz-logo-icon-v2.svg" width="32" height="32" aria-label="32px 下的v2标识"></canvas>
+          <div class="cap">32px 实际像素<br>线厚 0.59px · 对比 1.31:1</div>
+        </div>
+        <h4>账格线在 32px 以下不可见</h4>
+        <p>8/432 的线在 32px 只有 <b>0.59px</b>，24px 只有 <b>0.44px</b>；更关键的是 <b>#E3DCCB 对 #FDFAF3 只有 1.31:1</b>——它在大图上也只是「若有若无」，缩小后先变成灰噪点，再消失。</p>
+        <span class="fix">→ 主标加厚到 12、加深到 1.81:1；32px 以下改用无账格的小尺寸版</span>
+      </div>
+
+      <div class="finding">
+        <div class="shot">
+          <img src="brand/archive/gz-logo-icon-reverse-v2.svg" width="72" height="72" alt="反白版在深绿底上">
+          <div class="cap">反白版 72px<br>书脊 1.28:1 · 朱红 1.85:1</div>
+        </div>
+        <h4>深底上「账本」和「朱红」一起消失</h4>
+        <p>反白书脊 <b>#163828 对 #1E4A38 只有 1.28:1</b>，深底上几乎看不出书脊，图形只剩一块白 T；朱红压在深绿上 <b>1.85:1</b>，小尺寸会糊成暗红块。</p>
+        <span class="fix">→ 书脊加深一档（1.53:1）；反白朱红单独提亮（2.97:1）</span>
+      </div>
+
+      <div class="finding">
+        <div class="shot">
+          <img src="brand/archive/gz-logo-icon-v2.svg" width="72" height="72" alt="浅底主标">
+          <div class="cap">浅底主标 72px<br>卡片对白底 1.04:1</div>
+        </div>
+        <h4>32px 顶栏里读不出「账本」</h4>
+        <p>书脊缩到 <b>5.3px</b>、账格线消失，米白卡片在深绿页头上是一块 <b>1.04:1</b> 看不到边界的亮斑；品牌释义里最重要的「书」，在这个最常用的尺寸上没了。</p>
+        <span class="fix">→ 顶栏/头像换小尺寸版（去账格、工字放大到 232）</span>
+      </div>
+    </div>
+
+    <div class="realbar">
+      <div class="m"><img src="brand/archive/gz-logo-icon-v2.svg" width="32" height="32" alt="" style="border-radius:8px"><div><div class="nm">工账<b class="chip">陈工长</b></div><div class="sub">v2 · 32px 浅底版</div></div></div>
+      <div class="m"><img src="brand/gz-logo-icon.svg" width="32" height="32" alt="" style="border-radius:8px"><div><div class="nm">工账<b class="chip">陈工长</b></div><div class="sub">v3 主标 · 32px</div></div></div>
+      <div class="m"><img src="brand/gz-logo-icon-small.svg" width="32" height="32" alt="" style="border-radius:8px"><div><div class="nm">工账<b class="chip">陈工长</b></div><div class="sub">v3 小尺寸 · 32px</div></div></div>
+      <div class="m"><img src="brand/gz-logo-icon-small-reverse.svg" width="32" height="32" alt="" style="border-radius:8px"><div><div class="nm">工账<b class="chip">陈工长</b></div><div class="sub">v3 小尺寸反白 · 32px</div></div></div>
+    </div>
+    <p class="rule-note">同一页头、同一 32px：v2版的账格线已经看不见，工字只占 13px 宽；小尺寸版把工字放到 17px，四个大块在小尺寸里还能立住。</p>
+  </section>
+
+  <!-- 02 -->
+  <section>
+    <div class="sec-head"><span class="no">02</span><h2>提案 v3：只动 4 个尺寸、<span style="white-space:nowrap">2 个颜色</span></h2><span class="tag">几何口径不变，仍可回溯到 v = 4</span></div>
+    <p class="sec-lead">不改识别结构，只做「收窄书脊 + 放大工字 + 提亮账格 + 修深底」四件事。所有数值仍是 4 的整数倍，R96 圆角、半宽圆端头、三条轴的对位关系全部保留，构造图和规范说明不用重写。</p>
+
+    <div class="compare">
+      <div class="panel">
+        <div class="ph"><span class="k">现状</span><span class="t">定稿方向 A</span><span class="n">工字占宽 40.7%</span></div>
+        <div class="ladder">
+          <div class="s"><img src="brand/archive/gz-logo-icon-v2.svg" width="112" height="112" alt=""><span>112</span></div>
+          <div class="s"><img src="brand/archive/gz-logo-icon-v2.svg" width="64" height="64" alt=""><span>64</span></div>
+          <div class="s"><img src="brand/archive/gz-logo-icon-v2.svg" width="48" height="48" alt=""><span>48</span></div>
+          <div class="s"><img src="brand/archive/gz-logo-icon-v2.svg" width="32" height="32" alt=""><span>32</span></div>
+          <div class="s"><img src="brand/archive/gz-logo-icon-v2.svg" width="24" height="24" alt=""><span>24</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><span class="k">v3</span><span class="t">提案主标</span><span class="n">工字占宽 44.4%</span></div>
+        <div class="ladder">
+          <div class="s"><img src="brand/gz-logo-icon.svg" width="112" height="112" alt=""><span>112</span></div>
+          <div class="s"><img src="brand/gz-logo-icon.svg" width="64" height="64" alt=""><span>64</span></div>
+          <div class="s"><img src="brand/gz-logo-icon.svg" width="48" height="48" alt=""><span>48</span></div>
+          <div class="s"><img src="brand/gz-logo-icon.svg" width="32" height="32" alt=""><span>32</span></div>
+          <div class="s"><img src="brand/gz-logo-icon-small.svg" width="24" height="24" alt=""><span>24 小</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:18px">
+      <table>
+        <thead>
+          <tr><th style="width:15%">部位</th><th style="width:24%">定稿</th><th style="width:24%">v3 定稿</th><th>为什么改</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="k" style="font-weight:800">书脊</td>
+            <td class="old">72（16.7%）</td>
+            <td class="num">64（14.8%）</td>
+            <td class="why">左侧深色块是整枚标识最重的一块。收 8 个单位，账页从 360 加宽到 368，<b>工字能放大而不挤</b>，左右也更平衡。</td>
+          </tr>
+          <tr>
+            <td class="k" style="font-weight:800">账格线</td>
+            <td class="old">厚 8 · 右端 408 · 1.31:1</td>
+            <td class="num">厚 12 · 400 · 1.81:1</td>
+            <td class="why">1.31:1 在任何尺寸都不算「看得见」，只是灰雾。加深后 40px 以上还有账格感；右端留 32，<b>进圆形遮罩不会被切</b>。</td>
+          </tr>
+          <tr>
+            <td class="k" style="font-weight:800">工字</td>
+            <td class="old">176×192 · 笔 48/44</td>
+            <td class="num">192×192 · 笔 48/48</td>
+            <td class="why">主流 App 图标的字形占画布 45–55%，现在只有 40.7%。放大后横竖对比更强，<b>24px 还分得清</b>；轴心仍在 248 / 216。</td>
+          </tr>
+          <tr>
+            <td class="k" style="font-weight:800">反白书脊</td>
+            <td class="old">#163828 · 1.28:1</td>
+            <td class="num">#0F2A1D · 1.53:1</td>
+            <td class="why">深底上原来几乎看不出书脊，账本只剩一块白 T。加深一档，<b>书的立体感回来了</b>，又不抢工字。</td>
+          </tr>
+          <tr>
+            <td class="k" style="font-weight:800">反白朱红</td>
+            <td class="old">#C0392B · 1.85:1</td>
+            <td class="num">#E8604A · 2.97:1</td>
+            <td class="why">朱红压深绿明度太接近，小尺寸糊成暗红。反白版单独提亮；<b>浅底版仍用品牌朱红</b>，不破坏色板。</td>
+          </tr>
+          <tr>
+            <td class="k" style="font-weight:800">小尺寸版</td>
+            <td class="old">无（直接缩主标）</td>
+            <td class="num">去账格 · 工字 232×208</td>
+            <td class="why">16–32px 只放得下四个大块。账格线在这个区间必然消失，留着只是噪点；<b>专用版本反而更清楚</b>。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="rule-note">全部数值仍落在 v = 4 的栅格上：64 = 16v、12 = 3v、192 = 48v、48 = 12v、232 = 58v。R96、半宽圆端头、三条轴的对位关系一个没动。</p>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section>
+    <div class="sec-head"><span class="no">03</span><h2>深底、组合稿：两个「用法」问题</h2><span class="tag">改文件，不改设计</span></div>
+    <p class="sec-lead">v2 把反白版和横向组合稿「当图片用」，而不是「当标识系统用」：一个丢了书脊，一个把米色底和未转曲的文字焊死在文件里。</p>
+
+    <div class="compare">
+      <div class="panel dark">
+        <div class="ph"><span class="k" style="color:#F0C9BF">深底</span><span class="t">反白版：v2 vs v3</span></div>
+        <div class="ladder" style="gap:16px">
+          <div class="s"><img src="brand/archive/gz-logo-icon-reverse-v2.svg" width="72" height="72" alt=""><span>v2 72</span></div>
+          <div class="s"><img src="brand/gz-logo-icon-reverse.svg" width="72" height="72" alt=""><span>v3 72</span></div>
+          <div class="s"><img src="brand/archive/gz-logo-icon-reverse-v2.svg" width="40" height="40" alt=""><span>v2 40</span></div>
+          <div class="s"><img src="brand/gz-logo-icon-reverse.svg" width="40" height="40" alt=""><span>v3 40</span></div>
+          <div class="s"><img src="brand/archive/gz-logo-icon-reverse-v2.svg" width="24" height="24" alt=""><span>v2 24</span></div>
+          <div class="s"><img src="brand/gz-logo-icon-small-reverse.svg" width="24" height="24" alt=""><span>v3 小 24</span></div>
+        </div>
+        <p style="margin-top:18px;font-size:12px;line-height:1.75;color:rgba(253,250,243,.68)">成对看最直观：v2版书脊越缩越像一条黑边，朱红最后糊成暗块；v3 书脊深一档、朱红亮一档、工字大一圈，24px 下仍能认出「书 + 工 + 红线」。</p>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><span class="k">组合稿</span><span class="t">横向组合：v2 vs v3</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <div style="flex:1;min-width:0">
+            <div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;place-items:center">
+              <img src="brand/archive/gz-logo-lockup-h-v2.svg" alt="v2横向组合" style="width:100%;height:auto;display:block">
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:6px;text-align:center">v2</div>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;place-items:center">
+              <img src="brand/gz-logo-lockup-h.svg" alt="v3 横向组合" style="width:100%;height:auto;display:block">
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:6px;text-align:center">v3</div>
+          </div>
+        </div>
+        <p class="rule-note" style="margin-top:12px">上图：v2把 <b>#F5EFE3 底烘焙进 SVG</b>，放在白底上就是一块色差方块；slogan 与英文是 <b>&lt;text&gt;</b>，换机器字体会重排，末字后还多出 8/14 的字距空隙。</p>
+      </div>
+    </div>
+
+    <div class="checklist" style="margin-top:18px">
+      <div class="checkrow head"><div>组合稿问题</div><div>v2 的状况</div><div>已改</div></div>
+      <div class="checkrow"><div class="k">背景</div><div class="now">米白 #F5EFE3 烘焙在画布里，只能用在这一种底色上</div><div class="do">去底，输出透明 SVG；需要底色的物料由承载页面给</div></div>
+      <div class="checkrow"><div class="k">文字</div><div class="now">slogan / 英文是 <b>&lt;text&gt;</b>，依赖思源黑体、Inter，换机器就变样</div><div class="do">对外交付前全部转曲；页头只保留「图标 + 工账」</div></div>
+      <div class="checkrow"><div class="k">对齐</div><div class="now">图标中心 y=240，三行文字块中心约 y=257，整体向下坠 17</div><div class="do">文字块中心对齐图标中心；字标高取图标的 0.38 倍</div></div>
+      <div class="checkrow"><div class="k">画布</div><div class="now">1000×480 里内容只占约 700×300，放进页头会显得小</div><div class="do">画布贴着内容裁（300×160），同宽下字更大</div></div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section>
+    <div class="sec-head"><span class="no">04</span><h2>当时列的缺口，现在都已补齐</h2><span class="tag">从「有规范」到「有文件」</span></div>
+    <p class="sec-lead">v2 的 README 写得很细，但有几条规则在文件里落不了地。下面是当时的问题与现在的对应文件。</p>
+
+    <div class="checklist">
+      <div class="checkrow head"><div>缺口</div><div>v2 的状况</div><div>现在的做法</div></div>
+      <div class="checkrow">
+        <div class="k">最小尺寸</div>
+        <div class="now">规范写「图标不小于 24px」，但 24px 放主标，账格和朱红都留不住</div>
+        <div class="do">主标 <b>≥ 40px</b>；16–32px 用 <b>gz-logo-icon-small(-reverse).svg</b></div>
+      </div>
+      <div class="checkrow">
+        <div class="k">单色 / 挖空</div>
+        <div class="now">未提供（README 说「需要时新建」）</div>
+        <div class="do"><b>gz-logo-icon-mono.svg</b>（挖空）+ <b>-mono-inverse.svg</b>（正相）；细线不参与，避免堵版</div>
+      </div>
+      <div class="checkrow">
+        <div class="k">圆形头像</div>
+        <div class="now">主标直接塞进圆里，书脊左边被切掉一条</div>
+        <div class="do"><b>gz-logo-icon-badge.svg</b> 圆牌专用；我的页已换成它，容器改 50% 圆裁</div>
+      </div>
+      <div class="checkrow">
+        <div class="k">Android 自适应</div>
+        <div class="now">整枚浅底主标塞前景，内容 432 全幅贴边，圆形遮罩会切书脊</div>
+        <div class="do">前景 / 背景拆两层：<b>foreground</b> 收在 264 安全圆，<b>background</b> 为 #1E4A38 满版</div>
+      </div>
+      <div class="checkrow">
+        <div class="k">顶栏 4dp 变体</div>
+        <div class="now">注释写 4dp，但 clipPath rx=61.7 小于卡片 R96，裁切不生效，实际仍是 6.2dp</div>
+        <div class="do">文件已删除；28px 下 0.6px 的差别不值得第三种圆角，顶栏统一用 R96 小尺寸版</div>
+      </div>
+      <div class="checkrow">
+        <div class="k">组合稿</div>
+        <div class="now">米白底烘焙进 SVG；slogan / 英文是 &lt;text&gt;；文字块中心比图标低 17</div>
+        <div class="do">透明底、字标转曲、只留「图标 + 工账」；横向 300×160、竖向 360×440</div>
+      </div>
+      <div class="checkrow">
+        <div class="k">Slogan 归属</div>
+        <div class="now">和图标焊在一个文件里，换字体就变形</div>
+        <div class="do">定位为版式文字，按思源黑体 Medium、字距 8 在页面/物料里排，不进矢量文件</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section>
+    <div class="sec-head"><span class="no">05</span><h2>落地顺序（已全部完成）</h2><span class="tag">按投入产出排，三步一次做完</span></div>
+    <p class="sec-lead">先换用法、再落几何、最后补变体——每一步都能独立验证，不会互相挡。</p>
+    <div class="steps">
+      <div class="step">
+        <div class="no">STEP 1 · 已完成</div>
+        <h4>用法归位</h4>
+        <p>首页顶栏 32 → 小尺寸版；二级页 34 → 小尺寸反白；我的页头像 56 → 徽章版并改圆裁；启动页与大图仍用主标 / 反白。</p>
+        <span class="cost">3 个页面 + app.css</span>
+      </div>
+      <div class="step">
+        <div class="no">STEP 2 · 已完成</div>
+        <h4>v3 几何与配色</h4>
+        <p>书脊 72→64、工字 192×192、账格线 12 / #CDBB98、反白书脊 #0F2A1D、反白朱红 #E8604A；构造图与展示板同步改标注。</p>
+        <span class="cost">定稿 + 构造图 + 展示板</span>
+      </div>
+      <div class="step">
+        <div class="no">STEP 3 · 已完成</div>
+        <h4>变体补齐</h4>
+        <p>小尺寸 ×2、徽章、单色 ×2、自适应前景 / 背景、透明底横竖组合；旧版归档 archive/，切图包与 manifest 同步。</p>
+        <span class="cost">12 个矢量件（7 新 + 5 重建）</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <p><b>文件现状：</b>定稿在 <b>logo标准/brand/</b>，旧版（v2）在 <b>brand/archive/</b>；<b>design/assets/brand/</b>、<b>logo标准/icons/</b> 与 manifest 已同步。v3 只动了书脊、账格线、工字三个部位和两个反白色值，R96 圆角、半圆端头、朱红底横、144 轴距的对位全部保留。</p>
+    <p style="margin-top:8px;max-width:78ch">数据口径：对比度按 WCAG 2.1 相对亮度公式计算（#1E4A38 / #FDFAF3 = 9.63:1，#E3DCCB / #FDFAF3 = 1.31:1，#C0392B / #1E4A38 = 1.85:1）；小尺寸线宽 = 432 画布单位 ÷ 432 × 实际像素。</p>
+  </div>
+
+</div>
+<script>
+  document.querySelectorAll("canvas.px32").forEach(function(cv){
+    var img=new Image();
+    img.onload=function(){
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    };
+    img.src=cv.dataset.src;
+  });
+</script>
+</body>
+</html>

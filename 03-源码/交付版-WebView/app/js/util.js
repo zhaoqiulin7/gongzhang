@@ -1,0 +1,186 @@
+/* 工账 GONGZHANG · 通用工具（金额 / 日期 / 格式化 / DOM 小工具）
+   金额统一用「分」的整数，格式化只在这里做一次。 */
+(function (root) {
+  'use strict';
+  var GZ = root.GZ = root.GZ || {};
+
+  /* ---------- DOM ---------- */
+  GZ.$ = function (s, r) { return (r || document).querySelector(s); };
+  GZ.$$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  GZ.esc = function (s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  };
+  GZ.attr = function (s) { return GZ.esc(s); };
+
+  /* ---------- 金额（分） ---------- */
+  GZ.money = function (cents) {
+    var neg = cents < 0;
+    var n = Math.abs(Math.round(cents));
+    var yuan = Math.floor(n / 100);
+    var rest = n % 100;
+    var s = String(yuan).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + (rest < 10 ? '0' + rest : String(rest));
+    return (neg ? '-' : '') + s;
+  };
+  GZ.moneyPlain = function (cents) { return GZ.money(cents); };
+  /* 整数金额去掉 .00（合同额、节点金额等展示用） */
+  GZ.money0 = function (cents) { return cents % 100 === 0 ? GZ.money(cents).replace('.00', '') : GZ.money(cents); };
+  GZ.yuan = function (cents) { return '¥' + GZ.money(cents); };
+  /* 带正负号的行内金额（不带 ¥） */
+  GZ.signed = function (cents, type) {
+    if (type === 'INCOME') return '+' + GZ.money(cents);
+    if (type === 'EXPENSE') return '-' + GZ.money(cents);
+    return GZ.money(cents);
+  };
+  /* 解析用户输入（元）→ 分，四舍五入 HALF_UP */
+  GZ.parseYuan = function (s) {
+    s = String(s == null ? '' : s).replace(/[^\d.]/g, '');
+    if (!s) return 0;
+    var parts = s.split('.');
+    var intPart = parts[0] || '0';
+    var dec = parts[1] || '';
+    dec = (dec + '00').slice(0, 2);
+    return parseInt(intPart, 10) * 100 + parseInt(dec, 10);
+  };
+  GZ.centsToInput = function (cents) {
+    var n = Math.round(cents);
+    return String(Math.floor(n / 100)) + (n % 100 ? '.' + (n % 100 < 10 ? '0' : '') + (n % 100) : '');
+  };
+  /* 千分位实时输入串（键盘输入用）：1234.5 → 1,234.5 */
+  GZ.groupInput = function (raw) {
+    if (!raw) return '';
+    var s = String(raw);
+    var neg = s.charAt(0) === '-';
+    if (neg) s = s.slice(1);
+    var p = s.split('.');
+    var i = (p[0] || '').replace(/^0+(?=\d)/, '');
+    i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var out = i;
+    if (p.length > 1) out += '.' + p[1];
+    return (neg ? '-' : '') + out;
+  };
+  /* 中文大写金额（合同额 / 结算单） */
+  GZ.capital = function (cents) {
+    var digits = '零壹贰叁肆伍陆柒捌玖';
+    var units = ['', '拾', '佰', '仟'];
+    var big = ['', '万', '亿', '兆'];
+    var n = Math.round(Math.abs(cents) || 0);
+    var yuan = Math.floor(n / 100), jiao = Math.floor(n / 10) % 10, fen = n % 10;
+    var str = '';
+    if (yuan === 0) str = '零';
+    var groups = [];
+    while (yuan > 0) { groups.push(yuan % 10000); yuan = Math.floor(yuan / 10000); }
+    for (var g = groups.length - 1; g >= 0; g--) {
+      var gv = groups[g], gs = '', zero = false;
+      for (var i = 3; i >= 0; i--) {
+        var d = Math.floor(gv / Math.pow(10, i)) % 10;
+        if (d === 0) { zero = gs !== ''; }
+        else {
+          if (zero) { gs += '零'; zero = false; }
+          gs += digits[d] + units[i];
+        }
+      }
+      if (gs) str += gs + big[g];
+      else if (str && g > 0) str += '';
+    }
+    str = str.replace(/零+$/, '');
+    str += '元';
+    if (jiao === 0 && fen === 0) str += '整';
+    else {
+      if (jiao) str += digits[jiao] + '角';
+      if (fen) str += digits[fen] + '分';
+    }
+    return str;
+  };
+
+  /* ---------- 日期 ---------- */
+  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  GZ.week = function (iso) { return WEEK[GZ.parseISO(iso).getDay()]; };
+  GZ.parseISO = function (iso) {
+    var p = String(iso).split('-');
+    return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+  };
+  GZ.iso = function (d) {
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (dd < 10 ? '0' + dd : dd);
+  };
+  GZ.addDays = function (iso, n) {
+    var d = GZ.parseISO(iso); d.setDate(d.getDate() + n); return GZ.iso(d);
+  };
+  GZ.diffDays = function (a, b) {
+    return Math.round((GZ.parseISO(a) - GZ.parseISO(b)) / 86400000);
+  };
+  GZ.md = function (iso) { var p = String(iso).split('-'); return p[1] + '-' + p[2]; };
+  GZ.monthOf = function (iso) { return String(iso).slice(0, 7); };
+  GZ.monthLabel = function (ym) {
+    var p = String(ym).split('-'); return parseInt(p[0], 10) + '年' + parseInt(p[1], 10) + '月';
+  };
+  GZ.monthLabelShort = function (ym) { return parseInt(String(ym).split('-')[1], 10) + '月'; };
+  GZ.prevMonth = function (ym) {
+    var p = String(ym).split('-'); var y = parseInt(p[0], 10), m = parseInt(p[1], 10) - 1;
+    if (m === 0) { m = 12; y--; } return y + '-' + (m < 10 ? '0' + m : m);
+  };
+  GZ.nextMonth = function (ym) {
+    var p = String(ym).split('-'); var y = parseInt(p[0], 10), m = parseInt(p[1], 10) + 1;
+    if (m === 13) { m = 1; y++; } return y + '-' + (m < 10 ? '0' + m : m);
+  };
+  GZ.nowISO = function () {
+    var d = new Date();
+    return GZ.iso(d);
+  };
+  GZ.nowText = function (d) {
+    d = d || new Date();
+    var p = function (n) { return n < 10 ? '0' + n : String(n); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  };
+
+  /* ---------- 杂项 ---------- */
+  GZ.uid = function (prefix) {
+    return (prefix || 'id') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  };
+  GZ.clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+  GZ.sum = function (arr, f) { return arr.reduce(function (a, b) { return a + f(b); }, 0); };
+  GZ.groupBy = function (arr, f) {
+    var m = {};
+    arr.forEach(function (x) { var k = f(x); (m[k] = m[k] || []).push(x); });
+    return m;
+  };
+  GZ.clamp = function (n, a, b) { return Math.max(a, Math.min(b, n)); };
+  GZ.debounce = function (fn, ms) {
+    var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); };
+  };
+  GZ.haptic = function (ms) {
+    try { if (GZ.store && GZ.store.get().settings.haptic && navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {}
+  };
+  GZ.ready = function (fn) {
+    if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn);
+  };
+
+  /* 读取凭证照片：压缩到最长边 1400px 的 JPEG dataURL（可持久化，不用 blob URL） */
+  GZ.readPhoto = function (file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type || '')) { reject(new Error('请选择图片文件')); return; }
+      if (file.size > 12 * 1024 * 1024) { reject(new Error('图片太大，请选择 12MB 以内的照片')); return; }
+      var fr = new FileReader();
+      fr.onerror = function () { reject(new Error('照片读取失败')); };
+      fr.onload = function () {
+        var src = fr.result, img = new Image();
+        img.onload = function () {
+          try {
+            var max = 1400;
+            var scale = Math.min(1, max / Math.max(img.width, img.height));
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.width * scale));
+            c.height = Math.max(1, Math.round(img.height * scale));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', 0.82));
+          } catch (e) { resolve(src); }
+        };
+        img.onerror = function () { resolve(src); };
+        img.src = src;
+      };
+      fr.readAsDataURL(file);
+    });
+  };
+})(window);
+

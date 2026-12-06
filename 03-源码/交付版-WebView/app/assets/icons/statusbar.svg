@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 62 12" fill="currentColor">
+  <!-- 信号 -->
+  <rect x="0" y="7.5" width="3" height="4.5" rx="1"/>
+  <rect x="5" y="5" width="3" height="7" rx="1"/>
+  <rect x="10" y="2.5" width="3" height="9.5" rx="1"/>
+  <rect x="15" width="3" height="12" rx="1" opacity=".35"/>
+  <!-- WiFi -->
+  <g transform="translate(20,0)">
+    <path d="M8 11 6 9a2.9 2.9 0 0 1 4 0l-2 2Zm-3.4-3.4L3.2 6.2a6.9 6.9 0 0 1 9.6 0l-1.4 1.4a4.9 4.9 0 0 0-6.8 0ZM1.2 4.2 0 3a9.9 9.9 0 0 1 16 0l-1.2 1.2a8.3 8.3 0 0 0-13.6 0Z"/>
+  </g>
+  <!-- 电量 -->
+  <g transform="translate(36,0)">
+    <rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"/>
+    <rect x="2" y="2" width="15" height="8" rx="2"/>
+    <path d="M23.3 4.2v3.6a2 2 0 0 0 0-3.6Z" opacity=".45"/>
+  </g>
+</svg>

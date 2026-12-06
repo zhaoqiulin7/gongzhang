@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>新建项目 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .formhd{display:flex;align-items:center;gap:var(--s2);padding:2px var(--s4) 11px}
+  .formhd .t{font-size:var(--t-12);font-weight:700;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+  .formhd .r{margin-left:auto;font-size:var(--t-11);color:var(--muted)}
+  .card-bd--form{padding:var(--s4)}
+  .auto{display:inline-flex;align-items:center;gap:3px;font-size:var(--t-11);font-weight:600;color:var(--world-700)}
+  .est{
+    margin-top:var(--s3);padding:12px var(--s3);border-radius:var(--r-sm);
+    background:var(--world-50);border:1px solid var(--line);
+  }
+  .est .k{display:flex;align-items:center;gap:6px;font-size:var(--t-12);color:var(--ink-2)}
+  .est .v{font-size:var(--t-19);font-weight:800;letter-spacing:-.01em;margin-top:2px;font-variant-numeric:tabular-nums;color:var(--link)}
+  .est .n{font-size:var(--t-11);color:var(--muted);margin-top:4px;line-height:1.6}
+  .est .n b{color:var(--ink-2)}
+  .life{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
+  .life a{
+    display:flex;flex-direction:column;gap:2px;align-items:flex-start;
+    padding:9px 10px;border-radius:var(--r-sm);
+    background:var(--surface);border:1px solid var(--line);min-height:58px;
+  }
+  .life b{font-size:var(--t-12);font-weight:700}
+  .life span{font-size:var(--t-11);color:var(--muted);line-height:1.4}
+  .life .on{background:var(--world-800);border-color:var(--link);color:var(--on-green)}
+  .life .on span{color:var(--on-green-2)}
+  .bigamt input{font-size:var(--t-19);font-weight:800;letter-spacing:.02em}
+  .money-big{display:flex;align-items:baseline;gap:6px}
+  .money-big .pre{font-size:var(--t-17);font-weight:700;color:var(--ink-2)}
+  .chips--fit{overflow:visible;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="projects.html" aria-label="返回"><i class="ic ic--24 ic-back"></i></a>
+    <div class="grow">
+      <h1>新建项目建档</h1>
+      <div class="appsub">工程合同 · 工期推算 · 结算规则</div>
+    </div>
+    <span class="badge b-warn b-lg">进行中</span>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <!-- 工程基本档案 -->
+  <section class="card">
+    <div class="card-hd">
+      <h2><i class="ic ic--18 ic-e-project"></i>工程基本档案</h2>
+      <span class="r">必填项按合同填报</span>
+    </div>
+    <div class="card-bd card-bd--form">
+      <div class="field">
+        <label class="field-lb" for="f-name">项目全称 <span class="req">*</span></label>
+        <div class="field-in field-in--lg">
+          <input id="f-name" type="text" placeholder="例如：保利天悦 12-201 雅苑全案">
+        </div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label class="field-lb" for="f-code">工程代码 <span class="req">*</span></label>
+          <div class="field-in"><input id="f-code" type="text" value="GZ-2025-05"><span class="suf" style="color:var(--world-700);font-weight:600">自动</span></div>
+        </div>
+        <div class="field">
+          <label class="field-lb" for="f-owner">项目负责人</label>
+          <div class="field-in"><input id="f-owner" type="text" value="陈工长"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-lb" for="f-addr">施工地点 / 地址</label>
+        <div class="field-in">
+          <input id="f-addr" type="text" placeholder="例如：滨江区闻涛路 12 幢 201 室">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 业主客户信息 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="card-hd">
+      <h2><i class="ic ic--18 ic-tab-me"></i>业主客户信息</h2>
+      <span class="r">用于收款催告与对账</span>
+    </div>
+    <div class="card-bd card-bd--form">
+      <div class="two">
+        <div class="field">
+          <label class="field-lb" for="c-name">业主姓名 <span class="req">*</span></label>
+          <div class="field-in"><input id="c-name" type="text" placeholder="例如：王先生"></div>
+        </div>
+        <div class="field">
+          <label class="field-lb" for="c-tel">联系电话 <span class="req">*</span></label>
+          <div class="field-in">
+            <i class="ic ic--18 ic-phone" style="color:var(--muted)"></i>
+            <input id="c-tel" type="tel" placeholder="138 0000 0000">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 合同工程总价 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="card-hd">
+      <h2><i class="ic ic--18 ic-e-book"></i>合同工程总价</h2>
+      <span class="r"><span class="badge b-neutral">合同口径基准</span></span>
+    </div>
+    <div class="card-bd card-bd--form">
+      <div class="notice">
+        <i class="ic ic--16" style="--i:url(assets/icons/icon_bell.svg)"></i>
+        <span><b>工账核心口径规范：</b>此合同金额是计算项目毛利（利润 = 合同额 − 实际支出）的唯一法定基准，不与日常现金流水混同。</span>
+      </div>
+      <div class="field mt3">
+        <label class="field-lb" for="f-amount">装修合同签约总金额（元）<span class="req">*</span></label>
+        <div class="field-in field-in--lg bigamt">
+          <span class="pre">¥</span>
+          <input id="f-amount" type="text" value="380000" inputmode="decimal">
+        </div>
+      </div>
+      <div class="field-in" style="background:var(--surface-2);border-style:dashed">
+        <span class="t12 muted">大写金额确认</span>
+        <span class="suf" style="margin-left:auto;font-size:var(--t-14);font-weight:700;color:var(--ink)">叁拾捌万元整</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 施工工期与竣工推算 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="card-hd">
+      <h2><i class="ic ic--18 ic-e-clock"></i>施工工期与竣工推算</h2>
+      <span class="r"><span class="badge b-ok">智能跳过节假日</span></span>
+    </div>
+    <div class="card-bd card-bd--form">
+      <div class="two">
+        <div class="field">
+          <label class="field-lb" for="f-start">计划开工日期 <span class="req">*</span></label>
+          <div class="field-in">
+            <input id="f-start" type="text" value="2025/05/20">
+            <i class="ic ic--18" style="--i:url(assets/icons/icon_empty_calendar.svg);color:var(--muted)"></i>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-lb" for="f-days">施工工期（天）<span class="req">*</span></label>
+          <div class="field-in">
+            <input id="f-days" type="text" value="60" inputmode="numeric">
+            <span class="suf">天</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:var(--s3)">
+        <div class="t12 muted" style="margin-bottom:2px">预设周期</div>
+        <div class="chips" style="padding:0;gap:6px;overflow:visible">
+          <a class="chip" href="#">30天</a>
+          <a class="chip" href="#">45天</a>
+          <a class="chip chip--on" href="#">60天</a>
+          <a class="chip" href="#">75天</a>
+          <a class="chip" href="#">90天</a>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:space-between;align-items:flex-start;padding-top:2px">
+        <div>
+          <div class="t14 b6">工作日排期模式</div>
+          <div class="t11 muted" style="margin-top:2px">开启后自动规避周六日与中国法定假期</div>
+        </div>
+        <span class="switch switch--on" role="switch" aria-checked="true" aria-label="工作日排期模式"></span>
+      </div>
+
+      <div class="est">
+        <div class="k"><i class="ic ic--16 ic-e-clock"></i>系统联动预计竣工日</div>
+        <div class="v">2025-08-13</div>
+        <div class="n">总日历跨度 <b>85 天</b>，已自动顺延排除 <b>25 天</b>（周末 24 天，法定假期 1 天）。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 生命周期与结清风控 -->
+  <section class="card" style="margin-top:var(--s3)">
+    <div class="card-hd">
+      <h2><i class="ic ic--18 ic-e-snaps"></i>工程生命周期与结清风控</h2>
+      <span class="r"><span class="t11" style="color:var(--accent);font-weight:600">防坏账漏账</span></span>
+    </div>
+    <div class="card-bd card-bd--form">
+      <div class="field-lb" style="margin-bottom:8px">当前工程状态</div>
+      <div class="life">
+        <a class="on" href="#"><b>进行中</b><span>正常施工记账</span></a>
+        <a href="#"><b>已完工</b><span>工序完毕待结</span></a>
+        <a href="#"><b>已结清</b><span>款项两清归档</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 节点款计划 -->
+  <a class="card" style="margin-top:var(--s3);display:flex;align-items:center;gap:var(--s2);padding:14px var(--s4)">
+    <i class="ic ic--18 ic-e-snaps" style="color:var(--link)"></i>
+    <span class="t14 b7">合同节点款计划</span>
+    <span class="badge b-neutral">5 期里程碑</span>
+    <span class="t12 muted" style="margin-left:auto">展开查看</span>
+    <i class="ic ic--18 ic-chr" style="color:var(--muted)"></i>
+  </a>
+
+</main>
+
+<div class="dock">
+  <div class="actionbar">
+    <a class="btn btn--ghost" href="projects.html" style="flex:0 0 116px">取消返回</a>
+    <a class="btn btn--primary" href="projects.html"><i class="ic ic--18 ic-check"></i>确认建档并保存</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

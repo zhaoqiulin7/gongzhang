@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  工账 GONGZHANG · 方向 A 定稿 · 图标（几何构造版 v2）
+  画布 432 × 432 · 基础单位 v = 4（432 = 108v）· 纯矢量
+  书脊改用「外扩 + 卡片轮廓裁切」，与卡片圆角共用同一组几何，杜绝圆角漏白
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" shape-rendering="geometricPrecision">
+  <title>工账 Logo · 方向 A 定稿图标 · 账本工牌</title>
+  <defs>
+    <clipPath id="gz-card-clip" clipPathUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="432" height="432" rx="96" ry="96"/>
+    </clipPath>
+  </defs>
+
+  <!-- 卡片底：18v × 18v，圆角 24v -->
+  <rect x="0" y="0" width="432" height="432" rx="96" fill="#FDFAF3"/>
+
+  <!-- 书脊：宽 18v，右沿直切于 x=72；左右上下各外扩 8，由卡片轮廓精确裁切 -->
+  <g clip-path="url(#gz-card-clip)">
+    <rect x="-8" y="-8" width="80" height="448" fill="#1E4A38"/>
+  </g>
+
+  <!-- 账格线：横贯账页 96→408（13v），厚 2v，轴心 y=144 / y=288，间距 S/3 -->
+  <rect x="96" y="140" width="312" height="8" rx="4" fill="#E3DCCB"/>
+  <rect x="96" y="284" width="312" height="8" rx="4" fill="#E3DCCB"/>
+
+  <!-- 工字：176 × 192 居中于账页，横笔 48（端头 R24）、竖笔 44（端头 R22） -->
+  <rect x="164" y="120" width="176" height="48" rx="24" fill="#1E4A38"/>
+  <rect x="230" y="120" width="44" height="168" rx="22" fill="#1E4A38"/>
+  <rect x="164" y="264" width="176" height="48" rx="24" fill="#C0392B"/>
+</svg>

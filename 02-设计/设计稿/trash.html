@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN" data-state="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:有回收项, empty:回收站为空">
+<title>回收站 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .it .days{font-size:var(--t-11);font-weight:600;color:var(--warn-700);margin-top:3px}
+  .it .acts{display:flex;align-items:center;gap:12px;flex-shrink:0}
+  .act{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font-size:var(--t-11);font-weight:700;color:var(--link);white-space:nowrap}
+  .act--del{color:var(--accent-700)}
+  .act:active{opacity:.6}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回"><i class="ic ic--24 ic-back"></i></a>
+    <h1>回收站</h1>
+    <span class="badge b-neutral b-lg">3 项</span>
+    <div class="appbar-r"><a class="btn btn--sm btn--ghost" href="trash.html">清空</a></div>
+  </header>
+</div>
+
+<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">
+
+  <div class="hint hint--warn">
+    <i class="ic ic--16 ic-bell" style="flex-shrink:0;margin-top:1px"></i>
+    <span>删除的内容在这里保留 30 天，到期自动彻底删除。彻底删除后无法恢复，账目与汇总会立即重算。</span>
+  </div>
+
+  <div class="only-data">
+    <section class="card">
+      <div class="it">
+        <span class="icb"><i class="ic ic--16 ic-e-book"></i></span>
+        <div class="b">
+          <div class="t">工人工费 · 老张<span class="badge b-neutral">流水</span></div>
+          <div class="s">保利天悦 12-201 · -¥5,300.00 · 05-28 删除</div>
+          <div class="days">还剩 28 天</div>
+        </div>
+        <div class="acts">
+          <a class="act" href="trash.html">恢复</a>
+          <a class="act act--del" href="trash.html">彻底删除</a>
+        </div>
+      </div>
+      <div class="it">
+        <span class="icb"><i class="ic ic--16 ic-e-project"></i></span>
+        <div class="b">
+          <div class="t">金地翡翠城 8-301<span class="badge b-neutral">项目</span></div>
+          <div class="s">无流水 · 05-16 删除</div>
+          <div class="days">还剩 16 天</div>
+        </div>
+        <div class="acts">
+          <a class="act" href="trash.html">恢复</a>
+          <a class="act act--del" href="trash.html">彻底删除</a>
+        </div>
+      </div>
+      <div class="it">
+        <span class="icb"><i class="ic ic--16 ic-e-book"></i></span>
+        <div class="b">
+          <div class="t">其他支出<span class="badge b-neutral">分类</span></div>
+          <div class="s">未被引用 · 05-01 删除</div>
+          <div class="days" style="color:var(--accent-700)">还剩 2 天</div>
+        </div>
+        <div class="acts">
+          <a class="act" href="trash.html">恢复</a>
+          <a class="act act--del" href="trash.html">彻底删除</a>
+        </div>
+      </div>
+    </section>
+
+    <p class="t11 muted" style="padding:var(--s3) 0 0;line-height:1.7">
+      被引用过的项目与分类不会进回收站，只能停用或归档——避免账目失去归属。
+    </p>
+  </div>
+
+  <!-- 空态 -->
+  <section class="only-empty">
+    <div class="card" style="margin-top:var(--s4)">
+      <div class="empty">
+        <i class="ic ic-e-clear empty-ico"></i>
+        <p class="empty-t">回收站是空的</p>
+        <p class="empty-s">删除的流水、项目与档案会在这里保留 30 天，可随时恢复。</p>
+        <a class="btn btn--ghost" href="transactions.html">查看流水</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="app.js" defer></script>
+</body>
+</html>

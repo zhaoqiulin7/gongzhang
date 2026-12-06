@@ -1,0 +1,229 @@
+/* 工账 · 路由与全局交互
+   hash 路由：#/home、#/ledger?month=2025-05、#/project/pj1 ...
+   屏幕与动作的注册表在 ui.js（先于各屏脚本加载）。 */
+(function (root) {
+  'use strict';
+  var GZ = root.GZ = root.GZ || {};
+
+  GZ.parse = function () {
+    var h = location.hash || '';
+    if (h.indexOf('#/') === 0) h = h.slice(2);
+    else if (h.indexOf('#') === 0) h = h.slice(1);
+    if (!h) {
+      /* 直接以路径访问（开发服务器 / 预览器）：/ledger?month=2025-05 */
+      var pn = location.pathname.replace(/^\/+|\/+$/g, '');
+      if (pn && pn !== 'index.html' && pn.indexOf('.') < 0) {
+        h = pn + (location.search || '');
+      }
+    }
+    if (!h) h = 'home';
+    var qi = h.indexOf('?');
+    var path = qi >= 0 ? h.slice(0, qi) : h;
+    var qs = qi >= 0 ? h.slice(qi + 1) : '';
+    var query = {};
+    qs.split('&').forEach(function (kv) {
+      if (!kv) return;
+      var p = kv.split('=');
+      query[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || '').replace(/\+/g, ' '));
+    });
+    return { path: path, seg: path.split('/').filter(Boolean), query: query };
+  };
+
+  function cleanPath(p) {
+    return String(p || '').replace(/^#?\/*/, '') || 'home';
+  }
+  GZ._stack = [];
+  GZ.remember = function () {
+    var cur = cleanPath(location.hash);
+    if (!cur || cur === 'unlock' || cur === 'login') return;
+    if (GZ._stack[GZ._stack.length - 1] !== cur) GZ._stack.push(cur);
+  };
+  GZ.back = function () {
+    var sh = document.getElementById('gz-sheet');
+    if (sh && !sh.hidden) { GZ.ui.closeSheet(); return true; }
+    GZ.ui.closeSheet();
+    var prev = GZ._stack.pop();
+    if (prev) { GZ.go(prev, true); return true; }
+    var cur = cleanPath(location.hash);
+    if (cur !== 'home' && cur !== '') { GZ.go('home', true); return true; }
+    if (window.AndroidBridge && AndroidBridge.exitApp) { AndroidBridge.exitApp(); return true; }
+    if (history.length > 1) { history.back(); return true; }
+    return false;
+  };
+
+  GZ.go = function (path, replace) {
+    var target = '#/' + String(path).replace(/^#?\/*/, '');
+    if (replace) history.replaceState(null, '', target);
+    else { GZ.remember(); location.hash = target; }
+    if (replace) GZ.render();
+  };
+  GZ.reload = function () { GZ.render(); };
+
+  /* 主题应用：手动 dark/light 照旧；未手动设置(theme=null)时实时跟随系统深色。
+     旧库迁移前 theme.js 可能读到过期的 'light'，这里重新判定并纠正。
+     matchMedia 优先；Android 9 / WebView 91 下它可能不反映 uimode，回退原生桥。 */
+  function prefersDark() {
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return true;
+    try {
+      if (window.AndroidBridge && window.AndroidBridge.isSystemDark && window.AndroidBridge.isSystemDark()) return true;
+    } catch (e) {}
+    return false;
+  }
+  function applyTheme(h, st) {
+    if (st.theme === 'dark') h.setAttribute('data-theme', 'dark');
+    else if (st.theme === 'light') h.removeAttribute('data-theme');
+    else if (prefersDark()) h.setAttribute('data-theme', 'dark');
+    else h.removeAttribute('data-theme');
+  }
+
+  var lastPath = null;
+  GZ.render = function () {
+    var ctx = GZ.parse();
+    var st0 = GZ.store.get().settings || {};
+    var unlocked = false;
+    try { unlocked = sessionStorage.getItem('gz.unlocked') === '1'; } catch (e) {}
+    if (st0.lock && !unlocked && ctx.path !== 'unlock' && ctx.path !== 'login') {
+      location.replace('#/unlock');
+      return;
+    }
+    var name = ctx.seg[0] || 'home';
+    var def = GZ.screens[name] || GZ.screens.home;
+    if (!GZ.screens[name]) { ctx.seg = ['home']; name = 'home'; }
+    var out;
+    try {
+      out = def.render(ctx) || {};
+    } catch (e) {
+      console.error(e);
+      out = { html: GZ.ui.top({ title: '页面出错', back: true }) + '<main class="main"><div class="card"><div class="empty"><p class="empty-t">这一页没打开</p><p class="empty-s">' + GZ.esc(e.message) + '</p></div></div></main>' };
+    }
+    var state = out.state || ctx.query.state || 'default';
+    var html = document.documentElement;
+    html.setAttribute('data-state', state);
+    if (out.pin) {
+      html.setAttribute('data-pin', 'fixed');
+      html.removeAttribute('data-theme');
+      html.removeAttribute('data-wall');
+    } else {
+      html.removeAttribute('data-pin');
+      var st = GZ.store.get().settings || {};
+      applyTheme(html, st);
+      if (st.wall) html.setAttribute('data-wall', '1'); else html.removeAttribute('data-wall');
+    }
+    var app = document.getElementById('app');
+    app.innerHTML = out.html;
+    /* 图标全部内联 SVG（不依赖 mask），状态栏补时间与信号 */
+    if (GZ.icons) {
+      GZ.$$('.statusbar', app).forEach(function (el) { if (!el.innerHTML.trim()) el.innerHTML = GZ.icons.statusbar(); });
+      GZ.icons.hydrate(app);
+    }
+    if (out.title) document.title = out.title + ' · 工账';
+
+    /* 二级页保留底部主导航；任务型页面（登录/解锁/记一笔/结算单）不显示 */
+    var oldBar = document.querySelector('.gtab');
+    if (oldBar) oldBar.parentNode.removeChild(oldBar);
+    document.body.classList.remove('has-gtab');
+    app.classList.remove('has-gtab');
+    var full = { login: 1, unlock: 1, entry: 1, settlement: 1, pickers: 1 };
+    if (!full[name] && !app.querySelector('.tabbar') && !app.querySelector('.actionbar')) {
+      var active = name === 'home' || name === 'ledger' || name === 'projects' || name === 'recon' || name === 'profile'
+        ? name
+        : (name.indexOf('project') === 0 || name.indexOf('pricebook') === 0) ? 'projects'
+        : (name === 'txn' || name === 'search') ? 'ledger'
+        : 'profile';
+      var gbar = document.createElement('div');
+      gbar.className = 'gtab';
+      gbar.innerHTML = GZ.ui.tabbar(active);
+      document.body.appendChild(gbar);
+      document.body.classList.add('has-gtab');
+      app.classList.add('has-gtab');
+      var mn = app.querySelector('main');
+      if (mn) mn.style.paddingBottom = 'calc(' + (app.querySelector('.dock') ? '166px' : '86px') + ' + var(--safe-bottom))';
+    }
+
+    /* 状态栏改成真机系统状态栏，只设置颜色与图标深浅 */
+    if (window.AndroidBridge && AndroidBridge.setStatusBar) {
+      document.documentElement.setAttribute('data-native', '1');
+      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      var isGreen = !!out.pin || name === 'home' || name === 'profile';
+      var barColor = isDark ? '#132420' : (isGreen ? '#1E4A38' : '#FDFAF3');
+      try { AndroidBridge.setStatusBar(barColor, !isDark && !isGreen); } catch (e) {}
+    }
+
+    if (def.mount) { try { def.mount(ctx); } catch (e) { console.error(e); } }
+    if (!out.keepScroll) window.scrollTo(0, 0);
+    /* 页面入场：切页时重置动画 */
+    app.classList.remove('page-in');
+    void app.offsetWidth;
+    app.classList.add('page-in');
+    lastPath = ctx.path;
+  };
+
+  window.addEventListener('hashchange', function () {
+    GZ.ui.closeSheet();
+    GZ.render();
+  });
+
+  document.addEventListener('click', function (e) {
+    var navA = e.target.closest('a[href^="#/"]');
+    if (navA && !e.metaKey && !e.ctrlKey && !e.shiftKey && navA.target !== '_blank') GZ.remember();
+    var back = e.target.closest('[data-back]');
+    if (back) {
+      e.preventDefault();
+      GZ.back();
+      return;
+    }
+    var go = e.target.closest('[data-go]');
+    if (go) { e.preventDefault(); GZ.go(go.getAttribute('data-go')); return; }
+    var actEl = e.target.closest('[data-act]');
+    if (actEl) {
+      var name = actEl.getAttribute('data-act');
+      if (GZ.actions[name]) {
+        e.preventDefault();
+        try { GZ.actions[name](actEl, e); } catch (err) { console.error(err); GZ.ui.toast('操作失败：' + err.message, 'err'); }
+        return;
+      }
+    }
+    if (e.target.closest('.eye-toggle')) { e.preventDefault(); GZ.ui.privacyToggle(); return; }
+    if (e.target.closest('.num') && document.documentElement.getAttribute('data-privacy') === '1') GZ.ui.peek();
+  });
+
+  /* 启动：恢复显示设置 */
+  GZ.boot = function () {
+    var st = GZ.store.get().settings || {};
+    var h = document.documentElement;
+    if (/[?&]noanim=1/.test(location.search)) h.classList.add('no-anim');
+    /* 手动主题优先；未手动设置(theme=null)时由 applyTheme 实时跟随系统深色 */
+    applyTheme(h, st);
+    if (st.wall) h.setAttribute('data-wall', '1'); else h.removeAttribute('data-wall');
+    h.setAttribute('data-privacy', st.privacy ? '1' : '0');
+    if (st.fontSize && st.fontSize !== 1) h.style.setProperty('--font-scale', st.fontSize);
+    GZ.render();
+  };
+})(window);
+
+/* 屏幕左缘侧滑：只回上一页，不参与页面内横向操作 */
+(function () {
+  var sx = 0, sy = 0, active = false;
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    var t = e.touches[0];
+    var sheet = document.getElementById('gz-sheet');
+    active = !(sheet && !sheet.hidden) && t.clientX <= 28;
+    if (active) { sx = t.clientX; sy = t.clientY; }
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (!active) return;
+    active = false;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - sx, dy = Math.abs(t.clientY - sy);
+    var cur = (location.hash || '#/home').replace(/^#\//, '').split('?')[0];
+    if (dx >= 64 && dy <= 48 && cur && cur !== 'home') GZ.back();
+  }, { passive: true });
+})();
+
+GZ.ready(GZ.boot);
+
+
+
+
+

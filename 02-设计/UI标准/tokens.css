@@ -1,0 +1,176 @@
+/* ============================================================
+   工账 GONGZHANG · 设计变量
+   色值回溯 logo标准/brand/README.md（定稿 v3）
+   主色 深松绿 #1E4A38 · 强调 朱红 #C0392B · 纸底 米白 #FDFAF3
+   v3 同步：账格线 #CDBB98、书脊暗部 #0F2A1D、深底朱红 #E8604A
+   ============================================================ */
+:root{
+  /* ── 品牌绿（深→浅） ───────────────────────── */
+  --world-950:#0F2A1D;   /* v3 书脊暗部 */
+  --world-900:#163828;   /* 深色面板 / 页头渐变 */
+  --world-800:#1E4A38;   /* 主色 · 卡片底 / 字标 */
+  --world-700:#2A5A45;
+  --world-600:#3C7058;
+  --world-400:#79A08C;
+  --world-200:#C9D8CE;
+  --world-100:#E4EDE6;
+  --world-50:#EFF4EF;
+
+  /* ── 纸与账格 ─────────────────────────────── */
+  --canvas:#F3EEE3;      /* 画布 / App 底 */
+  --surface:#FDFAF3;     /* 卡片 / 反白图形 */
+  --surface-2:#F8F3E7;   /* 次级面 */
+  --surface-3:#EFE7D6;   /* 选中 / 按下 */
+  --grid:#CDBB98;        /* v3 账格线 · 分隔线 */
+
+  /* ── 语义色 ───────────────────────────────── */
+  --accent-on-dark:#E8604A;  /* v3 深底朱红（浅朱红在深绿上只有 1.85:1） */
+  --link:var(--world-800);   /* 文字态主色：深色主题里会提亮 */
+  --accent:#C0392B;      /* 朱红 · 支出 / 逾期 / 危险 */
+  --accent-700:#9E2E22;
+  --accent-100:#F4DBD4;
+  --accent-50:#FAEAE6;
+
+  --ok:#1F6B4C;          /* 收入 / 已结清 */
+  --ok-700:#175540;
+  --ok-100:#D8E8DE;
+  --ok-50:#EAF3ED;
+
+  --warn:#8A6116;        /* 待确认 / 未结清 / 临近 */
+  --warn-700:#6F4D0E;
+  --warn-100:#EEDCBB;
+  --warn-50:#F8EFD9;
+
+  /* ── 文字 ─────────────────────────────────── */
+  --ink:#23302A;         /* 正文 · 墨色 */
+  --ink-2:#46544B;       /* 次级正文 */
+  --muted:#64685F;       /* 弱化文字（对比度 ≥ 4.5:1） */
+  --muted-2:#8B9086;     /* 仅装饰 / 禁用 */
+  --on-green:#FDFAF3;
+  --on-green-2:rgba(253,250,243,.72);
+  --on-green-3:rgba(253,250,243,.5);
+
+  /* ── 线 ───────────────────────────────────── */
+  --line:rgba(30,74,56,.14);
+  --line-soft:rgba(30,74,56,.08);
+  --line-strong:rgba(30,74,56,.26);
+  --line-cream:rgba(253,250,243,.16);
+  --line-cream-soft:rgba(253,250,243,.09);
+
+  /* ── 圆角（品牌：shell 24 / card 16 / control 10） ── */
+  --r-xl:24px;
+  --r-lg:16px;
+  --r-md:12px;
+  --r-sm:10px;
+  --r-xs:6px;
+  --r-pill:999px;
+
+  /* ── 阴影（低透明度 · 带主色绿调） ─────────────── */
+  --shadow-1:0 1px 2px rgba(30,40,32,.05);
+  --shadow-2:0 2px 6px rgba(30,40,32,.06), 0 12px 26px -14px rgba(22,56,40,.22);
+  --shadow-3:0 18px 44px -16px rgba(22,56,40,.32), 0 2px 8px rgba(22,56,40,.08);
+  --shadow-sheet:0 -12px 40px -12px rgba(22,56,40,.28);
+
+  /* ── 字体 ─────────────────────────────────── */
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;
+  --num:var(--font);
+
+  /* ── 字号阶梯（6 档，一屏内最多 5 档） ──────────── */
+  --t-11:12px;   /* 微：徽标 / 表头 / 单位 */
+  --t-12:12.5px;   /* 小：辅助信息 / 说明 */
+  --t-14:14.5px;   /* 正文 / 行标题 / 金额 */
+  --t-17:17px;     /* 卡片主数字 / 项目名 */
+  --t-19:19px;     /* 页面标题 / 统计值 */
+  --t-30:30px;     /* 首屏余额 */
+
+  /* ── 间距（4 的倍数） ────────────────────────── */
+  --s1:4px;  --s2:8px;  --s3:12px; --s4:16px;
+  --s5:20px; --s6:24px; --s8:32px; --s10:40px;
+
+  /* ── 版式尺寸 ─────────────────────────────── */
+  --screen-w:400px;
+  --pad:16px;
+  --statusbar-h:44px;
+  --appbar-h:56px;
+  --tabbar-h:58px;
+  --safe-bottom:22px;
+  --fab:56px;
+
+  /* ── 动效 ─────────────────────────────────── */
+  --ease:cubic-bezier(.2,.8,.2,1);          /* 标准减速曲线 */
+  --ease-out:cubic-bezier(.16,.84,.28,1);   /* 入场：快起慢收 */
+  --ease-spring:cubic-bezier(.34,1.4,.44,1);/* 弹性：按压回弹 */
+  --dur:180ms;        /* 通用 */
+  --dur-fast:120ms;   /* 按压 */
+  --dur-slow:320ms;   /* 入场 */
+  --stagger:45ms;     /* 列表错峰 */
+}
+
+/* ============================================================
+   主题：户外强光高对比（data-wall）/ 深色（data-theme）
+   由 theme.js 在 <head> 里同步点亮，避免闪白
+   ============================================================ */
+html[data-wall="1"]:not([data-theme="dark"]){
+  --ink:#0D150F;
+  --ink-2:#2A342C;
+  --muted:#3E463F;
+  --line:rgba(30,74,56,.30);
+  --line-soft:rgba(30,74,56,.18);
+  --line-strong:rgba(30,74,56,.48);
+  --grid:#B5A277;
+  --surface:#FFFDF8;
+  --canvas:#F0EADA;
+  --shadow-1:0 1px 2px rgba(20,30,24,.14);
+  --shadow-2:0 2px 8px rgba(20,30,24,.14);
+}
+
+html[data-theme="dark"]{
+  --world-800:#1F4E3A;
+  --world-700:#2C6A4E;
+  --world-600:#59A981;
+  --world-400:#7FBFA0;
+  --world-200:#2C4A3B;
+  --world-100:#1D362A;
+  --world-50:#13241C;
+  --link:#72C79C;
+
+  --canvas:#0B1512;
+  --surface:#132420;
+  --surface-2:#182C26;
+  --surface-3:#213A31;
+  --grid:#2C4235;
+
+  --ink:#E9EEE7;
+  --ink-2:#C4CFC5;
+  --muted:#9CA89C;
+  --muted-2:#71806F;
+  --on-green:#FDFAF3;
+  --on-green-2:rgba(253,250,243,.74);
+  --on-green-3:rgba(253,250,243,.52);
+
+  --line:rgba(233,238,231,.16);
+  --line-soft:rgba(233,238,231,.09);
+  --line-strong:rgba(233,238,231,.30);
+  --line-cream:rgba(253,250,243,.18);
+  --line-cream-soft:rgba(253,250,243,.08);
+
+  --accent:#E8604A;
+  --accent-700:#F2907C;
+  --accent-100:#4E2620;
+  --accent-50:#2C1714;
+
+  --ok:#5AC795;
+  --ok-700:#84DDB4;
+  --ok-100:#1D4634;
+  --ok-50:#0F2A1F;
+
+  --warn:#D9A63C;
+  --warn-700:#EAC87E;
+  --warn-100:#46371A;
+  --warn-50:#251E0F;
+
+  --shadow-1:0 1px 2px rgba(0,0,0,.5);
+  --shadow-2:0 2px 8px rgba(0,0,0,.45),0 12px 26px -14px rgba(0,0,0,.6);
+  --shadow-3:0 18px 44px -16px rgba(0,0,0,.7);
+  --shadow-sheet:0 -12px 40px -12px rgba(0,0,0,.6);
+}

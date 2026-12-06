@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:有数据, empty:空账本">
+<title>首页 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  /* 首页专属 */
+  .hdr-chip{font-size:var(--t-11);font-weight:600;padding:2px 7px;border-radius:5px;
+    background:rgba(253,250,243,.12);border:1px solid var(--line-cream);color:var(--on-green-2);
+    margin-left:6px;vertical-align:2px;white-space:nowrap}
+  .hdr-btn{display:inline-flex;align-items:center;gap:5px;height:44px;padding:0 12px;
+    border-radius:var(--r-pill);border:1px solid var(--line-cream);color:var(--on-green);
+    font-size:var(--t-11);font-weight:600;background:rgba(253,250,243,.06)}
+  .hdr-btn:active{background:rgba(253,250,243,.14)}
+  .todo .badge{min-width:44px;justify-content:center}
+  .overdue{color:var(--accent);font-weight:600}
+  /* 空账本状态 */
+</style>
+</head>
+<body>
+
+<!-- 金额隐私开关（点余额卡上的眼睛切换，纯 CSS 状态） -->
+<input type="checkbox" id="hide-amt" class="hide-input" aria-label="隐藏所有金额">
+<!-- 顶部：状态栏 + 品牌页头 -->
+<div class="top top--brand">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar appbar--tall">
+    <div class="appbar-l">
+      <img class="brandmark" src="assets/brand/gz-logo-icon-small.svg" alt="工账 Logo" width="32" height="32">
+      <div class="grow">
+        <div class="apptitle">工账<span class="hdr-chip">陈工长</span></div>
+        <div class="appsub">2025年5月18日 周日 · 现场施工中</div>
+      </div>
+    </div>
+    <div class="appbar-r">
+      <a class="hdr-btn" href="projects.html">
+        <i class="ic ic--14 ic-e-project"></i>4 个项目
+      </a>
+    </div>
+  </header>
+</div>
+
+<main class="main main--withtab">
+
+  <!-- ── 1. 今日待办 ───────────────────────── -->
+  <section class="card card--todo only-data" aria-labelledby="todo-h">
+    <div class="card-hd">
+      <h2 id="todo-h"><i class="ic ic--16 ic-bell"></i>今日待办<span class="badge b-accent">7 项</span></h2>
+      <a class="r" href="reconciliation.html">收付款待办<i class="ic ic--14 ic-chr-s"></i></a>
+    </div>
+
+    <a class="todo" data-key="cizhuan" href="reconciliation.html?focus=cp-cizhuan">
+      <div class="todo-top">
+        <span class="badge b-warn">待确认</span>
+        <span class="todo-t">瓷砖东哥 · 泥工辅材</span>
+        <span class="todo-amt num minus">¥2,850.00</span>
+      </div>
+      <div class="todo-bot">
+        <span class="todo-meta">保利天悦 12-201 · 已付待业主确认</span>
+        <span class="btn btn--sm btn--ghost">处理</span>
+      </div>
+    </a>
+
+    <a class="todo" data-key="mugong" href="reconciliation.html?focus=cp-mugong">
+      <div class="todo-top">
+        <span class="badge b-warn">待付款</span>
+        <span class="todo-t">木工老张 · 工人工费</span>
+        <span class="todo-amt num minus">¥5,300.00</span>
+      </div>
+      <div class="todo-bot">
+        <span class="todo-meta">保利天悦 12-201 雅苑全案<i>·</i>约定 05-18 结清</span>
+        <span class="btn btn--sm btn--ghost">处理</span>
+      </div>
+    </a>
+
+    <a class="todo" data-key="nigong" href="reconciliation.html?focus=cp-nigong">
+      <div class="todo-top">
+        <span class="badge b-warn">待付款</span>
+        <span class="todo-t">泥工老李班组 · 工人工费</span>
+        <span class="todo-amt num minus">¥4,600.00</span>
+      </div>
+      <div class="todo-bot">
+        <span class="todo-meta">绿城西溪诚园 5-802 现代极简<i>·</i>约定 05-17 结清</span>
+        <span class="btn btn--sm btn--ghost">处理</span>
+      </div>
+    </a>
+
+    <a class="todo" data-key="jinpai" href="reconciliation.html?focus=cp-jinpai">
+      <div class="todo-top">
+        <span class="badge b-accent">已逾期</span>
+        <span class="todo-t">金牌管业供销部 · 五金电料</span>
+        <span class="todo-amt num minus">¥7,800.00</span>
+      </div>
+      <div class="todo-bot">
+        <span class="todo-meta">保利天悦 12-201<i>·</i><span class="overdue">约定 05-15 已逾期 3 天</span></span>
+        <span class="btn btn--sm btn--ghost">处理</span>
+      </div>
+    </a>
+
+    <a class="todo" data-key="node-niwa" href="project-detail.html">
+      <div class="todo-top">
+        <span class="badge b-neutral">临近节点</span>
+        <span class="todo-t">泥瓦铺贴节点款</span>
+        <span class="todo-amt num">¥114,000.00</span>
+      </div>
+      <div class="todo-bot">
+        <span class="todo-meta">保利天悦 12-201 · 05-24 交付，还有 6 天</span>
+        <span class="btn btn--sm btn--ghost">处理</span>
+      </div>
+    </a>
+    <a class="todo" data-key="node-shuidian" href="project-detail.html">
+      <div class="todo-top">
+        <span class="badge b-accent">已逾期</span>
+        <span class="todo-t">水电节点款</span>
+        <span class="todo-amt num">¥53,000.00</span>
+      </div>
+      <div class="todo-bot">
+        <span class="todo-meta">保利天悦 12-201<i>·</i><span class="overdue">已收 42,000 / 95,000，约定 05-12 逾期 6 天</span></span>
+        <span class="btn btn--sm btn--ghost">处理</span>
+      </div>
+    </a>
+
+    <a class="todo" data-key="bill" href="settlement.html">
+      <div class="todo-top">
+        <span class="badge b-warn">待付款</span>
+        <span class="todo-t">泥工师傅 · 结算单</span>
+        <span class="todo-amt num minus">¥19,246.60</span>
+      </div>
+      <div class="todo-bot">
+        <span class="todo-meta">保利天悦 12-201 · 已付 4,227.55 / 23,474.15</span>
+        <span class="btn btn--sm btn--ghost">处理</span>
+      </div>
+    </a>
+  </section>
+
+  <!-- 空账本 -->
+  <section class="only-empty">
+    <div class="card" style="margin-top:var(--s6)">
+      <div class="empty">
+        <i class="ic ic-e-book empty-ico"></i>
+        <p class="empty-t">账本还是空的</p>
+        <p class="empty-s">记下第一笔工人工费或进度款，本月收支与待办会自动汇总。</p>
+        <a class="btn btn--primary" href="entry.html"><i class="ic ic--18 ic-plus"></i>记第一笔</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 2. 本月收支概览 ───────────────────── -->
+  <section class="sec only-data">
+    <div class="card">
+      <div class="card-hd">
+        <h2>2025年5月收支概览<span class="badge b-neutral">现金口径</span></h2>
+        <span class="r">截至今日</span>
+      </div>
+      <div class="card-bd">
+        <div class="balance">
+          <div class="k">可用资金总余额
+            <label class="eye-toggle" for="hide-amt">
+              <i class="ic ic--14 ic-eye ic-on"></i>
+              <i class="ic ic--14 ic-eye-off ic-off"></i>
+            </label>
+          </div>
+          <div class="v num">¥181,822.45</div>
+          <div class="n">上月末余额 139,300.00 ＋ 本月已收 － 本月已付</div>
+          <svg class="wm" viewBox="0 0 176 192" aria-hidden="true">
+            <rect width="176" height="48" rx="24"/>
+            <rect x="66" y="48" width="44" height="120" rx="22"/>
+            <rect y="144" width="176" height="48" rx="24"/>
+          </svg>
+        </div>
+
+        <div class="tiles">
+          <div class="tile tile--in">
+            <div class="tile-k"><i class="ic ic--14 ic-arr" style="transform:rotate(45deg)"></i>本月已收</div>
+            <div class="tile-v num plus">+77,000.00</div>
+          </div>
+          <div class="tile tile--out">
+            <div class="tile-k"><i class="ic ic--14 ic-arr" style="transform:rotate(-45deg)"></i>本月已支</div>
+            <div class="tile-v num minus">-34,477.55</div>
+          </div>
+          <div class="tile">
+            <div class="tile-k"><i class="ic ic--14 ic-e-book"></i>当月结余</div>
+            <div class="tile-v num plus">+42,522.45</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-ft">
+        <a class="card-link" href="transactions.html">进入流水明细与月份对账<i class="ic ic--14 ic-chr-s"></i></a>
+      </div>
+    </div>
+
+    <div class="quick">
+      <a class="qbtn" href="entry.html?state=expense">
+        <span class="qi qi--out"><i class="ic ic--18 ic-arr" style="transform:rotate(-45deg)"></i></span>
+        <span class="grow">
+          <span class="qt">记一笔支出</span>
+          <span class="qs">工费 / 材料 / 杂费</span>
+        </span>
+      </a>
+      <a class="qbtn" href="entry.html?state=income">
+        <span class="qi qi--in"><i class="ic ic--18 ic-arr" style="transform:rotate(45deg)"></i></span>
+        <span class="grow">
+          <span class="qt">记一笔收入</span>
+          <span class="qs">进度款 / 预付款</span>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ── 3. 最近收支流水 ───────────────────── -->
+  <section class="sec only-data">
+    <div class="sec-hd">
+      <div class="sec-t">最近收支流水<span class="n">6 笔</span></div>
+      <a class="sec-meta" href="transactions.html">全部流水<i class="ic ic--14 ic-chr-s"></i></a>
+    </div>
+
+    <div class="card">
+      <a class="flow" href="transaction-detail.html">
+        <div class="flow-top">
+          <span class="flow-t">工人工费 · 结算单付款</span>
+          <span class="flow-amt num minus">-4,227.55</span>
+        </div>
+        <div class="flow-bot">
+          <span class="flow-pj">保利天悦 12-201</span>
+          <span class="flow-s">泥工师傅 · 建设银行卡</span>
+          <span class="badge b-ok">已结清</span>
+        </div>
+      </a>
+      <a class="flow" href="transaction-detail.html">
+        <div class="flow-top">
+          <span class="flow-t">工人工费</span>
+          <span class="flow-amt num minus">-5,300.00</span>
+        </div>
+        <div class="flow-bot">
+          <span class="flow-pj">保利天悦 12-201</span>
+          <span class="flow-s">木工老张 · 微信零钱</span>
+          <span class="badge b-warn">未结清</span>
+        </div>
+      </a>
+      <a class="flow" href="transaction-detail.html">
+        <div class="flow-top">
+          <span class="flow-t">工程进度款</span>
+          <span class="flow-amt num plus">+42,000.00</span>
+        </div>
+        <div class="flow-bot">
+          <span class="flow-pj">保利天悦 12-201</span>
+          <span class="flow-s">业主王先生 · 建设银行卡</span>
+          <span class="badge b-ok">已结清</span>
+        </div>
+      </a>
+      <a class="flow" href="transaction-detail.html">
+        <div class="flow-top">
+          <span class="flow-t">泥工辅材</span>
+          <span class="flow-amt num minus">-2,850.00</span>
+        </div>
+        <div class="flow-bot">
+          <span class="flow-pj">保利天悦 12-201</span>
+          <span class="flow-s">瓷砖东哥 · 建设银行卡</span>
+          <span class="badge b-warn">待确认</span>
+        </div>
+      </a>
+      <a class="flow" href="transaction-detail.html">
+        <div class="flow-top">
+          <span class="flow-t">工人工费 · 结算单付款</span>
+          <span class="flow-amt num minus">-4,227.55</span>
+        </div>
+        <div class="flow-bot">
+          <span class="flow-pj">保利天悦 12-201</span>
+          <span class="flow-s">泥工师傅 · 建设银行卡</span>
+          <span class="badge b-ok">已结清</span>
+        </div>
+      </a>
+      <a class="flow" href="transaction-detail.html">
+        <div class="flow-top">
+          <span class="flow-t">工人工费</span>
+          <span class="flow-amt num minus">-4,600.00</span>
+        </div>
+        <div class="flow-bot">
+          <span class="flow-pj">绿城西溪诚园</span>
+          <span class="flow-s">泥工老李班组 · 招商银行卡</span>
+          <span class="badge b-warn">未结清</span>
+        </div>
+      </a>
+      <a class="flow" href="transaction-detail.html">
+        <div class="flow-top">
+          <span class="flow-t">内部调账</span>
+          <span class="flow-amt num">15,000.00</span>
+        </div>
+        <div class="flow-bot">
+          <span class="flow-pj">建设银行卡 → 微信零钱</span>
+          <span class="flow-s">提备用金 · 不计损益</span>
+          <span class="badge b-transfer">调账</span>
+        </div>
+      </a>
+      <div class="card-ft">
+        <a class="card-link" href="transactions.html">查看全部流水<i class="ic ic--14 ic-chr-s"></i></a>
+      </div>
+    </div>
+  </section>
+
+  <p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s2)">工账 · 现场工簿系统 · 账目本地保存</p>
+</main>
+
+<!-- 底部：浮动记账键 + 标签栏 -->
+<div class="dock">
+  <a class="fab" href="entry.html" aria-label="记一笔">
+    <i class="ic ic-fab ic--24"></i>
+  </a>
+  <nav class="tabbar" aria-label="主导航">
+    <a class="tab on" href="home.html" aria-current="page">
+      <i class="ic tab-ico off ic-tab-home"></i>
+      <i class="ic tab-ico on ic-tab-home-on"></i>
+      <span class="tab-lb">首页</span>
+    </a>
+    <a class="tab" href="transactions.html">
+      <i class="ic tab-ico off ic-tab-flow"></i>
+      <i class="ic tab-ico on ic-tab-flow-on"></i>
+      <span class="tab-lb">流水</span>
+    </a>
+    <a class="tab" href="projects.html">
+      <i class="ic tab-ico off ic-tab-pj"></i>
+      <i class="ic tab-ico on ic-tab-pj-on"></i>
+      <span class="tab-lb">项目</span>
+    </a>
+    <a class="tab" href="reconciliation.html">
+      <i class="ic tab-ico off ic-tab-rec"></i>
+      <i class="ic tab-ico on ic-tab-rec-on"></i>
+      <span class="tab-badge num">7</span>
+      <span class="tab-lb">对账</span>
+    </a>
+    <a class="tab" href="profile.html">
+      <i class="ic tab-ico off ic-tab-me"></i>
+      <i class="ic tab-ico on ic-tab-me-on"></i>
+      <span class="tab-lb">我的</span>
+    </a>
+  </nav>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

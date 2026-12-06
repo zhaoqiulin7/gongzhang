@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  工账 GONGZHANG · 定稿 v3 · 图标（浅底主标）· 唯一矢量真源
+  画布 432 × 432 · 基础单位 v = 4（432 = 108v）· 纯矢量
+  v3 相对 v2 的改动（构造原则全部保留）：
+  - 书脊 72 → 64（18v → 16v），账页 360 → 368
+  - 账格线 8 → 12（3v），右端 408 → 400（左右各留 32），色 #E3DCCB → #CDBB98（对比度 1.31:1 → 1.81:1）
+  - 工字 176×192 → 192×192（48v × 48v），竖笔 44 → 48，横竖同宽 48（12v）
+  - 横笔轴仍是 y=144 / 288（S/3），与账格轴逐线重合；字框中心 (248, 216) 与账页中心重合
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" shape-rendering="geometricPrecision">
+  <title>工账 Logo · 定稿 v3 · 浅底主标 · 账本工牌</title>
+  <defs>
+    <clipPath id="gz-card-clip" clipPathUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="432" height="432" rx="96" ry="96"/>
+    </clipPath>
+  </defs>
+
+  <!-- 卡片底：432 方，圆角 96（24v） -->
+  <rect x="0" y="0" width="432" height="432" rx="96" fill="#FDFAF3"/>
+
+  <!-- 书脊：可见宽 64（16v），右沿直切于 x=64；左右上下各外扩 8，由卡片轮廓精确裁切 -->
+  <g clip-path="url(#gz-card-clip)">
+    <rect x="-8" y="-8" width="72" height="448" fill="#1E4A38"/>
+  </g>
+
+  <!-- 账格线：x 96→400（左右各留 32），厚 12，轴心 y=144 / 288，间距 144 = S/3 -->
+  <rect x="96" y="138" width="304" height="12" rx="6" fill="#CDBB98"/>
+  <rect x="96" y="282" width="304" height="12" rx="6" fill="#CDBB98"/>
+
+  <!-- 工字：192 × 192（48v），居中于账页 (248, 216)；横笔 48、竖笔 48，端头一律半宽圆 -->
+  <rect x="152" y="120" width="192" height="48" rx="24" fill="#1E4A38"/>
+  <rect x="224" y="120" width="48" height="168" rx="24" fill="#1E4A38"/>
+  <rect x="152" y="264" width="192" height="48" rx="24" fill="#C0392B"/>
+</svg>

@@ -1,0 +1,265 @@
+package com.gongzhang.app;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.view.View;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.CancellationSignal;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+
+/** 工账 · Android WebView 外壳：加载 assets/app，提供文件保存与导入选择。 */
+public class MainActivity extends Activity {
+    private WebView web;
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int REQ_FILE = 1001;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        getWindow().setStatusBarColor(0xFF1E4A38);
+        getWindow().setNavigationBarColor(0xFF1E4A38);
+
+        web = new WebView(this);
+        web.setBackgroundColor(0xFFF3EEE3);
+        /* Android 15+ 强制 edge-to-edge：给 WebView 加系统栏内边距，避免内容压住状态栏 */
+        if (Build.VERSION.SDK_INT >= 35) {
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().getDecorView().setBackgroundColor(0xFF1E4A38);
+            web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                    v.setPadding(0, bars.top, 0, bars.bottom);
+                    return insets;
+                }
+            });
+        }
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setTextZoom(100);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (url != null && (url.startsWith("tel:") || url.startsWith("mailto:"))) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+                    return true;
+                }
+                return false;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = cb;
+                try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    String[] accept = params == null ? null : params.getAcceptTypes();
+                    boolean image = accept != null && accept.length > 0 && accept[0].indexOf("image") >= 0;
+                    i.setType(image ? "image/*" : "*/*");
+                    startActivityForResult(Intent.createChooser(i, image ? "选择照片" : "选择备份文件"), REQ_FILE);
+                    return true;
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+            }
+        });
+        setContentView(web);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                new OnBackInvokedCallback() {
+                    @Override public void onBackInvoked() { onBackPressed(); }
+                });
+        }
+        web.loadUrl("file:///android_asset/app/index.html");
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("(function(){try{return (window.GZ&&GZ.back)?(GZ.back()?'1':'0'):'0'}catch(e){return '0'}})()", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String v) {
+                if (!"\"1\"".equals(v)) {
+                    if (web.canGoBack()) web.goBack(); else finish();
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_FILE && filePathCallback != null) {
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                result = new Uri[]{ data.getData() };
+            }
+            filePathCallback.onReceiveValue(result);
+            filePathCallback = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    private class Bridge {
+        /** WebView 91 / Android 9 下 matchMedia 不反映 cmd uimode night，回退读取系统 uiMode。 */
+        @JavascriptInterface
+        public boolean isSystemDark() {
+            int night = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return night == Configuration.UI_MODE_NIGHT_YES;
+        }
+
+        @JavascriptInterface
+        public void saveFile(String name, String base64, String mime) {
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    v.put(MediaStore.Downloads.MIME_TYPE, mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (uri != null) {
+                        OutputStream os = getContentResolver().openOutputStream(uri);
+                        os.write(bytes);
+                        os.close();
+                        toast("已保存到「下载」：" + name);
+                        return;
+                    }
+                }
+                File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (dir == null) dir = getFilesDir();
+                File f = new File(dir, name);
+                FileOutputStream os = new FileOutputStream(f);
+                os.write(bytes);
+                os.close();
+                toast("已保存：" + f.getAbsolutePath());
+            } catch (Exception e) {
+                toast("保存失败：" + e.getMessage());
+            }
+        }
+
+        @JavascriptInterface
+        public boolean biometricAvailable() {
+            if (Build.VERSION.SDK_INT < 29) return false;
+            try {
+                BiometricManager bm = getSystemService(BiometricManager.class);
+                return bm != null && bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void requestBiometric() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (Build.VERSION.SDK_INT < 28) { evaluate("GZ.onBiometric(false)"); return; }
+                    try {
+                        BiometricPrompt.Builder b = new BiometricPrompt.Builder(MainActivity.this)
+                            .setTitle("解锁工账")
+                            .setSubtitle("验证指纹或手机锁屏密码")
+                            .setNegativeButton("取消", getMainExecutor(), new android.content.DialogInterface.OnClickListener() {
+                                @Override public void onClick(android.content.DialogInterface d, int i) { evaluate("GZ.onBiometric(false)"); }
+                            });
+                        if (Build.VERSION.SDK_INT >= 30) {
+                            b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+                        }
+                        BiometricPrompt prompt = b.build();
+                        prompt.authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                                evaluate("GZ.onBiometric(true)");
+                            }
+                            @Override public void onAuthenticationError(int code, CharSequence msg) {
+                                evaluate("GZ.onBiometric(false)");
+                            }
+                            @Override public void onAuthenticationFailed() { }
+                        });
+                    } catch (Exception e) {
+                        evaluate("GZ.onBiometric(false)");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setStatusBar(final String hex, final boolean darkIcons) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        getWindow().setStatusBarColor(Color.parseColor(hex));
+                        View dv = getWindow().getDecorView();
+                        int flags = dv.getSystemUiVisibility();
+                        if (darkIcons) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        dv.setSystemUiVisibility(flags);
+                    } catch (Exception e) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void toastMsg(String msg) { toast(msg); }
+
+        @JavascriptInterface
+        public String appVersion() { return "1.5.0"; }
+
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(new Runnable() { @Override public void run() { finish(); } });
+        }
+    }
+
+    private void evaluate(final String js) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() { if (web != null) web.evaluateJavascript(js, null); }
+        });
+    }
+
+    private void toast(final String msg) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() { Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show(); }
+        });
+    }
+}
+
+

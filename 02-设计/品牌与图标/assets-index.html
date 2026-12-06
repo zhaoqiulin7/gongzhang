@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>工账 · 切图总表与素材包</title>
+<style>
+:root{--brand:#1E4A38;--danger:#B3453A;--paper:#FDFAF3;--canvas:#F3EEE3;--soft:#F5F1E7;
+--ink:#23302A;--ink2:#5C6058;--ink3:#8A8F84;--line:#E3DCCB;--live:#2C6B4F}
+*{box-sizing:border-box}
+body{margin:0;padding:44px 40px 80px;background:var(--canvas);color:var(--ink);
+font:14px/1.72 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto}
+header{border-bottom:2px solid var(--brand);padding-bottom:22px;margin-bottom:34px}
+h1{font-size:27px;font-weight:750;margin:0 0 8px;letter-spacing:-.4px}
+h1 small{font-size:13px;font-weight:500;color:var(--ink2);margin-left:10px;letter-spacing:0}
+.sub{color:var(--ink2);font-size:13.5px;margin:0}
+h2{font-size:16px;font-weight:700;margin:38px 0 14px;padding-left:11px;border-left:3px solid var(--brand)}
+h2 .cnt{font-size:12px;font-weight:500;color:var(--ink2);margin-left:8px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0 30px}
+.kpi div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.kpi b{display:block;font-size:26px;font-weight:750;color:var(--brand);line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:12px;color:var(--ink2);margin-top:5px}
+.note{background:var(--soft);border-radius:14px;padding:16px 20px;font-size:13.4px;margin:18px 0}
+.note b{color:var(--brand)}
+.note.warn{background:#F6EAD8;color:#8A5A12}
+.note.warn b{color:#8A5A12}
+.note.ok{background:#E8F0E9;color:#1E4A38}
+.note.ok b{color:#1E4A38}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{display:flex;gap:16px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pv{flex:0 0 76px;height:76px;display:flex;align-items:center;justify-content:center;
+border-radius:10px;background:var(--soft);padding:10px}
+.pv svg{width:100%;height:100%}
+.meta{flex:1;min-width:0}
+.meta b{display:block;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--brand);word-break:break-all}
+.meta .k{font-size:11.5px;color:var(--ink3);font-family:ui-monospace,Menlo,Consolas,monospace}
+.meta dl{margin:6px 0 0;font-size:11.8px;line-height:1.55}
+.meta dt{float:left;clear:left;width:62px;color:var(--ink3)}
+.meta dd{margin:0 0 2px 62px;color:var(--ink2)}
+.meta dd.orig{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;word-break:normal;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;background:var(--paper);border-radius:14px;overflow:hidden;
+font-size:13px;margin-top:6px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-size:12px;font-weight:650;color:var(--ink2);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;font-weight:650;color:var(--brand)}
+td.orig{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--ink2)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
+ol,ul{margin:8px 0 0;padding-left:22px}li{margin-bottom:6px}
+.foot{margin-top:46px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3)}
+/* 深色预览开关：纯 CSS，无 JS */
+#dk{position:fixed;right:24px;top:20px;z-index:9}
+#dk + label{position:fixed;right:24px;top:20px;z-index:10;cursor:pointer;background:var(--paper);
+border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:12.5px;color:var(--ink2)}
+#dk:checked + label{background:var(--brand);color:var(--paper);border-color:var(--brand)}
+#dk,#dk:checked + label{transition:.18s}
+#dk:checked ~ .wrap .pv{background:#1C2420;color:#9FD4B6}
+#dk:checked ~ .wrap .card,#dk:checked ~ .wrap table{background:#1C2420;border-color:#2E3831;color:#F2EDE0}
+</style></head><body>
+<input type="checkbox" id="dk" hidden><label for="dk">深色预览</label>
+<div class="wrap">
+<header>
+  <h1>切图总表与素材包 <small>第二层交付 · B 方案（程序化产出）</small></h1>
+  <p class="sub">16 页设计稿的切图需求汇总、去重、归一后实际产出。所有 SVG 位于 <code>design/assets/icons/</code>，可用 <code>gen_assets.py</code> 重跑复现。</p>
+</header>
+
+<div class="kpi">
+  <div><b>49</b><span>原 16 页清单条目</span></div>
+  <div><b>43</b><span>去重后文件（全部 SVG）</span></div>
+  <div><b>2</b><span>必须位图的例外</span></div>
+  <div><b>0</b><span>无法矢量的图标</span></div>
+</div>
+
+<div class="note">
+<b>结论：图标类素材 100% 可矢量化。</b>清单 49 行里有大量同形不同名——同一个返回箭头在四页里叫了四个名字，同一个关闭 ✕ 有 28 / 32 / 40 三种尺寸。其中 8 组共涉及 39 个图标，合并后只剩 21 个（省 18），加上 22 个本来就唯一的项，共产出 <b>43 个 SVG 文件</b>；另有 2 个 iOS 启动整图必须留 PNG。
+</div>
+
+<h2>使用约束 <span class="cnt">三条，开发照做即可</span></h2>
+<div class="note">
+<ol>
+<li><b>口径是 750。</b>所有 <code>viewBox</code> 用 750 口径像素（= 逻辑 pt × 2）。开发按 <code>viewBox</code> 等比缩放到实际 pt 使用，不要按文件里的数字直接当 dp。<b>图标口径与画板口径无关</b>：V3.0 画板是 1200 宽，图标仍是 750 口径矢量坐标，引用时按 dp 给尺寸（如 24dp），两者不需要互相换算。</li>
+<li><b>颜色走 <code>currentColor</code>。</b>除 <code>brand_mark</code> 与 <code>brand_mark_light</code> 外，全部图标不含写死色值，描边与填充都是 <code>currentColor</code>。深浅色切换只需改父级 <code>color</code>，无需两套资源。<b>不要给图标单独写 <code>stroke</code> 颜色</b>，会破坏主题联动。两个品牌件是定稿图标，定色输出，不走 <code>currentColor</code>。</li>
+<li><b>Android 需转 vector drawable。</b>把 SVG 的 <code>currentColor</code> 换成 <code>?attr/colorControlNormal</code>（或对应的主题色属性），否则不跟随深色模式。<code>stroke-width</code> 保持原值。</li>
+<li><b>矢量件不进密度桶。</b>Android 五档密度（mdpi → xxxhdpi）对本包全部 <b>43 个 SVG</b> 通用，只需一套文件；按 <code>viewBox</code> 交给系统缩放。<b>只有位图件才需要分档</b>，见下节。</li>
+</ol>
+</div>
+
+<h2>Android 密度桶 <span class="cnt">五档 · 矢量通用 / 位图分档</span></h2>
+<div class="note">
+<b>口径对照：</b>mdpi 1x · hdpi 1.5x · xhdpi 2x · xxhdpi 3x · xxxhdpi 4x。本包 43 个图标都是 SVG，<b>五档通用、不产出五个文件</b>；每张卡片标「矢量通用（五档密度）」即表示该件覆盖全部五档。开发按 <code>viewBox</code> 等比缩放即可，<code>stroke-width</code> 随之等比。<br>
+<b>不要把 750 口径当位图尺寸。</b>图标文件里的数字是矢量坐标，不是 mdpi 像素，也不是 1200 画板像素——按 dp 使用，由系统按当前密度桶出像素。
+</div>
+<table><thead><tr><th>密度桶</th><th>倍率</th><th>矢量图标（43 个）</th><th>位图件（2 张 iOS 整图）</th></tr></thead>
+<tbody>
+<tr><td>mdpi</td><td class="num">1x</td><td>通用，一套文件</td><td>不产出（仅 iOS）</td></tr>
+<tr><td>hdpi</td><td class="num">1.5x</td><td>通用，一套文件</td><td>不产出（仅 iOS）</td></tr>
+<tr><td>xhdpi</td><td class="num">2x</td><td>通用，一套文件</td><td>iOS @2x（按机型尺寸）</td></tr>
+<tr><td>xxhdpi</td><td class="num">3x</td><td>通用，一套文件</td><td>iOS @3x（按机型尺寸）</td></tr>
+<tr><td>xxxhdpi</td><td class="num">4x</td><td>通用，一套文件</td><td>不产出（仅 iOS）</td></tr>
+</tbody></table>
+<div class="note warn">
+<b>Android 侧没有位图档位任务。</b>page-01 已拍板：Android 12+ 启动屏只接受一张图标 + 背景色，字标与 Slogan 由紧随的自定义屏绘制，<b>不出整图</b>。因此原计划「补 5 档 splash 位图」作废——Android 启动图标走自适应图标体系（下节），iOS 整图只出 @1x/@2x/@3x 且按机型尺寸，不烘焙 1200 × 2670。
+</div>
+
+<h2>自适应图标 <span class="cnt">108dp 画布 / 72dp 可见 / 66dp 安全区</span></h2>
+<div class="note">
+<b>自适应图标改成独立的前景 / 背景两层</b>：画布 432 = 108dp × 4（xxxhdpi 基准），安全圆 264 = 66dp × 4。前景 <code>gz-logo-adaptive-foreground.svg</code> 只放工字与朱红，内容已收在安全圆内；背景 <code>gz-logo-adaptive-background.svg</code> 为 <code>#1E4A38</code> 满版。桌面图标按设备遮罩裁切，任何遮罩都不会切到几何。
+</div>
+<table><thead><tr><th>区域</th><th>dp</th><th>mdpi 1x</th><th>hdpi 1.5x</th><th>xhdpi 2x</th><th>xxhdpi 3x</th><th>xxxhdpi 4x</th></tr></thead>
+<tbody>
+<tr><td>画布（foreground/background 层）</td><td class="num">108</td><td class="num">108</td><td class="num">162</td><td class="num">216</td><td class="num">324</td><td class="num">432</td></tr>
+<tr><td><b>可见区</b>（圆形遮罩直径）</td><td class="num">72</td><td class="num">72</td><td class="num">108</td><td class="num">144</td><td class="num">216</td><td class="num">288</td></tr>
+<tr><td><b>安全区</b>（关键几何边界）</td><td class="num">66</td><td class="num">66</td><td class="num">99</td><td class="num">132</td><td class="num">198</td><td class="num">264</td></tr>
+</tbody></table>
+<div class="note ok">
+<b>落地方式：</b>前景层引 <code>gz-logo-adaptive-foreground.svg</code>（只有工字与朱红，内容已收在 264 安全圆内）；背景层引 <code>gz-logo-adaptive-background.svg</code>（<code>#1E4A38</code> 满版）。<code>adaptive-icon</code> 只提供矢量源与色值，五档像素由构建工具生成。<b>圆形遮罩是系统行为，不要在矢量源里画圆</b>——画了会与系统遮罩叠加成双层。<br><b>不要把整枚浅底主标塞进前景：</b>书脊贴卡片左沿，圆形遮罩必切；徽章版与前景区分文件，就是为了避开这一点。
+</div>
+
+<h2>导航与箭头 <span class="cnt">9 个</span></h2><div class="grid"><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 44">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 4 L4 22 L20 40"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_back</b><span class="k">24 × 44 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>05 / 08 / 10 / 15 / 16</dd><dt>原页命名</dt><dd class="orig">ic_back（05）· nav_back（08）· icon_back（10）· ico_back（15）· ic_back（16）</dd><dt>尺寸归一</dt><dd>28–44 高不等 → 统一 24 × 44</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 9 L31 31"/>
+    <path d="M31 9 L9 31"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_close</b><span class="k">40 × 40 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>08 / 14 / 16</dd><dt>原页命名</dt><dd class="orig">pv_close（32×32）· ico_close（28×28）· ic_close（40×40）</dd><dt>尺寸归一</dt><dd>→ 统一 40 × 40</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="22" r="3.2" fill="currentColor" stroke="none"/>
+    <circle cx="22" cy="22" r="3.2" fill="currentColor" stroke="none"/>
+    <circle cx="34" cy="22" r="3.2" fill="currentColor" stroke="none"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_more</b><span class="k">44 × 44 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>15 / 16</dd><dt>原页命名</dt><dd class="orig">ico_more（16×16）· ic_more_dots（44×44）</dd><dt>尺寸归一</dt><dd>→ 统一 44 × 44</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 4 L17 12 L9 20"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_chevron_right_sm</b><span class="k">24 × 24 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>14</dd><dt>原页命名</dt><dd class="orig">chev_right（24×24）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 7 L28 20 L15 33"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_chevron_right</b><span class="k">40 × 40 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>16</dd><dt>原页命名</dt><dd class="orig">ic_chev_right（40×40）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 7 L12 20 L25 33"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_chevron_left</b><span class="k">40 × 40 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>16</dd><dt>原页命名</dt><dd class="orig">ic_chev_left（40×40）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 5.5 L8 10.5 L13 5.5"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_chevron_down</b><span class="k">16 × 16 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>09</dd><dt>原页命名</dt><dd class="orig">ic_chev_down（16×16）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 56">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 6 L6 28 L22 50"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_arrow_left</b><span class="k">32 × 56 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>06 / 08</dd><dt>原页命名</dt><dd class="orig">ic_arrow_left（28×44）· pv_arrow_l（32×56）</dd><dt>尺寸归一</dt><dd>→ 统一 32 × 56</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 56">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 6 L26 28 L10 50"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_arrow_right</b><span class="k">32 × 56 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>06 / 08</dd><dt>原页命名</dt><dd class="orig">ic_arrow_right（28×44）· pv_arrow_r（32×56）</dd><dt>尺寸归一</dt><dd>→ 统一 32 × 56</dd></dl></div></div></div>
+<h2>功能图标 <span class="cnt">15 个</span></h2><div class="grid"><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="15" cy="15" r="9.5"/>
+    <path d="M22 22 L31 31"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_search</b><span class="k">36 × 36 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>04</dd><dt>原页命名</dt><dd class="orig">ic_search（36×36）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 6 L16 16"/>
+    <path d="M16 6 L6 16"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_clear</b><span class="k">22 × 22 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>04</dd><dt>原页命名</dt><dd class="orig">ic_clear（22×22）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 9 V35"/>
+    <path d="M9 22 H35"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_plus</b><span class="k">44 × 44 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>06</dd><dt>原页命名</dt><dd class="orig">ic_plus（44×44）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+  <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M26 13 V39"/>
+    <path d="M13 26 H39"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_fab_plus</b><span class="k">52 × 52 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03</dd><dt>原页命名</dt><dd class="orig">ic_fab_plus（52×52）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 22 C11 11, 33 11, 41 22 C33 33, 11 33, 3 22 Z"/>
+    <circle cx="22" cy="22" r="5.5"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_eye</b><span class="k">44 × 44 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 10</dd><dt>原页命名</dt><dd class="orig">ic_eye（44×44）· icon_eye（34×34）</dd><dt>尺寸归一</dt><dd>→ 统一 44 × 44</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 22 C11 11, 33 11, 41 22 C33 33, 11 33, 3 22 Z"/>
+    <circle cx="22" cy="22" r="5.5"/>
+    <path d="M7 7 L37 37"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_eye_off</b><span class="k">44 × 44 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03</dd><dt>原页命名</dt><dd class="orig">ic_eye_off（44×44）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 3.2 C7.4 3.2 5.4 6 5.4 9 V13.6 L3.8 16.4 H18.2 L16.6 13.6 V9 C16.6 6 14.6 3.2 11 3.2 Z"/>
+    <path d="M9.2 18.6 A2 2 0 0 0 12.8 18.6"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_bell</b><span class="k">22 × 22 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>04</dd><dt>原页命名</dt><dd class="orig">ic_bell（22×22）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11" cy="11" r="3.2"/>
+    <circle cx="11" cy="11" r="7.6"/>
+    <path d="M11 1.6 V4.2"/>
+    <path d="M11 17.8 V20.4"/>
+    <path d="M1.6 11 H4.2"/>
+    <path d="M17.8 11 H20.4"/>
+    <path d="M4.4 4.4 L6.2 6.2"/>
+    <path d="M15.8 15.8 L17.6 17.6"/>
+    <path d="M17.6 4.4 L15.8 6.2"/>
+    <path d="M6.2 15.8 L4.4 17.6"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_gear</b><span class="k">22 × 22 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>06</dd><dt>原页命名</dt><dd class="orig">ic_gear（22×22）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26">
+  <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="6.5" y="2" width="13" height="22" rx="3"/>
+    <path d="M11 20.5 H15"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_phone</b><span class="k">26 × 26 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>05</dd><dt>原页命名</dt><dd class="orig">ic_phone（26×26）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 17 V3"/>
+    <path d="M7.5 8.5 L13 3 L18.5 8.5"/>
+    <path d="M4 16 V21 A2 2 0 0 0 6 23 H20 A2 2 0 0 0 22 21 V16"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_export</b><span class="k">26 × 26 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>15</dd><dt>原页命名</dt><dd class="orig">ico_export（18×18）</dd><dt>尺寸归一</dt><dd>→ 26 × 26</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 3 V17"/>
+    <path d="M7.5 11.5 L13 17 L18.5 11.5"/>
+    <path d="M4 16 V21 A2 2 0 0 0 6 23 H20 A2 2 0 0 0 22 21 V16"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_import</b><span class="k">26 × 26 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>15</dd><dt>原页命名</dt><dd class="orig">ico_import（18×18）</dd><dt>尺寸归一</dt><dd>→ 26 × 26</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26">
+  <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="13" height="15" rx="3"/>
+    <path d="M9 21 H19 A3 3 0 0 0 22 18 V8"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_copy</b><span class="k">26 × 26 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>05</dd><dt>原页命名</dt><dd class="orig">ic_copy_export（26×26）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 10 H9 L11 6.5 H21 L23 10 H28 A2 2 0 0 1 30 12 V26 A2 2 0 0 1 28 28 H4 A2 2 0 0 1 2 26 V12 A2 2 0 0 1 4 10 Z"/>
+    <circle cx="16" cy="19" r="5.5"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_camera</b><span class="k">32 × 32 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>07</dd><dt>原页命名</dt><dd class="orig">ic_attach_camera（32×32）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 34">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 4 H40 A2 2 0 0 1 42 6 V28 A2 2 0 0 1 40 30 H14 L2 17 Z"/>
+    <path d="M24 12 L34 22"/>
+    <path d="M34 12 L24 22"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_backspace</b><span class="k">44 × 34 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>07</dd><dt>原页命名</dt><dd class="orig">ic_key_backspace（44×34）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="1.5" y="1.5" width="17" height="17" rx="5"/>
+    <path d="M6 10.2 L9 13.2 L14.5 7"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_checkbox</b><span class="k">20 × 20 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>09</dd><dt>原页命名</dt><dd class="orig">ic_checkbox（20×20）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div></div>
+<h2>TabBar 五组 × 两态 <span class="cnt">10 个</span></h2><div class="grid"><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 8 L41 23 V40 A2 2 0 0 1 39 42 H30 V31 H18 V42 H9 A2 2 0 0 1 7 40 V23 Z"/>
+  </g>
+</svg>
+</div><div class="meta"><b>tab_home_off</b><span class="k">48 × 48 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 14</dd><dt>原页命名</dt><dd class="orig">tab_home（14 页 38×38 单态）＋ tab_home 双态（03 页 48×48）</dd><dt>尺寸归一</dt><dd>38 × 38 单态 → 48 × 48 双态</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g fill="currentColor">
+    <path d="M24 8 L42 24 V40 A2 2 0 0 1 40 42 H30 V31 H18 V42 H8 A2 2 0 0 1 6 40 V24 Z"/>
+
+  </g>
+</svg>
+</div><div class="meta"><b>tab_home_on</b><span class="k">48 × 48 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 14</dd><dt>原页命名</dt><dd class="orig">tab_home（14 页 38×38 单态）＋ tab_home 双态（03 页 48×48）</dd><dt>尺寸归一</dt><dd>38 × 38 单态 → 48 × 48 双态</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 16 H38"/>
+    <path d="M10 24 H38"/>
+    <path d="M10 32 H28"/>
+  </g>
+</svg>
+</div><div class="meta"><b>tab_entries_off</b><span class="k">48 × 48 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 14</dd><dt>原页命名</dt><dd class="orig">tab_entries（14 页 38×38 单态）＋ tab_entries 双态（03 页 48×48）</dd><dt>尺寸归一</dt><dd>38 × 38 单态 → 48 × 48 双态</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g fill="currentColor">
+  <g fill="currentColor">
+    <rect x="8" y="12" width="32" height="7" rx="3.5"/>
+    <rect x="8" y="21.5" width="32" height="7" rx="3.5"/>
+    <rect x="8" y="31" width="21" height="7" rx="3.5"/>
+  </g>
+
+  </g>
+</svg>
+</div><div class="meta"><b>tab_entries_on</b><span class="k">48 × 48 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 14</dd><dt>原页命名</dt><dd class="orig">tab_entries（14 页 38×38 单态）＋ tab_entries 双态（03 页 48×48）</dd><dt>尺寸归一</dt><dd>38 × 38 单态 → 48 × 48 双态</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 12 A3 3 0 0 1 9 9 H19 L23 14 H39 A3 3 0 0 1 42 17 V36 A3 3 0 0 1 39 39 H9 A3 3 0 0 1 6 36 Z"/>
+  </g>
+</svg>
+</div><div class="meta"><b>tab_projects_off</b><span class="k">48 × 48 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 14</dd><dt>原页命名</dt><dd class="orig">tab_projects（14 页 38×38 单态）＋ tab_projects 双态（03 页 48×48）</dd><dt>尺寸归一</dt><dd>38 × 38 单态 → 48 × 48 双态</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g fill="currentColor">
+    <path d="M6 14 H42 V36 A3 3 0 0 1 39 39 H9 A3 3 0 0 1 6 36 Z"/>
+    <path d="M6 14 A3 3 0 0 1 9 11 H19 L23 16 H39 A3 3 0 0 1 42 19"/>
+
+  </g>
+</svg>
+</div><div class="meta"><b>tab_projects_on</b><span class="k">48 × 48 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 14</dd><dt>原页命名</dt><dd class="orig">tab_projects（14 页 38×38 单态）＋ tab_projects 双态（03 页 48×48）</dd><dt>尺寸归一</dt><dd>38 × 38 单态 → 48 × 48 双态</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 12 V37"/>
+    <path d="M14 39 H34"/>
+    <path d="M9 15 H39"/>
+    <path d="M9 15 L5 24 A4 4 0 0 0 13 24 Z"/>
+    <path d="M39 15 L35 24 A4 4 0 0 0 43 24 Z"/>
+    <circle cx="24" cy="10" r="2.2"/>
+  </g>
+</svg>
+</div><div class="meta"><b>tab_recon_off</b><span class="k">48 × 48 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 14</dd><dt>原页命名</dt><dd class="orig">tab_recon（14 页 38×38 单态）＋ tab_recon 双态（03 页 48×48）</dd><dt>尺寸归一</dt><dd>38 × 38 单态 → 48 × 48 双态</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g fill="currentColor">
+  <g fill="currentColor" stroke="currentColor" stroke-linecap="round">
+    <path d="M24 12 V37" stroke-width="3.2"/>
+    <path d="M14 39 H34" stroke-width="3.2"/>
+    <path d="M9 15 H39" stroke-width="4"/>
+    <path d="M9 15 L4.5 25 A4.5 4.5 0 0 0 13.5 25 Z" stroke="none"/>
+    <path d="M39 15 L34.5 25 A4.5 4.5 0 0 0 43.5 25 Z" stroke="none"/>
+    <circle cx="24" cy="10" r="2.6" stroke="none"/>
+  </g>
+
+  </g>
+</svg>
+</div><div class="meta"><b>tab_recon_on</b><span class="k">48 × 48 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 14</dd><dt>原页命名</dt><dd class="orig">tab_recon（14 页 38×38 单态）＋ tab_recon 双态（03 页 48×48）</dd><dt>尺寸归一</dt><dd>38 × 38 单态 → 48 × 48 双态</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="24" cy="16" r="7"/>
+    <path d="M10 39 C10 31, 16 26, 24 26 C32 26, 38 31, 38 39"/>
+  </g>
+</svg>
+</div><div class="meta"><b>tab_me_off</b><span class="k">48 × 48 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 14</dd><dt>原页命名</dt><dd class="orig">tab_me（14 页 38×38 单态）＋ tab_me 双态（03 页 48×48）</dd><dt>尺寸归一</dt><dd>38 × 38 单态 → 48 × 48 双态</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g fill="currentColor">
+    <circle cx="24" cy="16" r="7.5"/>
+    <path d="M24 26 C15.7 26, 9 31.4, 9 40 H39 C39 31.4, 32.3 26, 24 26 Z"/>
+
+  </g>
+</svg>
+</div><div class="meta"><b>tab_me_on</b><span class="k">48 × 48 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03 / 14</dd><dt>原页命名</dt><dd class="orig">tab_me（14 页 38×38 单态）＋ tab_me 双态（03 页 48×48）</dd><dt>尺寸归一</dt><dd>38 × 38 单态 → 48 × 48 双态</dd></dl></div></div></div>
+<h2>空态插图 <span class="cnt">7 个</span></h2><div class="grid"><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="34" y="30" width="124" height="132" rx="14"/>
+    <path d="M96 30 V162"/>
+    <path d="M50 62 H80"/>
+    <path d="M50 84 H80"/>
+    <path d="M50 106 H80"/>
+    <path d="M112 62 H142"/>
+    <path d="M112 84 H142"/>
+    <path d="M112 106 H142"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_empty_project</b><span class="k">192 × 192 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>04</dd><dt>原页命名</dt><dd class="orig">ic_empty_project（192×192）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 184">
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="92" cy="92" r="62"/>
+    <path d="M92 52 V94 H124"/>
+    <path d="M92 24 V34"/>
+    <path d="M92 150 V160"/>
+    <path d="M24 92 H34"/>
+    <path d="M150 92 H160"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_empty_clock</b><span class="k">184 × 184 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>06</dd><dt>原页命名</dt><dd class="orig">ic_empty_clock（184×184）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 152">
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="20" y="32" width="112" height="100" rx="14"/>
+    <path d="M20 62 H132"/>
+    <path d="M52 20 V42"/>
+    <path d="M100 20 V42"/>
+    <path d="M48 84 H64"/>
+    <path d="M88 84 H104"/>
+    <path d="M48 108 H64"/>
+    <path d="M88 108 H104"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_empty_calendar</b><span class="k">152 × 152 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>16</dd><dt>原页命名</dt><dd class="orig">ic_calendar_empty（152×152）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 16 A6 6 0 0 1 20 10 H70 V72 H20 A6 6 0 0 0 14 78 Z"/>
+    <path d="M14 16 V78"/>
+    <path d="M30 30 H54"/>
+    <path d="M30 44 H54"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_empty_book</b><span class="k">88 × 88 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>03</dd><dt>原页命名</dt><dd class="orig">ic_empty_book（88×88）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 28 H76"/>
+    <path d="M36 28 V20 A4 4 0 0 1 40 16 H56 A4 4 0 0 1 60 20 V28"/>
+    <path d="M28 28 L32 80 A4 4 0 0 0 36 84 H60 A4 4 0 0 0 64 80 L68 28"/>
+    <path d="M42 40 V70"/>
+    <path d="M54 40 V70"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_empty_clear</b><span class="k">96 × 96 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>09</dd><dt>原页命名</dt><dd class="orig">ic_empty_clear（96×96）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 76">
+  <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="8" y="22" width="40" height="34" rx="8"/>
+    <path d="M54 30 A8 8 0 0 1 62 38 V56 A8 8 0 0 1 54 64 H26"/>
+    <circle cx="28" cy="39" r="7"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_empty_snaps</b><span class="k">76 × 76 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>15</dd><dt>原页命名</dt><dd class="orig">icon_empty_snaps（76×76）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 152">
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="10" y="10" width="138" height="132" rx="16" stroke-dasharray="12 10"/>
+    <path d="M58 62 H68 L72 54 H86 L90 62 H100 A4 4 0 0 1 104 66 V92 A4 4 0 0 1 100 96 H58 A4 4 0 0 1 54 92 V66 A4 4 0 0 1 58 62 Z"/>
+    <circle cx="79" cy="79" r="9"/>
+  </g>
+</svg>
+</div><div class="meta"><b>icon_attach_empty</b><span class="k">158 × 152 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>08</dd><dt>原页命名</dt><dd class="orig">att_empty（158×152）</dd><dt>尺寸归一</dt><dd>不变</dd></dl></div></div></div>
+<h2>品牌 <span class="cnt">2 个</span></h2><div class="grid"><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" shape-rendering="geometricPrecision">
+  <title>工账 Logo · 定稿 v3 · 深底反白变体</title>
+  <defs>
+    <clipPath id="gz-card-clip-rev" clipPathUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="432" height="432" rx="96" ry="96"/>
+    </clipPath>
+  </defs>
+  <rect x="0" y="0" width="432" height="432" rx="96" fill="#1E4A38"/>
+  <g clip-path="url(#gz-card-clip-rev)">
+    <rect x="-8" y="-8" width="72" height="448" fill="#0F2A1D"/>
+  </g>
+  <rect x="96" y="138" width="304" height="12" rx="6" fill="#FDFAF3" opacity=".22"/>
+  <rect x="96" y="282" width="304" height="12" rx="6" fill="#FDFAF3" opacity=".22"/>
+  <rect x="152" y="120" width="192" height="48" rx="24" fill="#FDFAF3"/>
+  <rect x="224" y="120" width="48" height="168" rx="24" fill="#FDFAF3"/>
+  <rect x="152" y="264" width="192" height="48" rx="24" fill="#E8604A"/>
+</svg></div><b>brand_mark</b><span class="k">432 × 432 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>01 / 02</dd><dt>原页命名</dt><dd class="orig">splash_mark_dark · splash_android_icon · ic_launcher_fg · hero_mark 深色态（4 项）</dd><dt>尺寸归一</dt><dd>定稿 v3 反白：#1E4A38 卡片 + #0F2A1D 书脊 + 米白工字 + #E8604A 底横</dd></dl></div></div><div class="card"><div class="pv skin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" shape-rendering="geometricPrecision">
+  <title>工账 Logo · 定稿 v3 · 浅底主标</title>
+  <defs>
+    <clipPath id="gz-card-clip" clipPathUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="432" height="432" rx="96" ry="96"/>
+    </clipPath>
+  </defs>
+  <rect x="0" y="0" width="432" height="432" rx="96" fill="#FDFAF3"/>
+  <g clip-path="url(#gz-card-clip)">
+    <rect x="-8" y="-8" width="72" height="448" fill="#1E4A38"/>
+  </g>
+  <rect x="96" y="138" width="304" height="12" rx="6" fill="#CDBB98"/>
+  <rect x="96" y="282" width="304" height="12" rx="6" fill="#CDBB98"/>
+  <rect x="152" y="120" width="192" height="48" rx="24" fill="#1E4A38"/>
+  <rect x="224" y="120" width="48" height="168" rx="24" fill="#1E4A38"/>
+  <rect x="152" y="264" width="192" height="48" rx="24" fill="#C0392B"/>
+</svg></div><b>brand_mark_light</b><span class="k">432 × 432 · 矢量通用（五档密度）</span><dl><dt>复用页面</dt><dd>01 / 02</dd><dt>原页命名</dt><dd class="orig">splash_mark_light · hero_mark 浅色态（2 项）</dd><dt>尺寸归一</dt><dd>定稿 v3 浅底：#FDFAF3 卡片 + 深绿书脊/工字 + #CDBB98 账格线，与 brand_mark 是两套色</dd></dl></div></div></div>
+
+
+<h2>合并对照 <span class="cnt">8 组 · 涉及 39 个图标 → 21 个（省 18）</span></h2>
+<table><thead><tr><th>元素</th><th>条数变化</th><th>原页命名</th><th>说明</th></tr></thead>
+<tbody><tr><td>返回箭头</td><td class="num">5 → 1</td><td class="orig">ic_back · nav_back · icon_back · ico_back · ic_back</td><td>四页各起一个名字，同一个图形</td></tr><tr><td>关闭 ✕</td><td class="num">3 → 1</td><td class="orig">pv_close · ico_close · ic_close</td><td>尺寸 28 / 32 / 40 三种，统一 40</td></tr><tr><td>更多 ⋯</td><td class="num">2 → 1</td><td class="orig">ico_more（16×16）· ic_more_dots（44×44）</td><td>小尺寸在触屏上不可点，统一 44</td></tr><tr><td>左右翻页箭头</td><td class="num">4 → 2</td><td class="orig">ic_arrow_left/right · pv_arrow_l/r</td><td>两套尺寸，统一 32 × 56</td></tr><tr><td>眼睛（显隐金额）</td><td class="num">3 → 2</td><td class="orig">ic_eye · ic_eye_off · icon_eye</td><td>两态保留，尺寸统一 44</td></tr><tr><td>TabBar</td><td class="num">15 → 10</td><td class="orig">page-14 五个单态 38×38 ＋ page-03 五个双态 48×48</td><td>单态无法表达选中，全部按双态出</td></tr><tr><td>品牌图标</td><td class="num">5 → 2</td><td class="orig">splash_mark_light/dark · splash_android_icon · ic_launcher_fg · hero_mark</td><td>几何同源但浅/深是两套色，拆成 brand_mark_light 与 brand_mark；其余只差尺寸</td></tr><tr><td>导出 / 导入</td><td class="num">2 → 2</td><td class="orig">ico_export（18×18）· ico_import（18×18）</td><td>尺寸偏小，统一 26</td></tr></tbody></table>
+
+<h2>例外：不能矢量的两项</h2>
+<table><thead><tr><th>名称</th><th>尺寸</th><th>格式</th><th>用途</th><th>为什么不能 SVG</th></tr></thead>
+<tbody><tr><td><code>splash_full_ios_light</code></td><td class="num">随 iOS 机型（不取 1200 稿）</td><td class="num">PNG @1x/@2x/@3x</td><td>ios 启动整图浅色</td><td>iOS LaunchScreen 不允许运行时渲染文字，整图必须烘焙成位图。<b>这是本包唯一必须用位图的项</b>，且必须由品牌方按最终字标出图，不可用 SVG 替代。按目标机型尺寸单独导出、复用本稿 dp 约束；<b>不烘焙 1200 × 2670</b>（与 iOS 逻辑尺寸不同比，会被拉伸）。<b>Android 不出整图</b>——12+ 系统启动屏只吃「图标 + 背景色」。</td></tr><tr><td><code>splash_full_ios_dark</code></td><td class="num">同上</td><td class="num">PNG @1x/@2x/@3x</td><td>ios 启动整图深色</td><td>同上，深色 appearance 版本。倍率档位与浅色一致。</td></tr></tbody></table>
+
+<h2>品牌源已到位</h2>
+<div class="note ok">
+<b>品牌 mark 不再是我重建的实现件。</b>品牌方的方向 A 定稿矢量源已入库 <code>design/brand/</code>，共 5 个 SVG（图标 / 反白变体 / 横向组合 / 竖向组合 / 构造图）+ 定稿板 + README。<br>
+<b>品牌件拆成两个文件</b>：<code>brand_mark.svg</code>（定稿 v3 反白）与 <code>brand_mark_light.svg</code>（定稿 v3 浅底）。<b>浅/深是两套色，不能合并成一个文件</b>——启动页的 splash_mark_light 与 splash_mark_dark 视觉相反，各引一个。小尺寸、徽章、单色、自适应四类变体见 <code>logo标准/brand/README.md</code>。<br>
+<b>仍待品牌方执行的一项</b>：两张 iOS 启动整图（<code>splash_full_ios_light / dark</code>）需在定稿 mark 上烘焙背景与文案，本包仍不预先产出。
+</div>
+
+<h2>复现方式</h2>
+<div class="note">
+<code>cd design &amp;&amp; python gen_assets.py</code> 重新生成全部 SVG 与 <code>assets/manifest.json</code>；<code>python gen_assets_index.py</code> 重新生成本页。图标定义为脚本内的内联路径，改一个图只需改一行，避免二进制源文件无法 diff 的问题。
+</div>
+
+<div class="foot">
+工账 GONGZHANG · 切图包 V1.1 · 2026-11-27 · 依据 <code>ui-spec.html</code> V1.2 与 16 页设计稿切图清单<br>
+本包为第二层交付的 B 方案产物：不含 PSD、不含蓝湖上传。A 方案（PS 还原 + 蓝湖）另行排期。<br>
+品牌源：<code>design/brand/</code>（方向 A 定稿，5 SVG + 定稿板 + README）
+</div>
+</div>
+</body></html>

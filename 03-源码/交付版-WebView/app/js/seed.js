@@ -1,0 +1,234 @@
+/* 工账 GONGZHANG · 演示账本（与交付包 05-设计稿 对齐）
+   业务时点：2025-05-18（周日）；账本主人：陈工长。
+   金额全部为「分」。本文件只造数据，不做计算。 */
+(function (root) {
+  'use strict';
+  var GZ = root.GZ = root.GZ || {};
+  function C(y) { return Math.round(y * 100); }
+
+  var categories = [
+    { id: 'co1', direction: 'OUT', name: '工人工费', icon_key: 'labor', sort: 1, builtin: 1, active: 1 },
+    { id: 'co2', direction: 'OUT', name: '泥工辅材', icon_key: 'material', sort: 2, builtin: 1, active: 1 },
+    { id: 'co3', direction: 'OUT', name: '五金电料', icon_key: 'hardware', sort: 3, builtin: 1, active: 1 },
+    { id: 'co4', direction: 'OUT', name: '油漆涂料', icon_key: 'paint', sort: 4, builtin: 1, active: 1 },
+    { id: 'co5', direction: 'OUT', name: '木工材料', icon_key: 'wood', sort: 5, builtin: 1, active: 0 },
+    { id: 'co6', direction: 'OUT', name: '运输杂费', icon_key: 'car', sort: 6, builtin: 1, active: 1 },
+    { id: 'co7', direction: 'OUT', name: '现场水电', icon_key: 'power', sort: 7, builtin: 1, active: 1 },
+    { id: 'co8', direction: 'OUT', name: '其他支出', icon_key: 'tag', sort: 8, builtin: 1, active: 1 },
+    { id: 'ci1', direction: 'IN', name: '工程进度款', icon_key: 'in', sort: 1, builtin: 1, active: 1 },
+    { id: 'ci2', direction: 'IN', name: '预付材料款', icon_key: 'in', sort: 2, builtin: 1, active: 1 },
+    { id: 'ci3', direction: 'IN', name: '结算尾款', icon_key: 'in', sort: 3, builtin: 1, active: 1 },
+    { id: 'ci4', direction: 'IN', name: '其他收入', icon_key: 'in', sort: 4, builtin: 1, active: 1 },
+    { id: 'ct1', direction: 'TRANSFER', name: '账户互转', icon_key: 'swap', sort: 1, builtin: 1, active: 1 },
+    { id: 'ct2', direction: 'TRANSFER', name: '提备用金', icon_key: 'swap', sort: 2, builtin: 1, active: 1 }
+  ];
+
+  var trades = [
+    { id: 'tr1', name: '木工', sort: 1, active: 1 },
+    { id: 'tr2', name: '瓦工', sort: 2, active: 1 },
+    { id: 'tr3', name: '油漆', sort: 3, active: 1 },
+    { id: 'tr4', name: '水电', sort: 4, active: 1 },
+    { id: 'tr5', name: '拆除', sort: 5, active: 0 },
+    { id: 'tr6', name: '安装', sort: 6, active: 1 }
+  ];
+
+  var accounts = [
+    { id: 'a1', name: '建设银行卡', kind: 'BANK', opening_cents: C(20000), opening_on: '2025-01-01', sort: 1, closed_at: null, deleted_at: null },
+    { id: 'a2', name: '微信零钱', kind: 'WECHAT', opening_cents: C(12877.55), opening_on: '2025-01-01', sort: 2, closed_at: null, deleted_at: null },
+    { id: 'a3', name: '招商银行卡', kind: 'BANK', opening_cents: C(15000), opening_on: '2025-01-01', sort: 3, closed_at: null, deleted_at: null },
+    { id: 'a4', name: '现金', kind: 'CASH', opening_cents: 0, opening_on: '2025-01-01', sort: 4, closed_at: null, deleted_at: null },
+    { id: 'a5', name: '旧工资卡', kind: 'BANK', opening_cents: 0, opening_on: '2024-11-01', sort: 5, closed_at: '2025-03-05T02:00:00Z', deleted_at: null }
+  ];
+
+  var parties = [
+    { id: 'p1', type: 'WORKER', name: '木工老张', phone: '138 0000 0001', trade_id: 'tr1', note: '木工', active: 1 },
+    { id: 'p2', type: 'WORKER', name: '水电赵师傅', phone: '138 0000 0005', trade_id: 'tr4', note: '水电', active: 1 },
+    { id: 'p6', type: 'WORKER', name: '泥工师傅', phone: '138 0000 0007', trade_id: 'tr2', note: '泥工 · 有单价体系 · 47 项', active: 1 },
+    { id: 'p3', type: 'CREW', name: '泥工老李班组', phone: '138 0000 0002', trade_id: 'tr2', note: '瓦工 · 6 人', active: 1 },
+    { id: 'p4', type: 'SUPPLIER', name: '金牌管业供销部', phone: '138 0000 0003', trade_id: null, note: '五金电料', active: 1 },
+    { id: 'p5', type: 'SUPPLIER', name: '瓷砖东哥', phone: '138 0000 0004', trade_id: null, note: '泥工辅材', active: 1 },
+    { id: 'p7', type: 'OWNER', name: '业主王先生', phone: '138 1122 3344', trade_id: null, note: '保利天悦 12-201', active: 1 }
+  ];
+
+  var projects = [
+    { id: 'pj1', code: 'GZ-2025-01', name: '保利天悦 12-201 雅苑全案', short: '雅苑全案', owner_name: '王先生', owner_phone: '138 1122 3344', address: '滨江区闻涛路保利天悦 12 幢 201 室', manager: '陈工长', contract_cents: C(380000), start_on: '2025-04-10', duration_days: 75, workday_mode: 1, planned_end_on: '2025-07-15', status: 'ACTIVE', archived_at: null, note: '雅苑全案 · 全包' },
+    { id: 'pj2', code: 'GZ-2025-02', name: '绿城西溪诚园 5-802 现代极简', short: '现代极简', owner_name: '李女士', owner_phone: '139 0000 5566', address: '西湖区西溪诚园 5 幢 802 室', manager: '陈工长', contract_cents: C(260000), start_on: '2025-03-01', duration_days: 60, workday_mode: 1, planned_end_on: '2025-05-25', status: 'ACTIVE', archived_at: null, note: '现代极简' },
+    { id: 'pj3', code: 'GZ-2025-03', name: '万科星光耀 3-1401 旧房翻新', short: '旧房翻新', owner_name: '张总', owner_phone: '136 0000 7788', address: '拱墅区万科星光耀 3 幢 1401 室', manager: '陈工长', contract_cents: C(145000), start_on: '2025-02-15', duration_days: 45, workday_mode: 1, planned_end_on: '2025-04-15', status: 'DONE', archived_at: null, note: '旧房翻新' },
+    { id: 'pj4', code: 'GZ-2024-12', name: '金地翡翠城 8-301 精装局改', short: '精装局改', owner_name: '赵老师', owner_phone: '137 0000 9900', address: '余杭区金地翡翠城 8 幢 301 室', manager: '陈工长', contract_cents: C(68000), start_on: '2024-12-01', duration_days: 30, workday_mode: 1, planned_end_on: '2025-01-10', status: 'CLOSED', archived_at: null, note: '精装局改 · 已结清' }
+  ];
+
+  function node(id, pj, seq, name, ratio, amount, due, state, completed, short) {
+    return { id: id, project_id: pj, seq: seq, name: name, short: short || name, ratio_bp: ratio, amount_cents: C(amount), due_on: due, state: state, completed_on: completed || null };
+  }
+  var nodes = [
+    node('n1', 'pj1', 1, '拆除与墙体砌筑', 1500, 57000, '2025-04-22', 'DONE', '2025-04-20', '拆除'),
+    node('n2', 'pj1', 2, '水电开槽排管完工', 2500, 95000, '2025-05-12', 'DONE', '2025-05-08', '水电'),
+    node('n3', 'pj1', 3, '泥瓦铺贴与木作吊顶', 3000, 114000, '2025-05-24', 'IN_PROGRESS', null, '泥瓦铺贴'),
+    node('n4', 'pj1', 4, '油漆乳胶漆涂刷', 2000, 76000, '2025-06-20', 'PLANNED'),
+    node('n5', 'pj1', 5, '设备安装与竣工验收', 1000, 38000, '2025-07-15', 'PLANNED'),
+    node('n6', 'pj2', 1, '拆改与水电', 3000, 78000, '2025-03-20', 'DONE', '2025-03-18'),
+    node('n7', 'pj2', 2, '泥瓦与防水', 2500, 65000, '2025-04-15', 'DONE', '2025-04-12'),
+    node('n8', 'pj2', 3, '木作与油漆', 3000, 78000, '2025-05-10', 'DONE', '2025-05-08'),
+    node('n9', 'pj2', 4, '安装与验收', 1500, 39000, '2025-06-10', 'IN_PROGRESS'),
+    node('n10', 'pj3', 1, '拆改与水电', 5000, 72500, '2025-02-25', 'DONE', '2025-02-24'),
+    node('n11', 'pj3', 2, '泥瓦与木作', 3000, 43500, '2025-03-20', 'DONE', '2025-03-18'),
+    node('n12', 'pj3', 3, '油漆与安装', 2000, 29000, '2025-04-15', 'DONE', '2025-04-14'),
+    node('n13', 'pj4', 1, '拆改与水电', 6000, 40800, '2024-12-20', 'DONE', '2024-12-18'),
+    node('n14', 'pj4', 2, '泥瓦油漆与安装', 4000, 27200, '2025-01-10', 'DONE', '2025-01-08')
+  ];
+
+  function txn(o) {
+    return Object.assign({
+      id: '', serial_no: '', type: 'EXPENSE', amount_cents: 0, occurred_on: '2025-05-18',
+      category_id: 'co1', project_id: null, project_node_id: null, party_id: null,
+      account_id: 'a1', to_account_id: null, settlement_id: null, note: '',
+      counted_in_balance: 1, settle_state: 'SETTLED', settled_on: null, review_state: 'NORMAL',
+      due_on: null, handler_name: '陈工长', source: 'DEMO', created_at: '', updated_at: '',
+      deleted_at: null, rev: 1
+    }, o);
+  }
+
+  var txns = [
+    /* ── 4 月及以前（形成期初 139,300） ───────────────── */
+    txn({ id: 't01', serial_no: 'TX-20250115-0001', type: 'INCOME', amount_cents: C(68000), occurred_on: '2025-01-15', category_id: 'ci3', project_id: 'pj4', party_id: 'p7', account_id: 'a1', due_on: '2025-01-15', settled_on: '2025-01-15', note: '金地翡翠城结算尾款' }),
+    txn({ id: 't02', serial_no: 'TX-20250120-0002', type: 'EXPENSE', amount_cents: C(32000), occurred_on: '2025-01-20', category_id: 'co5', project_id: 'pj4', account_id: 'a1', due_on: '2025-01-20', settled_on: '2025-01-20' }),
+    txn({ id: 't03', serial_no: 'TX-20250210-0003', type: 'EXPENSE', amount_cents: C(20000), occurred_on: '2025-02-10', category_id: 'co1', project_id: 'pj4', account_id: 'a1', due_on: '2025-02-10', settled_on: '2025-02-10' }),
+    txn({ id: 't04', serial_no: 'TX-20250318-0004', type: 'INCOME', amount_cents: C(120000), occurred_on: '2025-03-18', category_id: 'ci1', project_id: 'pj3', account_id: 'a1', due_on: '2025-03-18', settled_on: '2025-03-18', note: '万科星光耀进度款' }),
+    txn({ id: 't05', serial_no: 'TX-20250305-0005', type: 'EXPENSE', amount_cents: C(30000), occurred_on: '2025-03-05', category_id: 'co1', project_id: 'pj3', account_id: 'a1', due_on: '2025-03-05', settled_on: '2025-03-05' }),
+    txn({ id: 't06', serial_no: 'TX-20250320-0006', type: 'EXPENSE', amount_cents: C(26000), occurred_on: '2025-03-20', category_id: 'co5', project_id: 'pj3', account_id: 'a1', due_on: '2025-03-20', settled_on: '2025-03-20' }),
+    txn({ id: 't07', serial_no: 'TX-20250402-0007', type: 'EXPENSE', amount_cents: C(40000), occurred_on: '2025-04-02', category_id: 'co1', project_id: 'pj3', account_id: 'a1', due_on: '2025-04-02', settled_on: '2025-04-02' }),
+    txn({ id: 't08', serial_no: 'TX-20250405-0008', type: 'EXPENSE', amount_cents: C(1350), occurred_on: '2025-04-05', category_id: 'co6', project_id: 'pj1', account_id: 'a2', due_on: '2025-04-05', settled_on: '2025-04-05' }),
+    txn({ id: 't09', serial_no: 'TX-20250420-0009', type: 'INCOME', amount_cents: C(57000), occurred_on: '2025-04-20', category_id: 'ci1', project_id: 'pj1', project_node_id: 'n1', party_id: 'p7', account_id: 'a1', due_on: '2025-04-20', settled_on: '2025-04-20', note: '拆除节点款' }),
+    txn({ id: 't10', serial_no: 'TX-20250428-0010', type: 'EXPENSE', amount_cents: C(4227.55), occurred_on: '2025-04-28', category_id: 'co8', project_id: null, account_id: 'a1', due_on: '2025-04-28', settled_on: '2025-04-28', note: '现场杂项（期初结转）' }),
+
+    /* ── 5 月（10 笔） ───────────────────────────────── */
+    txn({ id: 't11', serial_no: 'TX-20250505-0011', type: 'EXPENSE', amount_cents: C(6500), occurred_on: '2025-05-05', category_id: 'co1', project_id: 'pj1', party_id: 'p2', account_id: 'a2', due_on: '2025-05-05', settled_on: '2025-05-05', note: '水电工费' }),
+    txn({ id: 't12', serial_no: 'TX-20250508-0012', type: 'INCOME', amount_cents: C(35000), occurred_on: '2025-05-08', category_id: 'ci1', project_id: 'pj2', party_id: 'p7', account_id: 'a1', due_on: '2025-05-08', settled_on: '2025-05-08', note: '绿城进度款' }),
+    txn({ id: 't13', serial_no: 'TX-20250514-0013', type: 'EXPENSE', amount_cents: C(3200), occurred_on: '2025-05-14', category_id: 'co4', project_id: 'pj2', account_id: 'a2', due_on: '2025-05-14', settled_on: '2025-05-14', note: '乳胶漆' }),
+    txn({ id: 't14', serial_no: 'TX-20250515-0014', type: 'EXPENSE', amount_cents: C(7800), occurred_on: '2025-05-15', category_id: 'co3', project_id: 'pj1', party_id: 'p4', account_id: 'a3', due_on: '2025-05-15', settle_state: 'UNSETTLED', note: 'PPR 双层管' }),
+    txn({ id: 't15', serial_no: 'TX-20250517-0015', type: 'EXPENSE', amount_cents: C(4600), occurred_on: '2025-05-17', category_id: 'co1', project_id: 'pj2', party_id: 'p3', account_id: 'a3', due_on: '2025-05-17', settle_state: 'UNSETTLED', note: '泥工点工 6 人' }),
+    txn({ id: 't16', serial_no: 'TX-20250518-0031', type: 'EXPENSE', amount_cents: C(5300), occurred_on: '2025-05-18', category_id: 'co1', project_id: 'pj1', party_id: 'p1', account_id: 'a2', due_on: '2025-05-18', settle_state: 'UNSETTLED', note: '客厅悬浮吊顶工费', attachment: 'assets/img/voucher-1.jpg' }),
+    txn({ id: 't17', serial_no: 'TX-20250518-0017', type: 'INCOME', amount_cents: C(42000), occurred_on: '2025-05-18', category_id: 'ci1', project_id: 'pj1', project_node_id: 'n2', party_id: 'p7', account_id: 'a1', due_on: '2025-05-18', settled_on: '2025-05-18', note: '水电节点进度款' }),
+    txn({ id: 't18', serial_no: 'TX-20250518-0018', type: 'EXPENSE', amount_cents: C(2850), occurred_on: '2025-05-18', category_id: 'co2', project_id: 'pj1', party_id: 'p5', account_id: 'a1', due_on: '2025-05-15', settle_state: 'UNSETTLED', review_state: 'PENDING', note: '已付款，归属待确认' }),
+    txn({ id: 't19', serial_no: 'TX-20250518-0019', type: 'EXPENSE', amount_cents: C(4227.55), occurred_on: '2025-05-18', category_id: 'co1', project_id: 'pj1', party_id: 'p6', account_id: 'a1', settlement_id: 'st1', due_on: '2025-05-18', settled_on: '2025-05-18', note: '结算单首付' }),
+    txn({ id: 't20', serial_no: 'TX-20250517-0020', type: 'TRANSFER', amount_cents: C(15000), occurred_on: '2025-05-17', category_id: 'ct2', account_id: 'a1', to_account_id: 'a2', settle_state: 'SETTLED', settled_on: '2025-05-17', note: '提备用金' })
+  ];
+  txns.forEach(function (t) {
+    t.created_at = t.occurred_on + 'T02:24:00Z';
+    t.updated_at = t.created_at;
+  });
+
+  var priceBooks = [
+    { id: 'pb1', party_id: 'p6', name: '泥工 2025 标准价', trade_id: 'tr2', is_default: 1, note: '用于结算单自动带价 · 最近更新 2025-05-10', updated_on: '2025-05-10' },
+    { id: 'pb2', party_id: 'p6', name: '泥工 2024 老价', trade_id: 'tr2', is_default: 0, note: '历史价，仅供对账参考', updated_on: '2024-08-01' },
+    { id: 'pb3', party_id: 'p1', name: '木工 2025 标准价', trade_id: 'tr1', is_default: 1, note: '木作按展开面积', updated_on: '2025-04-18' }
+  ];
+
+  function pi(id, book, zone, name, unit, price, sort) {
+    return { id: id, book_id: book, zone_hint: zone, name: name, unit: unit, unit_price_cents: C(price), note: '', sort: sort, active: 1 };
+  }
+  var priceItems = [
+    pi('pi1', 'pb1', '主卫', '60*120 地砖铺贴', '㎡', 65, 1),
+    pi('pi2', 'pb1', '主卫', '60*120 墙砖铺贴', '㎡', 65, 2),
+    pi('pi3', 'pb1', '主卫', '碰角', 'm', 25, 3),
+    pi('pi4', 'pb1', '主卫', '墙面归方找平', '㎡', 15, 4),
+    pi('pi5', 'pb1', '主卫', '防水二次找平', '项', 100, 5),
+    pi('pi6', 'pb1', '屋顶', '地砖拼花', '㎡', 50, 6),
+    pi('pi7', 'pb1', '屋顶', '地面找平', '㎡', 20, 7),
+    pi('pi8', 'pb1', '屋顶', '楼梯踏步', '步', 100, 8),
+    pi('pi9', 'pb1', '屋顶', '墙面砖铺贴', '㎡', 50, 9),
+    pi('pi10', 'pb1', '客餐厅', '地面 70*150 地砖铺贴', '㎡', 65, 10),
+    pi('pi11', 'pb1', '客餐厅', '地暖保护垫层', '㎡', 12, 11),
+    pi('pi12', 'pb1', '客餐厅', '地脚线', 'm', 20, 12),
+    pi('pi13', 'pb3', '客餐厅', '轻钢龙骨石膏板吊顶', '㎡', 95, 1),
+    pi('pi14', 'pb3', '卧室', '衣柜柜体', '㎡', 420, 2),
+    pi('pi15', 'pb3', '客餐厅', '木饰面安装', '㎡', 160, 3)
+  ];
+
+  var settlements = [
+    { id: 'st1', project_id: 'pj1', party_id: 'p6', title: '泥工工资结算单', subtotal_cents: 2347415, adjustment_cents: 0, total_cents: 2347415, status: 'CONFIRMED', issued_on: '2025-04-20', note: '泥工班组 4 月至 5 月现场施工', deleted_at: null }
+  ];
+  var settlementLines = (root.GZ_SETTLEMENT ? root.GZ_SETTLEMENT.lines : []).map(function (l) {
+    return { id: 'sl' + l.seq, settlement_id: 'st1', seq: l.seq, zone: l.zone, name: l.name, unit: l.unit, qty_milli: l.qty_milli, unit_price_cents: l.unit_price_cents, amount_cents: l.amount_cents, note: l.note, visible: !!l.visible, price_item_id: null };
+  });
+
+  var settings = {
+    theme: null, wall: false, privacy: false, haptic: true, fontSize: 1,
+    remindDays: 7, remindOn: true, dailyRemind: false, dailyRemindAt: '20:30',
+    caliber: false, keepOriginal: false, maskDefault: false, lock: false, lockPin: '1234'
+  };
+
+  var cloud = {
+    loggedIn: true, phone: '138****3344', enabled: true, auto: true, wifiOnly: true,
+    status: 'ok', lastBackupAt: '2025-11-29 09:12', lastSize: '46.2 MB', used: '138 MB',
+    backups: [
+      { id: 'cb1', at: '2025-11-29 09:12', size: '46.2 MB', kind: '自动', txns: 16, projects: 4, settlements: 1, device: '陈工长的手机', latest: true },
+      { id: 'cb2', at: '2025-11-28 21:40', size: '46.1 MB', kind: '自动', txns: 16, projects: 4, settlements: 1, device: '陈工长的手机', latest: false },
+      { id: 'cb3', at: '2025-11-27 18:05', size: '45.8 MB', kind: '手动', txns: 15, projects: 4, settlements: 1, device: '陈工长的手机', latest: false }
+    ]
+  };
+
+  var snapshots = [
+    { id: 'sn1', at: '2025-11-29 09:12', kind: '自动', label: '升级前', txns: 16, projects: 4, size: '2.1 MB', checksum_ok: true },
+    { id: 'sn2', at: '2025-11-25 18:40', kind: '手动', label: '对账前', txns: 15, projects: 4, size: '2.0 MB', checksum_ok: true }
+  ];
+
+  var trash = [
+    { id: 'tr_1', entity: 'txn', entity_id: 'tx_del_1', title: '工人工费 · 老张', sub: '保利天悦 12-201 · −¥5,300.00', deleted_on: '2025-05-28', days_left: 28, meta: '流水' },
+    { id: 'tr_2', entity: 'project', entity_id: 'pj_del_1', title: '金地翡翠城 8-301', sub: '无流水', deleted_on: '2025-05-16', days_left: 16, meta: '项目' },
+    { id: 'tr_3', entity: 'category', entity_id: 'cd_del_1', title: '其他支出', sub: '未被引用', deleted_on: '2025-05-01', days_left: 2, meta: '分类' }
+  ];
+
+  var exportsLog = [
+    { id: 'ex1', title: '账表已导出', name: '工账账表_2025-05_20251129.xlsx · 38 KB', at: '今天 09:20', meta: '4 张表', kind: 'xlsx' },
+    { id: 'ex2', title: '完整备份已保存', name: '工账备份_2025-05_20251129.gzj · 2.1 MB', at: '今天 09:12', meta: '不加密', kind: 'gzj' }
+  ];
+
+  var templates = [
+    { id: 'tp1', name: '木工老张 · 工费', category: '工人工费', party: '木工老张', project: '保利天悦 12-201', account: '微信零钱', amount: 5300, builtin: 1 },
+    { id: 'tp2', name: '瓷砖东哥 · 辅材', category: '泥工辅材', party: '瓷砖东哥', project: '保利天悦 12-201', account: '建设银行卡', amount: 0, builtin: 1 },
+    { id: 'tp3', name: '业主进度款', category: '工程进度款', party: '业主王先生', project: '保利天悦 12-201', account: '建设银行卡', amount: 42000, builtin: 1 },
+    { id: 'tp4', name: '泥工师傅 · 结算款', category: '工人工费', party: '泥工师傅', project: '保利天悦 12-201', account: '建设银行卡', amount: 0, builtin: 1 }
+  ];
+
+  GZ.seed = {
+    version: 1,
+    build: function () {
+      var now = new Date().toISOString();
+      return {
+        meta: {
+          schema_version: 4, seed_version: 1, demo: true,
+          business_date: '2025-05-18', ledger_start: '2025-01-01',
+          first_open_at: now, last_check_at: now
+        },
+        profile: { id: 'me', name: '陈工长', phone: '138 1122 3344', years_experience: 12, cert_label: '资深工长认证', team_id: 'team1', avatar_path: '' },
+        team: { id: 'team1', name: '杭州天成精工工长组', note: '4 个在施工程 · 100% 验收达标' },
+        trades: GZ.clone(trades),
+        parties: GZ.clone(parties),
+        categories: GZ.clone(categories),
+        accounts: GZ.clone(accounts),
+        projects: GZ.clone(projects),
+        nodes: GZ.clone(nodes),
+        txns: GZ.clone(txns),
+        settlements: GZ.clone(settlements),
+        settlementLines: GZ.clone(settlementLines),
+        priceBooks: GZ.clone(priceBooks),
+        priceItems: GZ.clone(priceItems),
+        snapshots: GZ.clone(snapshots),
+        cloud: GZ.clone(cloud),
+        trash: GZ.clone(trash),
+        exports: GZ.clone(exportsLog),
+        templates: GZ.clone(templates),
+        settings: GZ.clone(settings),
+        audit: []
+      };
+    }
+  };
+})(window);
+
+
+
+
+
+
+

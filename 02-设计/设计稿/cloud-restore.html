@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN" data-state="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:选择备份点, restoring:恢复中">
+<title>从云端恢复 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .warn{margin-bottom:var(--s3);padding:11px var(--s3);border-radius:var(--r-sm);
+    background:var(--warn-50);border:1px solid var(--warn-100);font-size:var(--t-11);
+    color:var(--warn-700);line-height:1.7;display:flex;gap:6px}
+  .bp{display:flex;align-items:flex-start;gap:var(--s2);padding:13px var(--s4);min-height:64px}
+  .bp + .bp{border-top:1px solid var(--line-soft)}
+  .bp:active{background:var(--surface-2)}
+  .radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line-strong);
+    flex-shrink:0;margin-top:2px;display:grid;place-items:center;background:var(--surface)}
+  .radio.on{border-color:var(--world-800)}
+  .radio.on::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--world-800)}
+  .bp-t{font-size:var(--t-14);font-weight:700;font-variant-numeric:tabular-nums}
+  .bp-s{font-size:var(--t-11);color:var(--muted);margin-top:3px;line-height:1.5}
+  .bp-r{margin-left:auto;text-align:right;flex-shrink:0;font-size:var(--t-12);font-weight:600}
+  .bp-r small{display:block;font-size:var(--t-11);color:var(--muted);font-weight:400;margin-top:2px}
+  .prog{padding:var(--s5) var(--s4);text-align:center}
+  .ring{width:64px;height:64px;border-radius:50%;margin:0 auto;border:3px solid var(--world-100);
+    border-top-color:var(--world-800);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .prog-t{font-size:var(--t-14);font-weight:700;margin-top:var(--s3)}
+  .prog-s{font-size:var(--t-11);color:var(--muted);margin-top:4px}
+  [data-state="default"] .only-restoring,
+  [data-state="restoring"] .only-default{display:none}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="cloud.html" aria-label="返回云备份"><i class="ic ic--24 ic-back"></i></a>
+    <h1>从云端恢复</h1>
+    <span class="badge b-warn b-lg">会覆盖本机</span>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <div class="only-default">
+    <div class="warn">
+      <i class="ic ic--16 ic-bell" style="flex-shrink:0;margin-top:1px"></i>
+      <span>恢复会用云端备份 <b>替换</b> 当前全部数据。恢复前系统会自动存一份本机快照，万一选错还能回退。</span>
+    </div>
+
+    <div class="sec-hd">
+      <div class="sec-t">选择备份点<span class="n">3 份</span></div>
+      <span class="sec-meta">按时间排序</span>
+    </div>
+
+    <section class="card">
+      <a class="bp" href="cloud-restore.html">
+        <span class="radio on"></span>
+        <div class="grow">
+          <div class="bp-t">2025-11-29 09:12</div>
+          <div class="bp-s">自动备份 · 9 笔流水 · 2 个项目 · 1 张结算单<br>来自 陈工长 的手机</div>
+        </div>
+        <div class="bp-r">46.2 MB<small>最新</small></div>
+      </a>
+      <a class="bp" href="cloud-restore.html">
+        <span class="radio"></span>
+        <div class="grow">
+          <div class="bp-t">2025-11-28 21:40</div>
+          <div class="bp-s">自动备份 · 9 笔流水 · 2 个项目 · 1 张结算单</div>
+        </div>
+        <div class="bp-r">46.1 MB<small>1 天前</small></div>
+      </a>
+      <a class="bp" href="cloud-restore.html">
+        <span class="radio"></span>
+        <div class="grow">
+          <div class="bp-t">2025-11-27 18:05</div>
+          <div class="bp-s">手动备份 · 7 笔流水 · 2 个项目</div>
+        </div>
+        <div class="bp-r">45.8 MB<small>2 天前</small></div>
+      </a>
+    </section>
+
+    <p class="t11 muted" style="padding:var(--s3) 0;line-height:1.7">
+      恢复后，这台手机上「比备份新」的记录会被覆盖。如果最近记过账，建议先「立即备份」或导出一份本地备份。
+    </p>
+  </div>
+
+  <section class="card only-restoring">
+    <div class="prog">
+      <div class="ring"></div>
+      <div class="prog-t">正在恢复 · 42%</div>
+      <div class="prog-s">下载 46.2 MB → 校验 → 覆盖本地（请勿退出）</div>
+    </div>
+  </section>
+
+</main>
+
+<div class="dock">
+  <div class="actionbar only-default">
+    <a class="btn btn--ghost" href="cloud.html">取消</a>
+    <a class="btn btn--primary" href="cloud-restore.html?state=restoring">恢复这份备份</a>
+  </div>
+  <div class="actionbar only-restoring">
+    <a class="btn btn--ghost" href="cloud.html" style="flex:1">后台继续</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

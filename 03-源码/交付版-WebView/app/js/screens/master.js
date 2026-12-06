@@ -1,0 +1,216 @@
+/* 我的 · 工长账号 / 基础档案 / 数据安全 / 显示与提醒 / 演示工具 */
+(function (root) {
+  'use strict';
+  var GZ = root.GZ, U = GZ.ui;
+
+  GZ.screen('profile', {
+    render: function () {
+      var db = GZ.store.get();
+      var p = db.profile;
+      var cloud = db.cloud;
+      var todoCount = GZ.domain.todos().length;
+      var data = {
+        trades: db.trades.filter(function (t) { return !t.deleted_at; }).length,
+        parties: db.parties.filter(function (x) { return !x.deleted_at; }).length,
+        categories: db.categories.filter(function (c) { return !c.deleted_at; }).length,
+        accounts: db.accounts.filter(function (a) { return !a.deleted_at && !a.closed_at; }).length,
+        priceItems: db.priceItems.filter(function (i) { return !i.deleted_at && i.book_id === 'pb1'; }).length,
+        snapshots: db.snapshots.length,
+        trash: db.trash.length
+      };
+      var syncText = (function () {
+        var t = db.meta && db.meta.last_saved_at ? new Date(db.meta.last_saved_at) : new Date();
+        var mins = Math.max(0, Math.floor((Date.now() - t.getTime()) / 60000));
+        if (mins < 1) return '已保存 · 刚刚';
+        if (mins < 60) return '已保存 · ' + mins + ' 分钟前';
+        return '已保存 · ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
+      })();
+      var syncCls = 'b-ok';
+
+      var html = '<div class="top top--brand"><div class="statusbar" aria-hidden="true"></div>' +
+        '<header class="appbar"><div class="appbar-l"><div class="grow"><h1>我的</h1>' +
+        '<div class="appsub">工长账号 · 基础档案 · 数据安全</div></div></div>' +
+        '<div class="appbar-r"><span class="badge ' + syncCls + ' b-lg" id="sync-label">' + U.ic('check', 'ic--14') + syncText + '</span></div>' +
+        '</header></div>';
+
+      html += '<main class="main main--withtab main--tight">';
+
+      html += '<section><div class="sec-hd" style="margin-top:var(--s3)"><div class="sec-t">工长账号与施工队</div>' +
+        '<a class="sec-meta" href="#/profile-edit" style="color:var(--world-800);font-weight:700">编辑资料 ›</a></div><div class="card"><div class="me">' +
+        '<div class="me-av"><img src="assets/brand/gz-logo-icon-badge.svg" alt="工账头像" width="56" height="56"></div>' +
+        '<div class="grow"><div class="me-n"><h2>' + GZ.esc(p.name) + '</h2>' +
+        '<span class="badge b-warn">' + GZ.esc(p.cert_label) + '</span></div>' +
+        '<div class="me-tel">' + U.ic('phone', 'ic--14') + '<b>' + GZ.esc(p.phone) + '</b></div>' +
+        '<div class="me-stat">工龄 ' + p.years_experience + ' 年 · 4 个在施工程 · 100% 验收达标</div></div></div>' +
+        '<div class="prow" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('team', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">当前工作团队</div><div class="pr-s">' + GZ.esc(db.team.name) + '</div></div>' +
+        '<span class="u-chip" data-act="switch-team">切换团队</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
+        '</div></section>';
+
+      html += '<section><div class="sec-hd"><div class="sec-t">账号与安全</div><span class="sec-meta">登录 · 锁屏 · 云端</span></div><div class="card">' +
+        row('#/login', 'contacts', '账号与登录', cloud.loggedIn ? cloud.phone + ' · 云备份已开启' : '未登录 · 登录后自动备份', cloud.loggedIn ? '已登录' : '去登录') +
+        toggleRow('lock', '', '账本锁屏', '打开 App 时需指纹或锁屏密码解锁', 'toggle-lock', !!db.settings.lock) +
+        '<div class="prow" data-act="set-lock-pin" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">锁屏密码</div><div class="pr-s">4 位数字，用于解锁工账；可随时修改</div></div>' +
+        '<span class="u-chip">修改</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
+        '</div></section>';
+
+      html += '<section><div class="sec-hd"><div class="sec-t">基础业务档案</div><span class="sec-meta">工长库 · 账户 · 分类</span></div><div class="card">' +
+        row('#/trades', 'trade', '往来工人工种库', '木工、瓦工、油漆、水电等 ' + data.trades + ' 类共 ' + data.parties + ' 名登记班组', data.parties + ' 人') +
+        row('#/parties', 'contacts', '往来对象与班组', '工人、班组、供应商、业主，含未结与关联流水', '4 类') +
+        row('#/categories', 'tags', '常用收支分类库', '工人工费、泥工辅材、工程进度款等 ' + data.categories + ' 项', data.categories + ' 项') +
+        row('#/accounts', 'wallet', '常用资金结算账户', '微信零钱、建设银行卡、招商银行卡、现金', data.accounts + ' 账户') +
+        row('#/pricebook/pb1', 'e-book', '单价体系与结算标准', '泥工 2025 标准价 · ' + data.priceItems + ' 项，结算单自动带价', data.priceItems + ' 项') +
+        '</div></section>';
+
+      html += '<section><div class="sec-hd"><div class="sec-t">数据与安全防护</div>' +
+        '<span class="sec-meta">快照 ' + data.snapshots + ' 份 · 回收站 30 天</span></div><div class="card">' +
+        '<a class="prow" href="#/cloud"><span class="pi">' + U.ic('import', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">云备份</div><div class="pr-s">' + (cloud.enabled ? cloud.lastBackupAt + ' 已备份 · 换手机登录即可恢复' : '未开启 · 数据仅存本机') + '</div></div>' +
+        '<span class="badge ' + (cloud.enabled ? 'b-ok' : 'b-warn') + '">' + (cloud.enabled ? '已开启' : '未开启') + '</span>' + U.ic('chr-s', 'ic--16') + '</a>' +
+        '<a class="prow" href="#/snapshots"><span class="pi">' + U.ic('e-snaps', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">本地账本快照管理 <span class="u-chip">保留最多 7 份</span></div>' +
+        '<div class="pr-s">已存 ' + data.snapshots + ' / 7 份快照 · 支持灾备一键恢复回滚</div></div>' +
+        '<span class="pr-r num" style="font-size:var(--t-14)">' + data.snapshots + ' 份</span>' + U.ic('chr-s', 'ic--16') + '</a>' +
+        '<a class="prow" href="#/trash"><span class="pi">' + U.ic('e-clear', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">30 天安全回收站</div><div class="pr-s">已删除流水保留 30 天，可随时单笔或整批恢复</div></div>' +
+        '<span class="pr-r num">' + data.trash + ' 笔</span>' + U.ic('chr-s', 'ic--16') + '</a>' +
+        '<div class="switchrow"><span class="pi">' + U.ic('gear', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">数据同步与墓碑清理</div>' +
+        '<div class="pr-s">本地存储状态正常 · 墓碑标记无堆积（0 条待清理）</div></div>' +
+        '<a class="btn btn--sm btn--ghost" style="flex-shrink:0" href="#/diagnostics">' + U.ic('check-circle','ic--14') + '立即检查</a></div>' +
+        '</div></section>';
+
+      html += '<section><div class="sec-hd"><div class="sec-t">显示与到期提醒</div>' +
+        '<a class="sec-meta" href="#/settings/display" style="min-height:44px;align-items:center">更多设置' + U.ic('chr-s', 'ic--14') + '</a></div><div class="card">' +
+        toggleRow('eye-off', '', '深色模式', '夜里核账不刺眼，金额与分隔线同步调亮', 'toggle-theme', db.settings.theme === 'dark') +
+        toggleRow('eye', 'pi--warn', '户外烈日高强对比模式', '针对工地强光与反光，增强黑白阶反差与发丝线硬度', 'toggle-wall', !!db.settings.wall) +
+        '<div class="switchrow"><span class="pi pi--warn">' + U.ic('bell', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">到期提前提醒</div><div class="pr-s">临近节点款与未结账目提前显示在首页待办条</div></div>' +
+        '<div class="mini-seg">' + [3, 7, 15].map(function (d) {
+          return '<a href="javascript:void 0" data-act="set-remind" data-arg="' + d + '" class="' + (db.settings.remindDays === d ? 'on' : '') + '">' + d + ' 天</a>';
+        }).join('') + '</div></div>' +
+        toggleRow('eye-off', '', '全站金额隐私', '流水、项目、对账的金额统一模糊，点首页眼睛可临时显示', 'toggle-privacy', !!db.settings.privacy) +
+        toggleRow('gear', '', '触觉反馈', '结清、保存、长按多选时轻振一下（真机生效）', 'toggle-haptic', db.settings.haptic !== false) +
+        '</div></section>';
+
+      html += '<section><details class="card" open><summary style="display:flex;align-items:center;gap:var(--s2);padding:13px var(--s4);min-height:48px;list-style:none;cursor:pointer">' +
+        '<span class="pi" style="background:var(--surface-2)">' + U.ic('gear', 'ic--18') + '</span>' +
+        '<span class="t14 b7" style="white-space:nowrap">演示工具区</span>' +
+        '<span class="u-chip" style="margin-left:auto">演示用</span>' + U.ic('chd', 'ic--16') + '</summary>' +
+        '<div class="acc-body">' +
+        row('#/export', 'export', '导出账本备份', '生成 .gzj 备份文件，含流水、项目与对账快照', '') +
+        row('#/export', 'import', '导入备份恢复', '从备份文件恢复，覆盖前会先自动存一份快照', '') +
+        row('#/unlock', 'eye', '预览账本锁屏', '指纹 / 锁屏密码解锁的样式', '') +
+        row('#/about', 'copy', '关于与隐私', 'v1.13.3 · 隐私政策 · 导出与清空', '') +
+        '<div class="prow" data-act="reset-demo"><span class="pi pi--accent">' + U.ic('e-clear', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">重置演示数据</div><div class="pr-s">清空本机数据并重新写入示例账本（仅演示版）</div></div>' +
+        U.ic('chr-s', 'ic--16') + '</div></div></details></section>';
+
+      html += '<p class="ver">工账 GONGZHANG · v1.13.3（本地账本）<br>数据保存在本机 · 导出备份后可换机恢复</p>';
+      html += '</main>' + '<div class="dock">' + U.tabbar('profile') + '</div>';
+      return { html: html, title: '我的' };
+    },
+    mount: function () {
+      if (GZ._syncTimer) clearInterval(GZ._syncTimer);
+      GZ._syncTimer = setInterval(function () {
+        var el = document.getElementById('sync-label');
+        if (!el) { clearInterval(GZ._syncTimer); GZ._syncTimer = null; return; }
+        var db = GZ.store.get();
+        var t = db.meta && db.meta.last_saved_at ? new Date(db.meta.last_saved_at) : new Date();
+        var mins = Math.max(0, Math.floor((Date.now() - t.getTime()) / 60000));
+        var txt = mins < 1 ? '已保存 · 刚刚' : mins < 60 ? '已保存 · ' + mins + ' 分钟前' : '已保存 · ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
+        el.textContent = txt;
+      }, 30000);
+    }
+  });
+
+  function row(href, icon, title, sub, chip) {
+    return '<a class="prow" href="' + href + '"><span class="pi">' + U.ic(icon, 'ic--18') + '</span>' +
+      '<div class="grow"><div class="pr-t">' + title + '</div><div class="pr-s">' + sub + '</div></div>' +
+      (chip ? '<span class="u-chip num">' + chip + '</span>' : '') + U.ic('chr-s', 'ic--16') + '</a>';
+  }
+
+  function toggleRow(icon, tone, title, sub, act, on) {
+    return '<div class="switchrow"><span class="pi ' + (tone || '') + '">' + U.ic(icon, 'ic--18') + '</span>' +
+      '<div class="grow"><div class="pr-t">' + title + '</div><div class="pr-s">' + sub + '</div></div>' +
+      '<button type="button" class="switch' + (on ? ' switch--on' : '') + '" role="switch" aria-checked="' + !!on + '" data-act="' + act + '"></button></div>';
+  }
+
+  GZ.action('toggle-theme', function (el) {
+    var db = GZ.store.get();
+    db.settings.theme = db.settings.theme === 'dark' ? 'light' : 'dark';
+    GZ.store.save();
+    var h = document.documentElement;
+    if (db.settings.theme === 'dark') h.setAttribute('data-theme', 'dark'); else h.removeAttribute('data-theme');
+    el.classList.toggle('switch--on', db.settings.theme === 'dark');
+    el.setAttribute('aria-checked', db.settings.theme === 'dark');
+    GZ.haptic(8);
+  });
+  GZ.action('toggle-wall', function (el) {
+    var db = GZ.store.get();
+    db.settings.wall = !db.settings.wall;
+    GZ.store.save();
+    var h = document.documentElement;
+    if (db.settings.wall) h.setAttribute('data-wall', '1'); else h.removeAttribute('data-wall');
+    el.classList.toggle('switch--on', !!db.settings.wall);
+    el.setAttribute('aria-checked', !!db.settings.wall);
+    GZ.haptic(8);
+  });
+  GZ.action('toggle-privacy', function (el) {
+    GZ.ui.privacyToggle();
+    el.classList.toggle('switch--on', document.documentElement.getAttribute('data-privacy') === '1');
+  });
+  GZ.action('toggle-haptic', function (el) {
+    var db = GZ.store.get();
+    db.settings.haptic = db.settings.haptic === false ? true : false;
+    GZ.store.save();
+    el.classList.toggle('switch--on', db.settings.haptic);
+    el.setAttribute('aria-checked', db.settings.haptic);
+    GZ.haptic(12);
+  });
+  GZ.action('toggle-caliber', function (el) {
+    var db = GZ.store.get();
+    db.settings.caliber = db.settings.caliber === false ? true : false;
+    GZ.store.save();
+    el.classList.toggle('switch--on', db.settings.caliber);
+    el.setAttribute('aria-checked', db.settings.caliber);
+  });
+  GZ.action('set-remind', function (el) {
+    var db = GZ.store.get();
+    db.settings.remindDays = parseInt(el.getAttribute('data-arg'), 10);
+    GZ.store.save();
+    GZ.$$('.mini-seg a').forEach(function (a) { a.classList.toggle('on', a === el); });
+    GZ.ui.toast('提前 ' + db.settings.remindDays + ' 天提醒');
+  });
+  GZ.action('set-lock-pin', function () {
+    U.prompt({ title: '设置锁屏密码', desc: '请输入 4 位数字，用于打开工账', placeholder: '4 位数字', value: '' }).then(function (v) {
+      if (v == null) return;
+      if (!/^[0-9]{4}$/.test(v)) { U.toast('请输入 4 位数字', 'err'); return; }
+      GZ.store.get().settings.lockPin = v;
+      GZ.store.save();
+      U.toast('锁屏密码已更新');
+    });
+  });
+  GZ.action('toggle-lock', function (el) {
+    var db2 = GZ.store.get();
+    db2.settings.lock = !db2.settings.lock;
+    GZ.store.save();
+    el.classList.toggle('switch--on', db2.settings.lock);
+    el.setAttribute('aria-checked', db2.settings.lock);
+    try { sessionStorage.removeItem('gz.unlocked'); } catch (e) {}
+    GZ.ui.toast(db2.settings.lock ? '已开启账本锁屏，下次进入需解锁' : '已关闭账本锁屏');
+  });
+  GZ.action('switch-team', function () { GZ.ui.toast('当前只有一个施工队'); });
+  GZ.action('reset-demo', function () {
+    GZ.ui.prompt({ title: '重置演示数据', desc: '清空本机数据并重新写入示例账本。输入「重置」确认。', placeholder: '重置', value: '' }).then(function (v) {
+      if (v == null) return;
+      if (String(v).trim() !== '重置') { GZ.ui.toast('输入不匹配，未重置', 'err'); return; }
+      GZ.store.reset();
+      GZ.ui.toast('已重置演示数据');
+      GZ.go('home');
+      GZ.reload();
+    });
+  });
+})(window);
+

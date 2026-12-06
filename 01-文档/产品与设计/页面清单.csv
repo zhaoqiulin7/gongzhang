@@ -1,0 +1,31 @@
+序号,设计稿文件,页面名,层级/归属,建议路由,状态数,状态明细,主要入口,核心内容
+1,home.html,首页,主 Tab 1,/home,2,default(有数据) / empty(空账本),启动页；底部 Tab,今日待办 7 项（可折叠）；本月收支概览（余额/已收/已支/结余）；最近流水 6 笔；快捷记账
+2,transactions.html,流水明细,主 Tab 2,/ledger,3,default(全部流水) / unsettled(仅未结清) / empty(空月份),底部 Tab；首页「进入流水明细」,月份切换；筛选 chips（全部/支出/收入/转账/未结清）；按日分组的流水行；月度汇总
+3,projects.html,项目列表,主 Tab 3,/projects,2,default(4 个项目) / empty(无项目),底部 Tab,工地群资金总览；项目卡（合同额/已收/已付/结余/毛利/进度）；状态筛选
+4,project-detail.html,项目详情,二级（项目）,/projects/{id},1,-,项目列表；对账；流水详情,损益看板（双口径）；进度与节点；施工结算单摘要；项目收支明细（8 笔）
+5,project-form.html,新建/编辑项目,二级（表单）,/projects/new,1,-,项目列表「新建项目」；选择器「新建项目」,客户/工长/地址/工期/合同额/节点模板
+6,reconciliation.html,对账待办,主 Tab 4,/reconcile,3,default(往来对账) / todo(收付款待办) / empty(已结清),底部 Tab,待付/待收合计；应付行（逾期/待付/待确认）与应收行；结清/确认/催收；按单位往来对账
+7,transaction-detail.html,流水详情,二级（流水）,/ledger/{id},1,-,流水行；首页流水；对账行,金额与分类；项目/对象/账户/日期；凭证；结清状态；删除/编辑
+8,profile.html,我的,主 Tab 5,/me,1,-,底部 Tab,账户与身份；数据与备份（云备份/导出/快照/回收站）；显示与提醒；诊断；关于；重置演示数据
+9,entry.html,记一笔,全屏模态,/entry,3,expense(记支出) / income(记收入) / transfer(账户调账),FAB；首页快捷记账；结算单「继续付款」,金额键盘；分类（点选）；项目/对象/账户/日期；备注与凭证；往来款开关；模板；保存浮层
+10,settlement.html,结算单,二级（单据）,/settlement/{id},2,confirmed(已确认·部分付款) / paid(已付清),项目详情；对账（结算单待付）；首页待办,单据头（编号/明细/已付）；47 项明细按区域分组；合计与调整；付款记录；付清后改操作
+11,pricebook.html,单价体系,二级（价目）,/pricebook,2,default(有条目) / empty(还没建价),我的；结算单「单价」；对象编辑,按工种/对象的价目表；条目数与最近调价
+12,pricebook-item.html,单价条目,三级,/pricebook/{id},1,-,单价体系条目,单价明细、单位、区域价差、引用次数、调价历史
+13,parties.html,往来对象,二级,/parties,2,default(有对象) / empty(还没有对象),我的；选择器「管理对象库」,工人/班组/供应商/业主分组；未结金额；进入编辑
+14,party-form.html,新建/编辑对象,三级（表单）,/parties/{id},1,-,往来对象列表,姓名/角色/电话/工种/默认账户/单价体系/备注
+15,accounts.html,结算账户,二级,/accounts,1,-,我的；选择器「管理账户」,账户列表（微信/建设/招商/现金）；余额合计；停用/归档
+16,account-form.html,编辑账户,三级（表单）,/accounts/{id},1,-,结算账户列表,名称/类型/余额/是否计入总余额/颜色
+17,categories.html,收支分类,二级,/categories,3,out(支出分类) / in(收入分类) / transfer(调账分类),我的；选择器「管理分类」,分类列表与笔数金额；启停；排序
+18,trades.html,工种库,二级,/trades,1,-,我的；往来对象,工种清单；默认单价体系；人数
+19,pickers.html,选择器,弹层,/picker/{type},6,project / party / date / category / account / template,记一笔各字段；记一笔「模板」,项目选择；对象选择；日期日历；分类；账户；记账模板（含「最近记过」）
+20,project-nodes.html,节点款管理,三级,/projects/{id}/nodes,2,default(5 期已配平) / empty(还没有节点),项目详情,节点清单（比例/金额/日期/状态）；合计校验；增删
+21,cloud.html,云备份,二级,/backup,3,on(已开启) / off(未开启) / failed(备份失败),我的；登录页,开关；最近备份时间与大小；立即备份；恢复入口
+22,cloud-restore.html,从云端恢复,三级,/backup/restore,2,default(选择备份点) / restoring(恢复中),云备份,备份点列表（时间/设备/大小）；恢复确认；进度
+23,export.html,数据与备份,二级,/export,2,default(正常) / failed(上次备份失败),我的,导出格式（.gzj 明文 / .gzjx 加密）；导出到本机/分享；上次备份结果
+24,snapshots.html,本地快照,三级,/snapshots,2,default(有快照) / empty(没有快照),导出页；我的,快照列表；恢复；删除；占用空间
+25,trash.html,回收站,二级,/trash,2,default(有回收项) / empty(回收站为空),我的,已删除流水/单据；30 天保留；恢复/彻底删除
+26,diagnostics.html,存储自检,二级,/diagnostics,2,default(一切正常) / issue(有 1 项需处理),我的,数据库/凭证/备份自检项与结论；修复建议
+27,settings-display.html,显示与提醒,二级,/settings/display,1,-,我的,主题（浅色/深色/跟随）；户外强光；金额隐私；触觉反馈；提醒时间；字号
+28,login.html,登录,独立页,/login,1,-,云备份；关于,手机号+验证码；登录后开启备份；不登录也能记账
+29,unlock.html,解锁,独立页,/unlock,2,default(等待解锁) / error(验证失败),冷启动/超时,指纹或锁屏密码；失败提示；连续失败兜底
+30,about.html,关于与隐私,二级,/about,1,-,我的；登录页,版本与更新；用户协议/隐私政策；开源许可；联系

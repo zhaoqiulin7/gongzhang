@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN" data-state="project">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="project:选项目, party:选对象, date:选日期, category:选分类, account:选账户, template:记账模板">
+<title>选择器 · 工账</title>
+<!-- 6 个状态：项目 / 对象 / 日期 / 分类 / 账户 / 模板；模板页会插入「最近记过」 -->
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  /* 选项行：列表行尺寸（58 高）+ 圆形勾选 */
+  .opt{display:flex;align-items:center;gap:var(--s3);padding:12px var(--s4);min-height:58px}
+  .opt + .opt,.grp + .opt{border-top:1px solid var(--line-soft)}
+  .opt:active{background:var(--surface-2)}
+  .opt .av{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;
+    background:var(--world-50);color:var(--link);font-size:var(--t-12);font-weight:800;border:1px solid var(--line-soft)}
+  .opt .av--out{background:var(--warn-50);color:var(--warn-700);border-color:var(--warn-100)}
+  .opt .b{min-width:0;flex:1}
+  .opt .t{font-size:var(--t-14);font-weight:600;display:flex;align-items:center;gap:5px}
+  .opt .s{font-size:var(--t-11);color:var(--muted);margin-top:2px;line-height:1.45}
+  .opt .ck{width:22px;height:22px;border-radius:50%;color:transparent;display:grid;place-items:center;flex-shrink:0;
+    border:1.5px solid var(--line-strong)}
+  .opt.on .ck{background:var(--world-800);border-color:var(--world-800);color:var(--on-green)}
+  .opt .amt{font-size:var(--t-14);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .grp{padding:12px var(--s4) 6px;border-top:1px solid var(--line-soft)}
+  .grp:first-child{border-top:0}
+
+  /* 日期 */
+  .qdates{display:flex;gap:6px;padding:12px var(--s4) 4px;flex-wrap:wrap}
+  .cal{padding:0 var(--s4) 12px}
+  .cal-hd{display:flex;align-items:center;justify-content:space-between;padding:6px 0 8px}
+  .cal-hd b{font-size:var(--t-14)}
+  .cal-nav{display:flex;gap:2px}
+  .cal-nav a{width:44px;height:44px;display:grid;place-items:center;color:var(--ink-2)}
+  .cal-wk,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .cal-wk span{text-align:center;font-size:var(--t-11);color:var(--muted);padding:4px 0}
+  .cal-grid a{height:44px;display:grid;place-items:center;border-radius:10px;
+    font-size:var(--t-14);font-variant-numeric:tabular-nums;color:var(--ink)}
+  .cal-grid a.dim{color:var(--muted)}
+  .cal-grid a.on{background:var(--world-800);color:var(--on-green);font-weight:700}
+  .cal-grid a.today{box-shadow:inset 0 0 0 1.5px var(--world-400)}
+
+  /* 状态显示：只留当前那种选择器 */
+    [data-state="project"] .only-party,
+    [data-state="project"] .only-date,
+    [data-state="project"] .only-category,
+    [data-state="project"] .only-account,
+    [data-state="project"] .only-template{display:none}
+    [data-state="party"] .only-project,
+    [data-state="party"] .only-date,
+    [data-state="party"] .only-category,
+    [data-state="party"] .only-account,
+    [data-state="party"] .only-template{display:none}
+    [data-state="date"] .only-project,
+    [data-state="date"] .only-party,
+    [data-state="date"] .only-category,
+    [data-state="date"] .only-account,
+    [data-state="date"] .only-template{display:none}
+    [data-state="category"] .only-project,
+    [data-state="category"] .only-party,
+    [data-state="category"] .only-date,
+    [data-state="category"] .only-account,
+    [data-state="category"] .only-template{display:none}
+    [data-state="account"] .only-project,
+    [data-state="account"] .only-party,
+    [data-state="account"] .only-date,
+    [data-state="account"] .only-category,
+    [data-state="account"] .only-template{display:none}
+    [data-state="template"] .only-project,
+    [data-state="template"] .only-party,
+    [data-state="template"] .only-date,
+    [data-state="template"] .only-category,
+    [data-state="template"] .only-account{display:none}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="entry.html" aria-label="返回记一笔"><i class="ic ic--24 ic-back"></i></a>
+    <h1 class="only-project">选择项目</h1>
+    <h1 class="only-party">选择往来对象</h1>
+    <h1 class="only-date">发生日期</h1>
+    <h1 class="only-category">支出分类</h1>
+    <h1 class="only-account">结算账户</h1>
+    <h1 class="only-template">记账模板</h1>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <!-- 选项目 -->
+  <section class="only-project">
+    <div class="srch">
+      <i class="ic ic--18 ic-search" style="color:var(--muted)"></i>
+      <input type="search" placeholder="搜项目代号、客户、小区" aria-label="搜索项目">
+    </div>
+    <div class="card" style="margin-top:var(--s3)">
+      <div class="opt on" data-opt>
+        <span class="av">雅</span>
+        <div class="b"><div class="t">保利天悦 12-201 雅苑全案</div><div class="s">GZ-2025-01 · 王先生 · 进行中</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt" data-opt>
+        <span class="av">诚</span>
+        <div class="b"><div class="t">绿城西溪诚园 5-802 现代极简</div><div class="s">GZ-2025-02 · 李女士 · 进行中</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt" data-opt>
+        <span class="av av--out">星</span>
+        <div class="b"><div class="t">万科星光耀 3-1401 旧房翻新</div><div class="s">GZ-2025-03 · 张总 · 已完工</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="grp">最近用过</div>
+      <div class="opt" data-opt>
+        <span class="av">翡</span>
+        <div class="b"><div class="t">金地翡翠城 8-301 精装局改</div><div class="s">GZ-2024-12 · 赵老师 · 已结清（只读）</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 选往来对象 -->
+  <section class="only-party">
+    <div class="srch">
+      <i class="ic ic--18 ic-search" style="color:var(--muted)"></i>
+      <input type="search" placeholder="搜姓名、单位、电话" aria-label="搜索对象">
+    </div>
+    <div class="card" style="margin-top:var(--s3)">
+      <div class="grp">工人</div>
+      <div class="opt" data-opt>
+        <span class="av">张</span>
+        <div class="b"><div class="t">木工老张<span class="badge b-neutral">工人</span></div><div class="s">木工 · 138 0000 0001 · 未结 5,300</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt on" data-opt>
+        <span class="av">泥</span>
+        <div class="b"><div class="t">泥工师傅<span class="badge b-neutral">工人</span></div><div class="s">泥工 · 138 0000 0007 · 有单价体系</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="grp">班组 / 供应商</div>
+      <div class="opt" data-opt>
+        <span class="av av--out">金</span>
+        <div class="b"><div class="t">金牌管业供销部<span class="badge b-neutral">供应商</span></div><div class="s">五金电料 · 138 0000 0003 · 未结 7,800</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="grp">业主</div>
+      <div class="opt" data-opt>
+        <span class="av">王</span>
+        <div class="b"><div class="t">业主王先生<span class="badge b-neutral">业主</span></div><div class="s">保利天悦 12-201</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 选日期 -->
+  <section class="only-date">
+    <div class="card" style="margin-top:var(--s3)">
+      <div class="qdates">
+        <a class="chip chip--on" href="pickers.html?state=date">今天 5-18</a>
+        <a class="chip" href="pickers.html?state=date">昨天 5-17</a>
+        <a class="chip" href="pickers.html?state=date">前天 5-16</a>
+      </div>
+      <div class="cal">
+        <div class="cal-hd">
+          <div class="cal-nav"><a href="pickers.html?state=date" aria-label="上个月"><i class="ic ic--18 ic-chl"></i></a></div>
+          <b>2025 年 5 月</b>
+          <div class="cal-nav"><a href="pickers.html?state=date" aria-label="下个月"><i class="ic ic--18 ic-chr"></i></a></div>
+        </div>
+        <div class="cal-wk"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="cal-grid">
+          <a class="dim" href="pickers.html?state=date">28</a><a class="dim" href="pickers.html?state=date">29</a><a class="dim" href="pickers.html?state=date">30</a>
+          <a href="pickers.html?state=date">1</a><a href="pickers.html?state=date">2</a><a class="dim" href="pickers.html?state=date">3</a><a class="dim" href="pickers.html?state=date">4</a>
+          <a href="pickers.html?state=date">5</a><a href="pickers.html?state=date">6</a><a href="pickers.html?state=date">7</a><a href="pickers.html?state=date">8</a>
+          <a href="pickers.html?state=date">9</a><a href="pickers.html?state=date">10</a><a class="dim" href="pickers.html?state=date">11</a>
+          <a href="pickers.html?state=date">12</a><a href="pickers.html?state=date">13</a><a href="pickers.html?state=date">14</a><a href="pickers.html?state=date">15</a>
+          <a href="pickers.html?state=date">16</a><a href="pickers.html?state=date">17</a><a class="on today" href="pickers.html?state=date">18</a>
+          <a href="pickers.html?state=date">19</a><a href="pickers.html?state=date">20</a><a href="pickers.html?state=date">21</a><a href="pickers.html?state=date">22</a>
+          <a href="pickers.html?state=date">23</a><a href="pickers.html?state=date">24</a><a class="dim" href="pickers.html?state=date">25</a>
+          <a href="pickers.html?state=date">26</a><a href="pickers.html?state=date">27</a><a href="pickers.html?state=date">28</a><a href="pickers.html?state=date">29</a>
+          <a href="pickers.html?state=date">30</a><a href="pickers.html?state=date">31</a><a class="dim" href="pickers.html?state=date">1</a>
+        </div>
+      </div>
+    </div>
+    <p class="t11 muted" style="text-align:center;padding:var(--s3) 0 0">日期不能晚于今天；补记更早的账请到流水页切换月份。</p>
+  </section>
+
+  <!-- 选分类 -->
+  <section class="only-category">
+    <div class="card" style="margin-top:var(--s3)">
+      <div class="opt on" data-opt>
+        <span class="av">工</span>
+        <div class="b"><div class="t">工人工费</div><div class="s">本月 13 笔 · ¥23,127.55</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt" data-opt>
+        <span class="av">泥</span>
+        <div class="b"><div class="t">泥工辅材</div><div class="s">本月 6 笔 · ¥4,250.00</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt" data-opt>
+        <span class="av av--out">五</span>
+        <div class="b"><div class="t">五金电料</div><div class="s">本月 3 笔 · ¥9,800.00</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt" data-opt>
+        <span class="av av--out">油</span>
+        <div class="b"><div class="t">油漆涂料</div><div class="s">本月 2 笔 · ¥3,200.00</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt" data-opt>
+        <span class="av">运</span>
+        <div class="b"><div class="t">运输杂费</div><div class="s">本月 1 笔 · ¥1,350.00</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt" data-opt>
+        <span class="av">其</span>
+        <div class="b"><div class="t">其他支出</div><div class="s">本月 0 笔</div></div>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 选账户 -->
+  <section class="only-account">
+    <div class="card" style="margin-top:var(--s3)">
+      <div class="opt on" data-opt>
+        <span class="av">微</span>
+        <div class="b"><div class="t">微信零钱<span class="badge b-neutral">微信</span></div><div class="s">可用余额</div></div>
+        <span class="amt num">¥11,527.55</span>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt" data-opt>
+        <span class="av">建</span>
+        <div class="b"><div class="t">建设银行卡<span class="badge b-neutral">银行卡</span></div><div class="s">可用余额</div></div>
+        <span class="amt num">¥171,922.45</span>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt" data-opt>
+        <span class="av">招</span>
+        <div class="b"><div class="t">招商银行卡<span class="badge b-neutral">银行卡</span></div><div class="s">可用余额</div></div>
+        <span class="amt num">¥2,600.00</span>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+      <div class="opt" data-opt>
+        <span class="av">现</span>
+        <div class="b"><div class="t">现金<span class="badge b-neutral">现金</span></div><div class="s">可用余额</div></div>
+        <span class="amt num">¥0.00</span>
+        <span class="ck"><i class="ic ic--14 ic-check"></i></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 记账模板 -->
+  <section class="only-template">
+    <p class="t11 muted" style="padding:var(--s2) 2px var(--s1);line-height:1.6">模板会把上次的字段一次填好，金额可以改，适合同一批工费连着记。</p>
+    <div class="card">
+      <a class="opt" href="entry.html?type=expense&amp;cat=工人工费&amp;party=木工老张&amp;proj=保利天悦%2012-201&amp;acct=微信零钱&amp;amt=5300">
+        <span class="av">张</span>
+        <div class="b"><div class="t">木工老张 · 工费</div><div class="s">工人工费 · 微信零钱 · 保利天悦 12-201</div></div>
+        <span class="amt num">¥5,300.00</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+      <a class="opt" href="entry.html?type=expense&amp;cat=泥工辅材&amp;party=瓷砖东哥&amp;proj=保利天悦%2012-201&amp;acct=建设银行卡">
+        <span class="av av--out">砖</span>
+        <div class="b"><div class="t">瓷砖东哥 · 辅材</div><div class="s">泥工辅材 · 建设银行卡 · 保利天悦 12-201</div></div>
+        <span class="amt" style="font-size:var(--t-11);color:var(--muted);font-weight:600">金额每次填</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+      <a class="opt" href="entry.html?type=income&amp;cat=工程进度款&amp;party=业主王先生&amp;proj=保利天悦%2012-201&amp;acct=建设银行卡&amp;amt=42000">
+        <span class="av">王</span>
+        <div class="b"><div class="t">业主进度款</div><div class="s">工程进度款 · 建设银行卡 · 保利天悦 12-201</div></div>
+        <span class="amt num">¥42,000.00</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+      <a class="opt" href="entry.html?type=expense&amp;cat=工人工费&amp;party=泥工师傅&amp;proj=保利天悦%2012-201&amp;acct=建设银行卡">
+        <span class="av">泥</span>
+        <div class="b"><div class="t">泥工师傅 · 结算款</div><div class="s">工人工费 · 建设银行卡 · 结算单结算</div></div>
+        <span class="amt" style="font-size:var(--t-11);color:var(--muted);font-weight:600">按结算单</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+    </div>
+    <p class="t11 muted" style="text-align:center;padding:var(--s3) 0 0">模板按最近 30 天的高频记法生成</p>
+  </section>
+
+</main>
+<div class="dock">
+  <div class="actionbar only-project">
+    <a class="btn btn--ghost" href="entry.html" style="flex:0 0 116px">不选项目</a>
+    <a class="btn btn--primary" href="project-form.html"><i class="ic ic--18 ic-plus"></i>新建项目</a>
+  </div>
+  <div class="actionbar only-party">
+    <a class="btn btn--ghost" href="parties.html" style="flex:0 0 116px">管理对象库</a>
+    <a class="btn btn--primary" href="party-form.html"><i class="ic ic--18 ic-plus"></i>新建对象</a>
+  </div>
+  <div class="actionbar only-date">
+    <a class="btn btn--primary" href="entry.html"><i class="ic ic--18 ic-check"></i>确定 5 月 18 日</a>
+  </div>
+  <div class="actionbar only-category">
+    <a class="btn btn--ghost" href="categories.html" style="flex:0 0 116px">管理分类</a>
+    <a class="btn btn--primary" href="entry.html"><i class="ic ic--18 ic-check"></i>确定</a>
+  </div>
+  <div class="actionbar only-template">
+    <a class="btn btn--ghost" href="entry.html" style="flex:0 0 116px">取消</a>
+    <a class="btn btn--primary" href="entry.html">空白记一笔</a>
+  </div>
+  <div class="actionbar only-account">
+    <a class="btn btn--ghost" href="accounts.html" style="flex:0 0 116px">管理账户</a>
+    <a class="btn btn--primary" href="entry.html"><i class="ic ic--18 ic-check"></i>确定</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

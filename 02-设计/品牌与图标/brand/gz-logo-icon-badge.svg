@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  工账 GONGZHANG · 定稿 v3 · 徽章版（头像 / 圆形头像 / 启动页小图）
+  用于会被裁成圆形或小于 40px 的场合：只保留「工字 + 朱红」两个识别块，
+  不画书脊与账格，圆形遮罩下不会被切掉任何几何。
+  颜色为深底反白口径（米白工字 + #E8604A 朱红）。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" shape-rendering="geometricPrecision">
+  <title>工账 Logo · 定稿 v3 · 徽章版</title>
+  <circle cx="216" cy="216" r="216" fill="#1E4A38"/>
+  <rect x="132" y="112" width="232" height="60" rx="30" fill="#FDFAF3"/>
+  <rect x="218" y="112" width="60" height="208" rx="30" fill="#FDFAF3"/>
+  <rect x="132" y="260" width="232" height="60" rx="30" fill="#E8604A"/>
+</svg>

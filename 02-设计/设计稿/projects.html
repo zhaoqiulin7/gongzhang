@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN" data-state="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:4个项目, empty:无项目">
+<title>项目列表 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .search{
+    display:flex;align-items:center;gap:var(--s2);
+    height:48px;padding:0 var(--s3);
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--r-sm);box-shadow:var(--shadow-1);
+  }
+  .search input{width:0;flex:1;min-width:0;min-height:44px;border:0;background:none;outline:none;font:inherit;font-size:var(--t-14);color:var(--ink)}
+  .search input::placeholder{color:var(--muted-2)}
+  .newbtn{display:inline-flex;align-items:center;gap:4px;height:44px;padding:0 13px;
+    border-radius:var(--r-sm);background:var(--world-800);color:var(--on-green);
+    font-size:var(--t-12);font-weight:700;box-shadow:var(--shadow-1)}
+  .sumcard{padding:0}
+  .sumcard .hd{display:flex;align-items:center;gap:6px;padding:11px var(--s4) 0}
+  .sumcard .hd .t{font-size:var(--t-12);font-weight:700;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+  .sumcard .hd .r{margin-left:auto;display:flex;gap:4px}
+  .sum3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);padding:10px var(--s4) var(--s4)}
+  .sum3 .c{padding:9px 10px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line-soft)}
+  .sum3 .k{font-size:var(--t-11);color:var(--muted);white-space:nowrap}
+  .sum3 .v{font-size:var(--t-14);font-weight:700;margin-top:2px;white-space:nowrap}
+  .sum3 .c--in{background:var(--ok-50);border-color:var(--ok-100)}
+  .sum3 .c--out{background:var(--accent-50);border-color:var(--accent-100)}
+  .foot-note{font-size:var(--t-11);color:var(--muted);line-height:1.7;text-align:center;padding:var(--s4) var(--s4) 0}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <h1>项目列表</h1>
+    <span class="badge b-neutral b-lg">4 / 4</span>
+    <div class="appbar-r">
+      <a class="newbtn" href="project-form.html"><i class="ic ic--14 ic-plus"></i>新建项目</a>
+    </div>
+  </header>
+</div>
+
+<main class="main main--withtab">
+
+  <div class="search only-data">
+    <i class="ic ic--18 ic-search" style="color:var(--muted)"></i>
+    <input type="search" placeholder="搜索项目代号、客户名、小区或地址" aria-label="搜索项目">
+  </div>
+
+  <div class="chips only-data" style="margin-top:var(--s2)">
+    <a class="chip chip--on" href="projects.html">全部 <span class="c">4</span></a>
+    <a class="chip" href="projects.html">进行中 <span class="c">2</span></a>
+    <a class="chip" href="projects.html">已完工 <span class="c">1</span></a>
+    <a class="chip" href="projects.html">已结清 <span class="c">1</span></a>
+  </div>
+
+  <!-- 资金总览 -->
+  <section class="card sumcard only-data" style="margin-top:var(--s1)">
+    <div class="hd">
+      <span class="t"><i class="ic ic--16 ic-e-project"></i>工地群资金总览</span>
+      <span class="r"><span class="badge b-neutral">现金口径</span><span class="badge b-neutral">已结清保留</span></span>
+    </div>
+    <div class="sum3">
+      <div class="c">
+        <div class="k">签约总额</div>
+        <div class="v num">¥853,000</div>
+      </div>
+      <div class="c c--in">
+        <div class="k">实收现金</div>
+        <div class="v num plus">+¥322,000</div>
+      </div>
+      <div class="c c--out">
+        <div class="k">实付支出</div>
+        <div class="v num minus">-¥183,827.55</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 项目卡 -->
+  <section class="only-data" style="margin-top:var(--s3)">
+    <a class="pj" href="project-detail.html">
+      <div class="pj-top">
+        <span class="pj-code num">GZ-2025-01</span>
+        <span class="badge b-warn">进行中</span>
+      </div>
+      <h3 class="pj-t">保利天悦 12-201 雅苑全案</h3>
+      <div class="pj-meta">
+        <span>客户 王先生</span><span>工长 陈工长</span><span>75 工天</span>
+      </div>
+      <div class="pj-prog">
+        <div class="l">
+          <span>工期 04-10 → 07-15</span>
+          <span class="r">进度 2/5 · 40%</span>
+        </div>
+        <div class="bar" data-nodes="拆除与墙体砌筑|水电开槽排管|泥瓦铺贴与木作吊顶|油漆乳胶漆|设备安装与竣工验收"><i style="width:40%"></i></div>
+      </div>
+      <div class="pj-fig">
+        <div><div class="k">合同额</div><div class="v num">¥380,000</div></div>
+        <div><div class="k">已收 <span class="u-tag">现</span></div><div class="v num plus">¥99,000</div></div>
+        <div><div class="k">已付 <span class="u-tag">现</span></div><div class="v num minus">¥28,027.55</div></div>
+        <div><div class="k">结余</div><div class="v num">¥70,972.45</div></div>
+      </div>
+      <div class="pj-foot">
+        <span class="badge b-neutral">合同口径</span>
+        <span>预估毛利 ¥351,972.45（92.6%）</span>
+        <span class="r">详情<i class="ic ic--14 ic-chr-s"></i></span>
+      </div>
+    </a>
+
+    <a class="pj" href="project-detail.html">
+      <div class="pj-top">
+        <span class="pj-code num">GZ-2025-02</span>
+        <span class="badge b-warn">进行中</span>
+      </div>
+      <h3 class="pj-t">绿城西溪诚园 5-802 现代极简</h3>
+      <div class="pj-meta">
+        <span>客户 李女士</span><span>工长 陈工长</span><span>60 工天</span>
+      </div>
+      <div class="pj-prog">
+        <div class="l">
+          <span>工期 03-01 → 05-25</span>
+          <span class="r">进度 3/4 · 75%</span>
+        </div>
+        <div class="bar" data-nodes="拆除与砌墙|水电排管|泥瓦铺贴|油漆涂刷|安装验收"><i style="width:75%"></i></div>
+      </div>
+      <div class="pj-fig">
+        <div><div class="k">合同额</div><div class="v num">¥260,000</div></div>
+        <div><div class="k">已收 <span class="u-tag">现</span></div><div class="v num plus">¥35,000</div></div>
+        <div><div class="k">已付 <span class="u-tag">现</span></div><div class="v num minus">¥7,800</div></div>
+        <div><div class="k">结余</div><div class="v num">¥27,200</div></div>
+      </div>
+      <div class="pj-foot">
+        <span class="badge b-neutral">合同口径</span>
+        <span>预估毛利 ¥252,200（97%）</span>
+        <span class="r">详情<i class="ic ic--14 ic-chr-s"></i></span>
+      </div>
+    </a>
+
+    <a class="pj" href="project-detail.html">
+      <div class="pj-top">
+        <span class="pj-code num">GZ-2025-03</span>
+        <span class="badge b-neutral">已完工</span>
+      </div>
+      <h3 class="pj-t">万科星光耀 3-1401 旧房翻新</h3>
+      <div class="pj-meta">
+        <span>客户 张总</span><span>工长 陈工长</span><span>45 工天</span>
+      </div>
+      <div class="pj-prog">
+        <div class="l">
+          <span>工期 02-15 → 04-15</span>
+          <span class="r">进度 3/3 · 100%</span>
+        </div>
+        <div class="bar bar--ok" data-nodes="拆除|水电|泥瓦|油漆|竣工"><i style="width:100%"></i></div>
+      </div>
+      <div class="pj-fig">
+        <div><div class="k">合同额</div><div class="v num">¥145,000</div></div>
+        <div><div class="k">已收 <span class="u-tag">现</span></div><div class="v num plus">¥120,000</div></div>
+        <div><div class="k">已付 <span class="u-tag">现</span></div><div class="v num minus">¥96,000</div></div>
+        <div><div class="k">结余</div><div class="v num">¥24,000</div></div>
+      </div>
+      <div class="pj-foot">
+        <span class="badge b-neutral">合同口径</span>
+        <span>预估毛利 ¥49,000（33.8%）</span>
+        <span class="r">详情<i class="ic ic--14 ic-chr-s"></i></span>
+      </div>
+    </a>
+
+    <a class="pj" href="project-detail.html">
+      <div class="pj-top">
+        <span class="pj-code num">GZ-2024-12</span>
+        <span class="badge b-ok">已结清</span>
+      </div>
+      <h3 class="pj-t">金地翡翠城 8-301 精装局改</h3>
+      <div class="pj-meta">
+        <span>客户 赵老师</span><span>工长 陈工长</span><span>30 工天</span>
+      </div>
+      <div class="pj-prog">
+        <div class="l">
+          <span>工期 2024-12-01 → 2025-01-10</span>
+          <span class="r">进度 2/2 · 100%</span>
+        </div>
+        <div class="bar bar--ok" data-nodes="拆除|水电|泥瓦|油漆|竣工"><i style="width:100%"></i></div>
+      </div>
+      <div class="pj-fig">
+        <div><div class="k">合同额</div><div class="v num">¥68,000</div></div>
+        <div><div class="k">已收 <span class="u-tag">现</span></div><div class="v num plus">¥68,000</div></div>
+        <div><div class="k">已付 <span class="u-tag">现</span></div><div class="v num minus">¥52,000</div></div>
+        <div><div class="k">结余</div><div class="v num">¥16,000</div></div>
+      </div>
+      <div class="pj-foot">
+        <span class="badge b-neutral">合同口径</span>
+        <span>预估毛利 ¥16,000（23.5%）</span>
+        <span class="r">详情<i class="ic ic--14 ic-chr-s"></i></span>
+      </div>
+    </a>
+
+    <p class="foot-note">所有款项均执行「优化不改账」口径：余额与收支取现金口径，毛利取合同口径。<br>工账 · 现场工簿系统</p>
+  </section>
+
+  <!-- 空状态 -->
+  <section class="only-empty">
+    <div class="card mt3">
+      <div class="empty">
+        <i class="ic ic-e-project empty-ico"></i>
+        <p class="empty-t">还没有在建项目</p>
+        <p class="empty-s">建好项目档案后，工费与进度款都能挂到项目上，毛利自动算。</p>
+        <a class="btn btn--primary" href="project-form.html"><i class="ic ic--18 ic-plus"></i>新建第一个项目</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="dock">
+  <a class="fab" href="entry.html" aria-label="记一笔"><i class="ic ic-fab ic--24"></i></a>
+  <nav class="tabbar" aria-label="主导航">
+    <a class="tab" href="home.html">
+      <i class="ic tab-ico off ic-tab-home"></i><i class="ic tab-ico on ic-tab-home-on"></i>
+      <span class="tab-lb">首页</span>
+    </a>
+    <a class="tab" href="transactions.html">
+      <i class="ic tab-ico off ic-tab-flow"></i><i class="ic tab-ico on ic-tab-flow-on"></i>
+      <span class="tab-lb">流水</span>
+    </a>
+    <a class="tab on" href="projects.html" aria-current="page">
+      <i class="ic tab-ico off ic-tab-pj"></i><i class="ic tab-ico on ic-tab-pj-on"></i>
+      <span class="tab-lb">项目</span>
+    </a>
+    <a class="tab" href="reconciliation.html">
+      <i class="ic tab-ico off ic-tab-rec"></i><i class="ic tab-ico on ic-tab-rec-on"></i>
+      <span class="tab-badge num">7</span>
+      <span class="tab-lb">对账</span>
+    </a>
+    <a class="tab" href="profile.html">
+      <i class="ic tab-ico off ic-tab-me"></i><i class="ic tab-ico on ic-tab-me-on"></i>
+      <span class="tab-lb">我的</span>
+    </a>
+  </nav>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

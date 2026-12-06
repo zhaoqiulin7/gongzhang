@@ -1,0 +1,122 @@
+/* 工账 · 领域层单测（node tests/domain.test.js）
+   覆盖交付包 04 第 10 节的核心口径用例。 */
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+const assert = require('assert');
+
+const mem = {};
+const sandbox = {
+  console, window: {}, localStorage: {
+    getItem: k => (k in mem ? mem[k] : null),
+    setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }
+  },
+  navigator: { vibrate() {} }, document: { readyState: 'complete', addEventListener() {} },
+  setTimeout, clearTimeout, Date, Math, JSON, parseInt, parseFloat, String, Number, Object, Array, RegExp,
+  TextEncoder, Uint8Array, Uint32Array
+};
+sandbox.window.localStorage = sandbox.localStorage;
+vm.createContext(sandbox);
+for (const f of ['seed-settlement.js', 'util.js', 'seed.js', 'store.js', 'domain.js']) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'app', 'js', f), 'utf8'), sandbox, { filename: f });
+}
+const GZ = sandbox.window.GZ;
+const D = GZ.domain;
+const S = GZ.store;
+let pass = 0;
+function eq(actual, expected, label) {
+  assert.deepStrictEqual(actual, expected, label);
+  pass++;
+  console.log('  ✓', label);
+}
+
+console.log('1. 示例 5 月数据');
+const m = D.monthSummary('2025-05');
+eq(m.income, 7700000, '本月已收 77,000.00');
+eq(m.expense, 3447755, '本月已支 34,477.55');
+eq(m.net, 4252245, '当月结余 42,522.45');
+eq(D.available(), 18182245, '可用余额 181,822.45');
+eq(D.lastMonthEnd('2025-05'), 13930000, '上月末余额 139,300.00');
+
+console.log('2. 账户');
+eq(D.accountBalance('a1'), 16769490, '建设银行卡 167,694.90');
+eq(D.accountBalance('a2'), 1152755, '微信零钱 11,527.55');
+eq(D.accountBalance('a3'), 260000, '招商银行卡 2,600.00');
+eq(D.accountRows().filter(a => !a.closed_at).reduce((s, a) => s + a.balance, 0), 18182245, '账户合计 = 可用余额');
+
+console.log('3. 项目口径');
+const p1 = D.projectPnl('pj1');
+eq(p1.contract, 38000000, '合同 380,000');
+eq(p1.expense, 2802755, '实支 28,027.55');
+eq(p1.income, 9900000, '已收 99,000');
+eq(p1.gross, 35197245, '毛利 351,972.45');
+eq(Math.round(p1.margin * 1000) / 10, 92.6, '毛利率 92.6%');
+eq(p1.cashNet, 7097245, '现场现金净结余 70,972.45');
+eq(D.projectTotals().contract, 85300000, '签约总额 853,000');
+eq(D.projectTotals().income, 32200000, '实收现金 322,000');
+eq(D.projectTotals().expense, 18382755, '实付支出 183,827.55');
+
+console.log('4. 节点款');
+const n2 = D.nodeView(S.node('n2'));
+eq(n2.received, 4200000, '节点 2 已收 42,000');
+eq(n2.unreceived, 5300000, '节点 2 待收 53,000');
+eq(n2.overdue, true, '节点 2 逾期');
+eq(D.nodeView(S.node('n1')).paid, true, '节点 1 已收满');
+
+console.log('5. 结算单');
+const st = D.settlementView(S.stl('st1'));
+eq(st.lineCount, 47, '47 行明细');
+eq(st.zoneCount, 7, '7 个区域');
+eq(st.total_cents, 2347415, '合计 23,474.15');
+eq(st.paid, 422755, '已付 4,227.55');
+eq(st.unpaid, 1924660, '待付 19,246.60');
+eq(st.lines.reduce((s, l) => s + l.amount_cents, 0), 2347415, '逐行合计 = 单据合计');
+
+console.log('6. 对账与待办');
+eq(D.reconTotals().payable, 2055000, '往来应付 20,550');
+eq(D.reconTotals().receivable, 0, '往来应收 0（节点款不在往来口径）');
+eq(D.partyRows().length, 4, '未结单位 4 家');
+const todos = D.todos();
+eq(todos.length, 7, '待办 7 项');
+eq(todos[0].key, 't18', '待确认置顶');
+eq(todos[6].source, 'bill', '结算单待付在末尾');
+
+console.log('7. 转账不参与损益');
+const before = D.available(), beforeExp = D.monthSummary('2025-05').expense;
+S.insertTxn({ id: 't_transfer', type: 'TRANSFER', amount_cents: 100000, occurred_on: '2025-05-18', category_id: 'ct1', account_id: 'a1', to_account_id: 'a2', settle_state: 'SETTLED', settled_on: '2025-05-18', counted_in_balance: 1 });
+eq(D.available(), before, '余额不变');
+eq(D.monthSummary('2025-05').expense, beforeExp, '月支出不变');
+eq(D.accountBalance('a1'), 16769490 - 100000, '转出账户减');
+eq(D.accountBalance('a2'), 1152755 + 100000, '转入账户加');
+
+console.log('8. 关闭「计入余额」');
+const before2 = D.available();
+S.insertTxn({ id: 't_unc', type: 'EXPENSE', amount_cents: 100000, occurred_on: '2025-05-18', category_id: 'co8', account_id: 'a1', counted_in_balance: 0, settle_state: 'SETTLED', settled_on: '2025-05-18', due_on: '2025-05-18' });
+eq(D.available(), before2, '余额不含');
+eq(D.monthSummary('2025-05').expense, beforeExp, '月支出不含');
+
+console.log('9. 删除与恢复');
+const before3 = D.available();
+S.softDeleteTxn('t_transfer');
+eq(D.accountBalance('a1'), 16769490, '删除后账户回到转账前');
+eq(D.available(), before3, '转账删除不影响总余额');
+S.restoreTxn('t_transfer');
+eq(D.available(), before3, '恢复后余额还原');
+
+console.log('10. 结算单付清');
+S.insertTxn({ id: 't_pay2', type: 'EXPENSE', amount_cents: 1924660, occurred_on: '2025-05-18', category_id: 'co1', project_id: 'pj1', party_id: 'p6', account_id: 'a1', settlement_id: 'st1', settle_state: 'SETTLED', settled_on: '2025-05-18', due_on: '2025-05-18', counted_in_balance: 1 });
+const st2 = D.settlementView(S.stl('st1'));
+eq(st2.paid, 2347415, '累计已付 = 合计');
+eq(st2.unpaid, 0, '待付 0');
+eq(st2.status2, 'PAID', '状态 PAID');
+
+console.log('11. 金额格式与大写');
+eq(GZ.money(123456), '1,234.56', '千分位 + 两位小数');
+eq(GZ.parseYuan('1,234.56'), 123456, '输入解析');
+eq(GZ.parseYuan('0.1') + GZ.parseYuan('0.2'), 30, '0.1 + 0.2 = 0.30（分）');
+eq(GZ.capital(38000000), '叁拾捌万元整', '合同额大写');
+eq(GZ.capital(123456), '壹仟贰佰叁拾肆元伍角陆分', '角分大写');
+
+console.log('\n全部通过：' + pass + ' 项');
+
+

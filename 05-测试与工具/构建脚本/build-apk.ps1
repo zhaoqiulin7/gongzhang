@@ -1,0 +1,79 @@
+# 工账 · 打包 Android APK（WebView 外壳 + assets/app）
+# 注意：aapt2 不支持中文路径，构建在 %TEMP%\gz-apk-build 下进行，产物复制回 dist/。
+# 用法：pwsh -File tools/build-apk.ps1
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$sdk = "$env:LOCALAPPDATA\Android\Sdk"
+$bt = Join-Path $sdk 'build-tools\36.0.0'
+$androidJar = Join-Path $sdk 'platforms\android-36\android.jar'
+$srcProj = Join-Path $root 'android-webview'
+$work = Join-Path $env:TEMP 'gz-apk-build'
+$out = Join-Path $root 'dist'
+
+Write-Host '== 清理 =='
+if (Test-Path $work) { Remove-Item $work -Recurse -Force }
+New-Item -ItemType Directory -Force $work, "$work\classes", "$work\dex", "$work\res\mipmap-xxxhdpi" | Out-Null
+
+Write-Host '== 同步 assets（app/） =='
+$assets = Join-Path $work 'assets'
+New-Item -ItemType Directory -Force $assets | Out-Null
+Copy-Item "$root\app" "$assets\app" -Recurse -Force
+@(Get-ChildItem "$assets\app" -Filter '_cmp*' -File -ErrorAction SilentlyContinue) | ForEach-Object { Remove-Item $_.FullName -Force }
+@(Get-ChildItem "$assets\app" -Filter 'preview-*.html' -File -ErrorAction SilentlyContinue) | ForEach-Object { Remove-Item $_.FullName -Force }
+
+Write-Host '== 图标 / Manifest / 源码 =='
+Copy-Item "$root\android-webview\res\mipmap-xxxhdpi\ic_launcher.png" "$work\res\mipmap-xxxhdpi\ic_launcher.png" -Force
+Copy-Item "$srcProj\AndroidManifest.xml" "$work\AndroidManifest.xml" -Force
+Copy-Item "$srcProj\src" "$work\src" -Recurse -Force
+
+Write-Host '== aapt2 compile =='
+& "$bt\aapt2.exe" compile --dir "$work\res" -o "$work\res.zip"
+if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
+
+Write-Host '== javac =='
+$srcs = Get-ChildItem "$work\src" -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+& javac -encoding UTF-8 -source 8 -target 8 -classpath "$androidJar" -d "$work\classes" $srcs
+if ($LASTEXITCODE -ne 0) { throw 'javac failed' }
+
+Write-Host '== d8 =='
+$classes = (Get-ChildItem "$work\classes" -Recurse -Filter *.class | ForEach-Object { '"' + $_.FullName + '"' }) -join ' '
+$d8cmd = '"' + $bt + '\d8.bat" --lib "' + $androidJar + '" --min-api 26 --output "' + $work + '\dex" ' + $classes
+& cmd /c $d8cmd
+if ($LASTEXITCODE -ne 0) { throw 'd8 failed' }
+
+Write-Host '== aapt2 link =='
+& "$bt\aapt2.exe" link -o "$work\base.apk" -I "$androidJar" --manifest "$work\AndroidManifest.xml" -R "$work\res.zip" -A "$assets" --min-sdk-version 26 --target-sdk-version 36 --version-code 1130003 --version-name 1.13.3 --auto-add-overlay
+if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
+
+Write-Host '== 加入 classes.dex（保留 resources.arsc 的 STORED 压缩方式） =='
+$cand = Join-Path $env:USERPROFILE '.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+if (Test-Path $cand) { $py = $cand } else { $py = (Get-Command python -ErrorAction SilentlyContinue).Source }
+if (-not $py) { throw 'python not found: 需要 python 以保留 resources.arsc 不压缩' }
+& $py "$root\tools\add_dex.py" "$work\base.apk" "$work\dex\classes.dex"
+if ($LASTEXITCODE -ne 0) { throw 'add dex failed' }
+
+Write-Host '== zipalign =='
+& "$bt\zipalign.exe" -f 4 "$work\base.apk" "$work\aligned.apk"
+if ($LASTEXITCODE -ne 0) { throw 'zipalign failed' }
+
+Write-Host '== 签名 =='
+$kv = @{}
+Get-Content "$root\android\keystore\keystore.properties" | ForEach-Object {
+  $i = $_.IndexOf('='); if ($i -gt 0) { $kv[$_.Substring(0,$i).Trim()] = $_.Substring($i+1).Trim() }
+}
+$ks = Join-Path $root 'android\keystore\gongzhang-release.jks'
+$signed = Join-Path $work 'gongzhang-webview-1.13.3.apk'
+& "$bt\apksigner.bat" sign --ks "$ks" --ks-key-alias $kv['keyAlias'] --ks-pass "pass:$($kv['storePassword'])" --key-pass "pass:$($kv['keyPassword'])" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$signed" "$work\aligned.apk"
+if ($LASTEXITCODE -ne 0) { throw 'apksigner failed' }
+& "$bt\apksigner.bat" verify --print-certs "$signed"
+New-Item -ItemType Directory -Force $out | Out-Null
+$apkOut = Join-Path $out 'gongzhang-webview-1.13.3.apk'
+Copy-Item $signed $apkOut -Force
+Write-Host "APK: $apkOut"
+Get-Item $apkOut | Select-Object Name, Length, LastWriteTime
+
+
+
+
+
+

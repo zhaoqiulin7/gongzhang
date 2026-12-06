@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 03-Logo标准/brand/gz-logo-adaptive-foreground.svg 转矢量；内容收在 66dp 安全圆内 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 上横 -->
+    <path
+        android:fillColor="#FDFAF3"
+        android:pathData="M35.811,32.004h36.378a6.345,6.345 0 0 1 6.345,6.345v0a6.345,6.345 0 0 1 -6.345,6.345h-36.378a6.345,6.345 0 0 1 -6.345,-6.345v0a6.345,6.345 0 0 1 6.345,-6.345z" />
+    <!-- 竖 -->
+    <path
+        android:fillColor="#FDFAF3"
+        android:pathData="M54.000,32.004h0a6.345,6.345 0 0 1 6.345,6.345v31.302a6.345,6.345 0 0 1 -6.345,6.345h0a6.345,6.345 0 0 1 -6.345,-6.345v-31.302a6.345,6.345 0 0 1 6.345,-6.345z" />
+    <!-- 下横（朱红） -->
+    <path
+        android:fillColor="#E8604A"
+        android:pathData="M35.811,63.306h36.378a6.345,6.345 0 0 1 6.345,6.345v0a6.345,6.345 0 0 1 -6.345,6.345h-36.378a6.345,6.345 0 0 1 -6.345,-6.345v0a6.345,6.345 0 0 1 6.345,-6.345z" />
+</vector>

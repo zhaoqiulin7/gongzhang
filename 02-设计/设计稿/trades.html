@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>工种库 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .tr{display:flex;align-items:center;gap:var(--s3);padding:12px var(--s4);min-height:60px}
+  .tr + .tr{border-top:1px solid var(--line-soft)}
+  .tr .b{flex:1;min-width:0}
+  .tr .t{font-size:var(--t-14);font-weight:600;display:flex;align-items:center;gap:5px}
+  .tr .s{font-size:var(--t-11);color:var(--muted);margin-top:2px}
+  .tr.off .t{color:var(--muted)}
+  .tr.off .s{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回"><i class="ic ic--24 ic-back"></i></a>
+    <h1>工种库</h1>
+    <span class="badge b-neutral b-lg">6 个</span>
+    <div class="appbar-r"><a class="btn btn--sm btn--ghost" href="trades.html">新增</a></div>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <section class="card">
+    <div class="tr">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <div class="b"><div class="t">木工</div><div class="s">3 个对象在用</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用木工"></span>
+    </div>
+    <div class="tr">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <div class="b"><div class="t">瓦工</div><div class="s">2 个对象在用</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用瓦工"></span>
+    </div>
+    <div class="tr">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <div class="b"><div class="t">油漆</div><div class="s">1 个对象在用</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用油漆"></span>
+    </div>
+    <div class="tr">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <div class="b"><div class="t">水电</div><div class="s">1 个对象在用</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用水电"></span>
+    </div>
+    <div class="tr off">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <div class="b"><div class="t">拆除<span class="badge b-neutral">已停用</span></div><div class="s">历史流水仍显示</div></div>
+      <span class="switch" role="switch" aria-checked="false" aria-label="启用拆除"></span>
+    </div>
+    <div class="tr">
+      <span class="grab"><i class="ic ic--16 ic-more"></i></span>
+      <div class="b"><div class="t">安装</div><div class="s">0 个对象在用</div></div>
+      <span class="switch switch--on" role="switch" aria-checked="true" aria-label="启用安装"></span>
+    </div>
+  </section>
+
+  <a class="card" href="trades.html" style="display:flex;align-items:center;gap:var(--s2);padding:14px var(--s4)">
+    <i class="ic ic--18 ic-plus" style="color:var(--world-800)"></i>
+    <span class="t14 b6">新增工种</span>
+    <i class="ic ic--16 ic-chr-s" style="color:var(--muted);margin-left:auto"></i>
+  </a>
+
+  <p class="note">长按拖动可调整顺序，顺序会同步到记账和对象里的工种选择。停用只是不再出现在选择器，历史记录不受影响。</p>
+
+</main>
+
+<script src="app.js" defer></script>
+</body>
+</html>

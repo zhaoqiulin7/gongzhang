@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>工账 · 设计稿总览（30 页）</title>
+<style>
+  :root{--ink:#23302A;--muted:#64685F;--canvas:#F3EEE3;--surface:#FDFAF3;--green:#1E4A38;--grid:#CDBB98}
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px;background:var(--canvas);color:var(--ink);
+    font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  h1{font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
+  p.sub{margin:0 0 22px;color:var(--muted);font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
+  .card{display:block;background:var(--surface);border:1px solid rgba(30,74,56,.12);
+    border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;
+    box-shadow:0 2px 8px rgba(30,40,32,.06);transition:transform .18s,box-shadow .18s}
+  .card:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(22,56,40,.35)}
+  .card img{display:block;width:100%;height:auto;border-bottom:1px solid rgba(30,74,56,.08);background:#EFE7D6}
+  .cap{padding:9px 12px;font-size:13px;font-weight:600}
+  .cap b{display:inline-block;min-width:20px;color:var(--green);font-variant-numeric:tabular-nums}
+  .cap span{display:block;font-weight:400;color:var(--muted);font-size:11.5px;margin-top:1px}
+  .note{margin-top:26px;padding:14px 16px;background:#EFF4EF;border-radius:12px;font-size:12.5px;color:#2A5A45;line-height:1.7}
+</style>
+</head>
+<body>
+<h1>工账 GONGZHANG · 设计稿总览</h1>
+<p class="sub">30 页 / 54 状态　｜　400 × 890（@3x 1200 × 2670）　｜　点任意一屏打开可交互的高保真原型</p>
+<div class="grid">
+    <a class="card" href="home.html" target="_blank">
+      <img src="截图/01-home.png" alt="首页" loading="lazy">
+      <div class="cap"><b>01</b> 首页<span>home.html</span></div>
+    </a>
+    <a class="card" href="transactions.html" target="_blank">
+      <img src="截图/02-transactions.png" alt="流水明细" loading="lazy">
+      <div class="cap"><b>02</b> 流水明细<span>transactions.html</span></div>
+    </a>
+    <a class="card" href="projects.html" target="_blank">
+      <img src="截图/03-projects.png" alt="项目列表" loading="lazy">
+      <div class="cap"><b>03</b> 项目列表<span>projects.html</span></div>
+    </a>
+    <a class="card" href="project-detail.html" target="_blank">
+      <img src="截图/04-project-detail.png" alt="项目详情" loading="lazy">
+      <div class="cap"><b>04</b> 项目详情<span>project-detail.html</span></div>
+    </a>
+    <a class="card" href="project-form.html" target="_blank">
+      <img src="截图/05-project-form.png" alt="新建项目" loading="lazy">
+      <div class="cap"><b>05</b> 新建项目<span>project-form.html</span></div>
+    </a>
+    <a class="card" href="reconciliation.html" target="_blank">
+      <img src="截图/06-reconciliation.png" alt="对账待办" loading="lazy">
+      <div class="cap"><b>06</b> 对账待办<span>reconciliation.html</span></div>
+    </a>
+    <a class="card" href="transaction-detail.html" target="_blank">
+      <img src="截图/07-transaction-detail.png" alt="流水详情" loading="lazy">
+      <div class="cap"><b>07</b> 流水详情<span>transaction-detail.html</span></div>
+    </a>
+    <a class="card" href="profile.html" target="_blank">
+      <img src="截图/08-profile.png" alt="我的" loading="lazy">
+      <div class="cap"><b>08</b> 我的<span>profile.html</span></div>
+    </a>
+    <a class="card" href="entry.html" target="_blank">
+      <img src="截图/09-entry.png" alt="记一笔" loading="lazy">
+      <div class="cap"><b>09</b> 记一笔<span>entry.html</span></div>
+    </a>
+    <a class="card" href="settlement.html" target="_blank">
+      <img src="截图/10-settlement.png" alt="结算单" loading="lazy">
+      <div class="cap"><b>10</b> 结算单<span>settlement.html</span></div>
+    </a>
+    <a class="card" href="pricebook.html" target="_blank">
+      <img src="截图/11-pricebook.png" alt="单价体系" loading="lazy">
+      <div class="cap"><b>11</b> 单价体系<span>pricebook.html</span></div>
+    </a>
+    <a class="card" href="pricebook-item.html" target="_blank">
+      <img src="截图/12-pricebook-item.png" alt="单价条目" loading="lazy">
+      <div class="cap"><b>12</b> 单价条目<span>pricebook-item.html</span></div>
+    </a>
+    <a class="card" href="parties.html" target="_blank">
+      <img src="截图/13-parties.png" alt="往来对象" loading="lazy">
+      <div class="cap"><b>13</b> 往来对象<span>parties.html</span></div>
+    </a>
+    <a class="card" href="party-form.html" target="_blank">
+      <img src="截图/14-party-form.png" alt="编辑对象" loading="lazy">
+      <div class="cap"><b>14</b> 编辑对象<span>party-form.html</span></div>
+    </a>
+    <a class="card" href="accounts.html" target="_blank">
+      <img src="截图/15-accounts.png" alt="结算账户" loading="lazy">
+      <div class="cap"><b>15</b> 结算账户<span>accounts.html</span></div>
+    </a>
+    <a class="card" href="account-form.html" target="_blank">
+      <img src="截图/16-account-form.png" alt="编辑账户" loading="lazy">
+      <div class="cap"><b>16</b> 编辑账户<span>account-form.html</span></div>
+    </a>
+    <a class="card" href="categories.html" target="_blank">
+      <img src="截图/17-categories.png" alt="收支分类" loading="lazy">
+      <div class="cap"><b>17</b> 收支分类<span>categories.html</span></div>
+    </a>
+    <a class="card" href="trades.html" target="_blank">
+      <img src="截图/18-trades.png" alt="工种库" loading="lazy">
+      <div class="cap"><b>18</b> 工种库<span>trades.html</span></div>
+    </a>
+    <a class="card" href="pickers.html" target="_blank">
+      <img src="截图/19-pickers.png" alt="选择器" loading="lazy">
+      <div class="cap"><b>19</b> 选择器<span>pickers.html</span></div>
+    </a>
+    <a class="card" href="project-nodes.html" target="_blank">
+      <img src="截图/20-project-nodes.png" alt="节点款管理" loading="lazy">
+      <div class="cap"><b>20</b> 节点款管理<span>project-nodes.html</span></div>
+    </a>
+    <a class="card" href="cloud.html" target="_blank">
+      <img src="截图/21-cloud.png" alt="云备份" loading="lazy">
+      <div class="cap"><b>21</b> 云备份<span>cloud.html</span></div>
+    </a>
+    <a class="card" href="cloud-restore.html" target="_blank">
+      <img src="截图/22-cloud-restore.png" alt="从云端恢复" loading="lazy">
+      <div class="cap"><b>22</b> 从云端恢复<span>cloud-restore.html</span></div>
+    </a>
+    <a class="card" href="export.html" target="_blank">
+      <img src="截图/23-export.png" alt="数据与备份" loading="lazy">
+      <div class="cap"><b>23</b> 数据与备份<span>export.html</span></div>
+    </a>
+    <a class="card" href="snapshots.html" target="_blank">
+      <img src="截图/24-snapshots.png" alt="本地快照" loading="lazy">
+      <div class="cap"><b>24</b> 本地快照<span>snapshots.html</span></div>
+    </a>
+    <a class="card" href="trash.html" target="_blank">
+      <img src="截图/25-trash.png" alt="回收站" loading="lazy">
+      <div class="cap"><b>25</b> 回收站<span>trash.html</span></div>
+    </a>
+    <a class="card" href="diagnostics.html" target="_blank">
+      <img src="截图/26-diagnostics.png" alt="存储自检" loading="lazy">
+      <div class="cap"><b>26</b> 存储自检<span>diagnostics.html</span></div>
+    </a>
+    <a class="card" href="settings-display.html" target="_blank">
+      <img src="截图/27-settings-display.png" alt="显示与提醒" loading="lazy">
+      <div class="cap"><b>27</b> 显示与提醒<span>settings-display.html</span></div>
+    </a>
+    <a class="card" href="login.html" target="_blank">
+      <img src="截图/28-login.png" alt="登录" loading="lazy">
+      <div class="cap"><b>28</b> 登录<span>login.html</span></div>
+    </a>
+    <a class="card" href="unlock.html" target="_blank">
+      <img src="截图/29-unlock.png" alt="解锁" loading="lazy">
+      <div class="cap"><b>29</b> 解锁<span>unlock.html</span></div>
+    </a>
+    <a class="card" href="about.html" target="_blank">
+      <img src="截图/30-about.png" alt="关于与隐私" loading="lazy">
+      <div class="cap"><b>30</b> 关于与隐私<span>about.html</span></div>
+    </a>
+</div>
+<div class="note">
+  <b>怎么看：</b>点缩略图打开对应 HTML，可点击、可左滑、可用键盘记账，数据存在浏览器本地。<br>
+  <b>看状态：</b>在地址后加 <code>?state=</code>，例如 <code>home.html?state=empty</code>、<code>settlement.html?state=paid</code>、<code>pickers.html?state=template</code>。<br>
+  <b>看规范：</b>颜色/字号/间距在 <code>../04-UI标准/设计规范.md</code> 与 <code>tokens.css</code>。
+</div>
+</body>
+</html>

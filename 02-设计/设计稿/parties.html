@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN" data-state="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<meta name="dsh-states" content="default:有对象, empty:还没有对象">
+<title>往来对象 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .p{display:flex;align-items:center;gap:var(--s3);padding:12px var(--s4);min-height:62px}
+  .p + .p{border-top:1px solid var(--line-soft)}
+  .p:active{background:var(--surface-2)}
+  .av{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;
+    background:var(--world-50);color:var(--world-800);font-size:var(--t-12);font-weight:800;border:1px solid var(--line-soft)}
+  .av--out{background:var(--warn-50);color:var(--warn-700);border-color:var(--warn-100)}
+  .av--in{background:var(--ok-50);color:var(--ok-700);border-color:var(--ok-100)}
+  .p .b{flex:1;min-width:0}
+  .p .t{font-size:var(--t-14);font-weight:600;display:flex;align-items:center;gap:5px}
+  .p .s{font-size:var(--t-11);color:var(--muted);margin-top:2px}
+  .p .amt{font-size:var(--t-12);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--accent)}
+  .p .amt.ok{color:var(--ok-700)}
+  .main > .srch{margin-bottom:var(--s2)}
+</style>
+</head>
+<body>
+
+<div class="top top--paper">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <a class="back" href="profile.html" aria-label="返回"><i class="ic ic--24 ic-back"></i></a>
+    <h1>往来对象</h1>
+    <span class="badge b-neutral b-lg">7 个</span>
+    <div class="appbar-r"><a class="btn btn--sm btn--ghost" href="party-form.html">新增</a></div>
+  </header>
+</div>
+
+<main class="main main--withdock">
+
+  <div class="srch only-data">
+    <i class="ic ic--18 ic-search" style="color:var(--muted)"></i>
+    <input type="search" placeholder="搜姓名、单位、电话" aria-label="搜索往来对象">
+  </div>
+
+  <div class="chips only-data">
+    <a class="chip chip--on" href="parties.html">全部 <span class="c">7</span></a>
+    <a class="chip" href="parties.html">工人 <span class="c">3</span></a>
+    <a class="chip" href="parties.html">班组 <span class="c">1</span></a>
+    <a class="chip" href="parties.html">供应商 <span class="c">2</span></a>
+    <a class="chip" href="parties.html">业主 <span class="c">1</span></a>
+  </div>
+
+  <div class="only-data">
+    <div class="grp">工人 / 班组</div>
+    <section class="card">
+      <a class="p" href="party-form.html">
+        <span class="av">张</span>
+        <div class="b"><div class="t">木工老张<span class="badge b-neutral">工人</span></div><div class="s">木工 · 138 0000 0001</div></div>
+        <span class="amt">欠 5,300</span>
+      </a>
+      <a class="p" href="party-form.html">
+        <span class="av">泥</span>
+        <div class="b"><div class="t">泥工师傅<span class="badge b-neutral">工人</span></div><div class="s">泥工 · 有单价体系 · 47 项</div></div>
+        <span class="amt ok">已清</span>
+      </a>
+      <a class="p" href="party-form.html">
+        <span class="av">李</span>
+        <div class="b"><div class="t">泥工老李班组<span class="badge b-neutral">班组</span></div><div class="s">瓦工 · 6 人 · 138 0000 0002</div></div>
+        <span class="amt">欠 4,600</span>
+      </a>
+    </section>
+
+    <div class="grp">供应商</div>
+    <section class="card">
+      <a class="p" href="party-form.html">
+        <span class="av av--out">金</span>
+        <div class="b"><div class="t">金牌管业供销部<span class="badge b-neutral">供应商</span></div><div class="s">五金电料 · 138 0000 0003</div></div>
+        <span class="amt">欠 7,800</span>
+      </a>
+      <a class="p" href="party-form.html">
+        <span class="av av--out">瓷</span>
+        <div class="b"><div class="t">瓷砖东哥<span class="badge b-neutral">供应商</span></div><div class="s">泥工辅材 · 138 0000 0004</div></div>
+        <span class="amt">欠 2,850</span>
+      </a>
+    </section>
+
+    <div class="grp">业主</div>
+    <section class="card">
+      <a class="p" href="party-form.html">
+        <span class="av av--in">王</span>
+        <div class="b"><div class="t">业主王先生<span class="badge b-neutral">业主</span></div><div class="s">保利天悦 12-201 · 138 1122 3344</div></div>
+        <span class="amt ok">已清</span>
+      </a>
+    </section>
+
+    <p class="t11 muted" style="padding:var(--s4) 0 var(--s2);line-height:1.7">
+      对象的未结金额来自流水，不单独维护。被流水引用过的对象只能停用，不能删除。
+    </p>
+  </div>
+
+  <!-- 空态 -->
+  <section class="only-empty">
+    <div class="card" style="margin-top:var(--s4)">
+      <div class="empty">
+        <i class="ic ic-e-book empty-ico"></i>
+        <p class="empty-t">还没有往来对象</p>
+        <p class="empty-s">建好工人、供应商、业主，记账时就能直接选，对账也能按人汇总。</p>
+        <a class="btn btn--primary" href="party-form.html"><i class="ic ic--18 ic-plus"></i>新建对象</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="dock">
+  <div class="actionbar">
+    <a class="btn btn--ghost" href="trades.html">工种库</a>
+    <a class="btn btn--primary" href="party-form.html"><i class="ic ic--18 ic-plus"></i>新增对象</a>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

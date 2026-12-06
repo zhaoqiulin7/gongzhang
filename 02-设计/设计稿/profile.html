@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400,initial-scale=1">
+<script src="theme.js"></script>
+<meta name="dsh-design" content="app 400x890">
+<title>我的 · 工账</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .me{padding:var(--s4);display:flex;gap:var(--s3);align-items:flex-start}
+  .me-av{width:56px;height:56px;border-radius:50%;overflow:hidden;flex-shrink:0;box-shadow:var(--shadow-1)}
+  .me-n{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .me-n h2{font-size:var(--t-17);font-weight:800;letter-spacing:-.01em}
+  .me-tel{font-size:var(--t-12);color:var(--ink-2);margin-top:5px;display:flex;align-items:center;gap:5px}
+  .me-tel b{font-variant-numeric:tabular-nums;font-weight:600}
+  .me-stat{font-size:var(--t-11);color:var(--muted);margin-top:4px}
+  .mini-seg{display:flex;gap:3px;background:var(--surface-3);border:1px solid var(--line);border-radius:6px;padding:2px;flex-shrink:0}
+  .mini-seg a{min-width:44px;height:44px;display:grid;place-items:center;border-radius:4px;font-size:var(--t-11);font-weight:600;color:var(--ink-2)}
+  .mini-seg a.on{background:var(--world-800);color:var(--on-green)}
+</style>
+</head>
+<body>
+
+<div class="top top--brand">
+  <div class="statusbar" aria-hidden="true"></div>
+  <header class="appbar">
+    <div class="appbar-l">
+      <div class="grow">
+        <h1>我的</h1>
+        <div class="appsub">工长账号 · 基础档案 · 数据安全</div>
+      </div>
+    </div>
+    <div class="appbar-r">
+      <span class="badge b-ok b-lg"><i class="ic ic--14 ic-check"></i>已实时同步</span>
+    </div>
+  </header>
+</div>
+
+<main class="main main--withtab main--tight">
+
+  <!-- 工长账号 -->
+  <section>
+    <div class="sec-hd" style="margin-top:var(--s3)">
+      <div class="sec-t">工长账号与施工队</div>
+      <span class="sec-meta">现场施工版</span>
+    </div>
+    <div class="card">
+      <div class="me">
+        <div class="me-av"><img src="assets/brand/gz-logo-icon-badge.svg" alt="工账头像" width="56" height="56"></div>
+        <div class="grow">
+          <div class="me-n">
+            <h2>陈工长</h2>
+            <span class="badge b-warn">资深工长认证</span>
+          </div>
+          <div class="me-tel"><i class="ic ic--14 ic-phone"></i><b>138 1122 3344</b></div>
+          <div class="me-stat">工龄 12 年 · 4 个在施工程 · 100% 验收达标</div>
+        </div>
+      </div>
+      <a class="prow" href="profile.html" style="border-top:1px solid var(--line-soft)">
+        <span class="pi"><i class="ic ic--18 ic-e-project"></i></span>
+        <div class="grow">
+          <div class="pr-t">当前工作团队</div>
+          <div class="pr-s">杭州天成精工工长组</div>
+        </div>
+        <span class="u-chip">切换团队</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+    </div>
+  </section>
+
+  <!-- 基础业务档案 -->
+  <section>
+    <div class="sec-hd">
+      <div class="sec-t">基础业务档案</div>
+      <span class="sec-meta">工长库 · 账户 · 分类</span>
+    </div>
+    <div class="card">
+      <a class="prow" href="trades.html">
+        <span class="pi"><i class="ic ic--18 ic-tab-me"></i></span>
+        <div class="grow">
+          <div class="pr-t">往来工人工种库</div>
+          <div class="pr-s">木工、瓦工、油漆、水电等 6 类共 24 名登记班组</div>
+        </div>
+        <span class="u-chip num">24 人</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>      <a class="prow" href="parties.html">
+        <span class="pi"><i class="ic ic--18 ic-e-project"></i></span>
+        <div class="grow">
+          <div class="pr-t">往来对象与班组</div>
+          <div class="pr-s">工人、班组、供应商、业主，含未结与关联流水</div>
+        </div>
+        <span class="u-chip num">4 类</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+      <a class="prow" href="categories.html">
+        <span class="pi"><i class="ic ic--18 ic-e-book"></i></span>
+        <div class="grow">
+          <div class="pr-t">常用收支分类库</div>
+          <div class="pr-s">工人工费、泥工辅材、工程进度款等 10 项</div>
+        </div>
+        <span class="u-chip num">10 项</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+      <a class="prow" href="accounts.html">
+        <span class="pi"><i class="ic ic--18 ic-export"></i></span>
+        <div class="grow">
+          <div class="pr-t">常用资金结算账户</div>
+          <div class="pr-s">微信零钱、建设银行卡、招商银行卡、现金</div>
+        </div>
+        <span class="u-chip num">4 账户</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+      <a class="prow" href="pricebook.html">
+        <span class="pi"><i class="ic ic--18 ic-e-book"></i></span>
+        <div class="grow">
+          <div class="pr-t">单价体系与结算口径</div>
+          <div class="pr-s">泥工 2025 标准价 · 12 项，结算单自动带价</div>
+        </div>
+        <span class="u-chip num">12 项</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+    </div>
+  </section>
+
+  <!-- 数据与安全 -->
+  <section>
+    <div class="sec-hd">
+      <div class="sec-t">数据与安全防护</div>
+      <span class="sec-meta">快照 7 份 · 回收站 30 天</span>
+    </div>
+    <div class="card">
+      <a class="prow" href="cloud.html">
+        <span class="pi"><i class="ic ic--18 ic-import"></i></span>
+        <div class="grow">
+          <div class="pr-t">云备份</div>
+          <div class="pr-s">今天 09:12 已备份 · 换手机登录即可恢复</div>
+        </div>
+        <span class="badge b-ok">已开启</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>      <a class="prow" href="snapshots.html">
+        <span class="pi"><i class="ic ic--18 ic-e-snaps"></i></span>
+        <div class="grow">
+          <div class="pr-t">本地账本快照管理 <span class="u-chip">保留最多 7 份</span></div>
+          <div class="pr-s">已存 2 / 7 份快照 · 支持灾备一键恢复回滚</div>
+        </div>
+        <span class="pr-r num" style="font-size:var(--t-14)">2 份</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+      <a class="prow" href="trash.html">
+        <span class="pi"><i class="ic ic--18 ic-e-clear"></i></span>
+        <div class="grow">
+          <div class="pr-t">30 天安全回收站</div>
+          <div class="pr-s">已删除流水保留 30 天，可随时单笔或整批恢复</div>
+        </div>
+        <span class="pr-r num">0 笔</span>
+        <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+      </a>
+      <div class="switchrow">
+        <span class="pi"><i class="ic ic--18 ic-gear"></i></span>
+        <div class="grow">
+          <div class="pr-t">数据同步与墓碑清理监控</div>
+          <div class="pr-s">本地存储状态正常 · 墓碑标记无堆积（0 条待清理）</div>
+        </div>
+        <a class="btn btn--sm btn--ghost" style="flex-shrink:0" href="diagnostics.html">立即检查</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 显示与提醒 -->
+  <section>
+    <div class="sec-hd">
+      <div class="sec-t">显示与到期提醒</div>
+      <a class="sec-meta" href="settings-display.html" style="min-height:44px;align-items:center">更多设置<i class="ic ic--14 ic-chr-s"></i></a>
+    </div>
+    <div class="card">
+      <div class="switchrow">
+        <span class="pi"><i class="ic ic--18 ic-eye-off"></i></span>
+        <div class="grow">
+          <div class="pr-t">深色模式</div>
+          <div class="pr-s">夜里核账不刺眼，金额与分隔线同步调亮</div>
+        </div>
+        <button type="button" class="switch" data-toggle="theme" role="switch" aria-checked="false" aria-label="深色模式"></button>
+      </div>
+      <div class="switchrow">
+        <span class="pi pi--warn"><i class="ic ic--18 ic-eye"></i></span>
+        <div class="grow">
+          <div class="pr-t">户外烈日高强对比模式</div>
+          <div class="pr-s">针对工地强光与反光，增强黑白阶反差与发丝线硬度</div>
+        </div>
+        <button type="button" class="switch" data-toggle="wall" role="switch" aria-checked="false" aria-label="户外高强对比模式"></button>
+      </div>
+      <div class="switchrow">
+        <span class="pi pi--warn"><i class="ic ic--18 ic-bell"></i></span>
+        <div class="grow">
+          <div class="pr-t">到期提前提醒</div>
+          <div class="pr-s">临近节点款与未结账目提前显示在首页待办条</div>
+        </div>
+        <div class="mini-seg">
+          <a href="profile.html">3 天</a>
+          <a class="on" href="profile.html">7 天</a>
+          <a href="profile.html">15 天</a>
+        </div>
+      </div>
+      <div class="switchrow">
+        <span class="pi"><i class="ic ic--18 ic-eye-off"></i></span>
+        <div class="grow">
+          <div class="pr-t">全站金额隐私</div>
+          <div class="pr-s">流水、项目、对账的金额统一模糊，点首页眼睛可临时显示</div>
+        </div>
+        <button type="button" class="switch" data-toggle="privacy" role="switch" aria-checked="false" aria-label="全站金额隐私"></button>
+      </div>
+      <div class="switchrow">
+        <span class="pi"><i class="ic ic--18 ic-gear"></i></span>
+        <div class="grow">
+          <div class="pr-t">触觉反馈</div>
+          <div class="pr-s">结清、保存、长按多选时轻振一下（真机生效）</div>
+        </div>
+        <button type="button" class="switch switch--on" data-toggle="haptic" role="switch" aria-checked="true" aria-label="触觉反馈"></button>
+      </div>
+      <div class="switchrow">
+        <span class="pi"><i class="ic ic--18 ic-e-book"></i></span>
+        <div class="grow">
+          <div class="pr-t">业务口径角标规范标注</div>
+          <div class="pr-s">固定展示［合同口径］与［现金口径］，消除对账混淆</div>
+        </div>
+        <button type="button" class="switch switch--on" data-toggle="angle" role="switch" aria-checked="true" aria-label="口径角标标注"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 演示工具区（可展开） -->
+  <section>
+    <details class="card" open>
+      <summary style="display:flex;align-items:center;gap:var(--s2);padding:13px var(--s4);min-height:48px;list-style:none;cursor:pointer">
+        <span class="pi" style="background:var(--surface-2)"><i class="ic ic--18 ic-gear"></i></span>
+        <span class="t14 b7" style="white-space:nowrap">演示工具区</span>
+        <span class="u-chip" style="margin-left:auto">演示用</span>
+        <i class="ic ic--16 ic-chd chev" style="color:var(--muted)"></i>
+      </summary>
+      <div class="acc-body">
+        <a class="prow" href="export.html" style="border-top:1px solid var(--line-soft)">
+          <span class="pi"><i class="ic ic--18 ic-export"></i></span>
+          <div class="grow">
+            <div class="pr-t">导出账本备份</div>
+            <div class="pr-s">生成 .gz 备份文件，含流水、项目与对账快照</div>
+          </div>
+          <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+        </a>
+        <a class="prow" href="export.html">
+          <span class="pi"><i class="ic ic--18 ic-import"></i></span>
+          <div class="grow">
+            <div class="pr-t">导入备份恢复</div>
+            <div class="pr-s">从备份文件恢复，覆盖前会先自动存一份快照</div>
+          </div>
+          <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+        </a>
+        <a class="prow" href="unlock.html">
+          <span class="pi"><i class="ic ic--18 ic-eye"></i></span>
+          <div class="grow">
+            <div class="pr-t">预览账本锁屏</div>
+            <div class="pr-s">指纹 / 锁屏密码解锁的样式</div>
+          </div>
+          <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+        </a>
+        <a class="prow" href="about.html">
+          <span class="pi"><i class="ic ic--18 ic-copy"></i></span>
+          <div class="grow">
+            <div class="pr-t">关于与隐私</div>
+            <div class="pr-s">v1.4.0 · 隐私政策 · 导出与清空</div>
+          </div>
+          <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+        </a>
+        <div class="prow">
+          <span class="pi pi--accent"><i class="ic ic--18 ic-e-clear"></i></span>
+          <div class="grow">
+            <div class="pr-t">重置演示数据</div>
+            <div class="pr-s">清空本机数据并重新写入示例账本（仅演示版）</div>
+          </div>
+          <i class="ic ic--16 ic-chr-s" style="color:var(--muted)"></i>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <p class="ver">工账 GONGZHANG · v1.4.0（本地账本）<br>数据保存在本机 · 导出备份后可换机恢复</p>
+
+</main>
+
+<div class="dock">
+  <nav class="tabbar" aria-label="主导航">
+    <a class="tab" href="home.html">
+      <i class="ic tab-ico off ic-tab-home"></i><i class="ic tab-ico on ic-tab-home-on"></i>
+      <span class="tab-lb">首页</span>
+    </a>
+    <a class="tab" href="transactions.html">
+      <i class="ic tab-ico off ic-tab-flow"></i><i class="ic tab-ico on ic-tab-flow-on"></i>
+      <span class="tab-lb">流水</span>
+    </a>
+    <a class="tab" href="projects.html">
+      <i class="ic tab-ico off ic-tab-pj"></i><i class="ic tab-ico on ic-tab-pj-on"></i>
+      <span class="tab-lb">项目</span>
+    </a>
+    <a class="tab" href="reconciliation.html">
+      <i class="ic tab-ico off ic-tab-rec"></i><i class="ic tab-ico on ic-tab-rec-on"></i>
+      <span class="tab-badge num">7</span>
+      <span class="tab-lb">对账</span>
+    </a>
+    <a class="tab on" href="profile.html" aria-current="page">
+      <i class="ic tab-ico off ic-tab-me"></i><i class="ic tab-ico on ic-tab-me-on"></i>
+      <span class="tab-lb">我的</span>
+    </a>
+  </nav>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
