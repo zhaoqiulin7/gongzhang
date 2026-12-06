@@ -92,7 +92,38 @@ cd .\03-源码\原生外壳-Compose
 
 ---
 
-## 五、两条技术线的关系
+## 五、开发环境
+
+一键自检：
+
+```powershell
+pwsh -File .\00-总览\check-env.ps1
+```
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| git 2.54 + git-lfs 3.7 | 已就绪 | 仓库已初始化，`main` 分支 3 次提交 |
+| Node.js v24 | 已就绪 | 跑 51 项口径单测与本地预览 |
+| JDK 21 | 已就绪 | `javac -source 8` 可编译外壳；Gradle 亦可用 |
+| Android SDK | 已就绪 | build-tools 36.0.0、platform android-36、adb |
+| 模拟器 | 已就绪 | AVD `Pixel_10` |
+| **Python** | **缺失** | 当前是 Microsoft Store 占位符，`build-apk.ps1` 依赖它保留 `resources.arsc` 不压缩，**打包会失败** |
+| **ANDROID_HOME** | **未设置** | Gradle 需要；`build-apk.ps1` 走硬编码路径可绕过，但原生线构建需要 |
+
+补装命令：
+
+```powershell
+winget install Python.Python.3.12
+# 安装后打开「设置 → 应用 → 应用执行别名」，关闭 python.exe / python3.exe 的 Store 别名
+
+[Environment]::SetEnvironmentVariable('ANDROID_HOME', "$env:LOCALAPPDATA\Android\Sdk", 'User')
+```
+
+签名密钥、SSH 私钥**不在仓库内**（`.gitignore` 已排除）。打 release 包时手动放到组装工作区的 `android\keystore\` 下，用完即可删除。
+
+---
+
+## 六、两条技术线的关系
 
 | | 交付版（主线） | 原生骨架（参考） |
 |---|---|---|
@@ -106,6 +137,6 @@ cd .\03-源码\原生外壳-Compose
 
 ---
 
-## 六、下一步
+## 七、下一步
 
-阅读 `00-总览/开发计划.md`：当前进度评估、待开发模块优先级、W0–W8 里程碑、技术架构确认、风险与协作方式。
+阅读 `00-总览/开发计划.md`：当前进度评估、待开发模块优先级、W0–W6 里程碑、技术架构确认、风险与协作方式。
