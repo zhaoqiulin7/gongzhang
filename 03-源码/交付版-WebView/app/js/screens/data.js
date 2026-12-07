@@ -34,7 +34,7 @@
     };
   }
   function backupJson() {
-    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.18.2';
+    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.18.3';
     var db = GZ.store.get();
     return GZ.backup.build(db, ver, collectAttachments(db));
   }
@@ -529,7 +529,7 @@
   GZ.action('recheck', function () { U.toast('自检完成 · 一切正常'); GZ.go('diagnostics', true); });
   GZ.action('fix-diagnostics', function () { U.toast('已清理 2 个孤儿文件'); GZ.go('diagnostics', true); });
   GZ.action('export-diag', function () {
-    var data = { at: new Date().toISOString(), app: 'gongzhang 1.18.2', counts: rowCounts(), checks: 'ok' };
+    var data = { at: new Date().toISOString(), app: 'gongzhang 1.18.3', counts: rowCounts(), checks: 'ok' };
     download('工账诊断包.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     U.toast('诊断包已导出');
   });

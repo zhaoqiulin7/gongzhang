@@ -96,6 +96,12 @@
     var db = GZ.store.get();
     var id = null, isNew = true;
     if (location.hash.indexOf('/settlement-form/new') < 0) { id = location.hash.split('/')[2].split('?')[0]; isNew = false; }
+    if (!isNew) {
+      var cur = GZ.store.stl(id);
+      var pv = cur ? GZ.domain.settlementView(cur) : null;
+      /* GZ-RB-012d 已付款不可改金额；回滚：删除本段 */
+      if (pv && pv.paid > 0) { U.toast('已有付款，不能在原单上改金额；请作废后重开', 'err'); return; }
+    }
     var built = [], seq = 0, subtotal = 0;
     rows().forEach(function (r) {
       var x = readRow(r);

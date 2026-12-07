@@ -30,7 +30,10 @@
 
       var html = U.top({
         variant: 'paper', back: true, title: '结算单',
-        right: '<a class="btn btn--sm btn--ghost" href="#/settlement-form/' + v.id + '">' + U.ic('edit','ic--14') + '编辑</a>'
+        /* GZ-RB-012d 已付款/作废不可再编辑金额；回滚：恢复无条件显示“编辑” */
+        right: (v.paid > 0 || v.status === 'VOID')
+          ? ''
+          : '<a class="btn btn--sm btn--ghost" href="#/settlement-form/' + v.id + '">' + U.ic('edit','ic--14') + '编辑</a>'
       }).replace('</h1>', '</h1><span class="badge ' + (paidState ? 'b-ok' : 'b-warn') + ' b-lg">' +
         (paidState ? '已付清' : v.status === 'DRAFT' ? '草稿' : '已确认') + '</span>');
 
