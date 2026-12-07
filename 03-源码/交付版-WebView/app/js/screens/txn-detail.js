@@ -25,7 +25,7 @@
       html += '<section class="card"><div class="amtcard"><div class="ac-top">' +
         '<span class="badge ' + (isExp ? 'b-accent' : isInc ? 'b-ok' : 'b-transfer') + ' b-lg">' + typeText + '</span>' +
         '<span class="ac-cat">' + GZ.esc(c.name || '') + '</span>' +
-        '<span class="badge b-neutral" style="margin-left:auto">' + (t.counted_in_balance ? '计入余额' : '不计余额') + '</span>' +
+        '<span class="badge b-neutral" style="margin-left:auto">' + (isTr ? '账户调账' : (t.counted_in_balance ? '计入余额' : '不计余额')) + '</span>' +
         '<span class="badge ' + stateCls + '">' + stateText + '</span></div>' +
         '<div class="ac-k">交易金额</div>' +
         '<div class="ac-v ' + (isExp ? 'minus' : isInc ? 'plus' : '') + '">' + sign + GZ.yuan(t.amount_cents) + '</div>' +
@@ -34,11 +34,11 @@
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd">' +
         '<h2>' + U.ic('check', 'ic--18') + '现场核账与结算控制</h2><span class="r">优化不改账 · 实时联动</span></div>' +
-        '<div class="ckrow"><div class="b"><div class="t">确认计入现金余额 <span class="badge ' +
+        (isTr ? '' : '<div class="ckrow"><div class="b"><div class="t">确认计入现金余额 <span class="badge ' +
         (t.counted_in_balance ? 'b-ok' : 'b-warn') + '">' + (t.counted_in_balance ? '已计入' : '不计入') + '</span></div>' +
-        '<div class="s">已确认计入工程现金账本，纳入期末结余统计</div></div>' +
+        '<div class="s">计入后参与余额、月结与对账待办；关闭则该笔只留档，不进任何合计</div></div>' +
         '<button type="button" class="switch ' + (t.counted_in_balance ? 'switch--on' : '') + '" data-act="toggle-counted" data-arg="' + t.id +
-        '" role="switch" aria-checked="' + !!t.counted_in_balance + '" aria-label="确认计入现金余额" style="margin-top:2px"></button></div>' +
+        '" role="switch" aria-checked="' + !!t.counted_in_balance + '" aria-label="确认计入现金余额" style="margin-top:2px"></button></div>') +
         (isTr ? '' : '<div class="ckrow"><div class="b"><div class="t">往来款结清状态 <span class="badge ' + stateCls + '">' +
           (t.review_state === 'PENDING' ? '待确认' : t.settle_state === 'SETTLED' ? '已结清' : '未结清待对账') + '</span></div>' +
           '<div class="s">' + (t.settle_state === 'SETTLED' ? '资金已结清，不再进入对账待办' : '计入对账单［未结应收 / 应付］，可在对账页批量处理') + '</div></div>' +
@@ -87,7 +87,7 @@
 
   GZ.action('toggle-counted', function (el) {
     var t = GZ.store.txn(el.getAttribute('data-arg'));
-    if (!t) return;
+    if (!t || t.type === 'TRANSFER') return;
     GZ.store.updateTxn(t.id, { counted_in_balance: t.counted_in_balance ? 0 : 1 });
     GZ.ui.toast(t.counted_in_balance ? '已不计入现金余额' : '已计入现金余额');
     GZ.reload();

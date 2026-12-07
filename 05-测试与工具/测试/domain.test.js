@@ -104,6 +104,12 @@ const before2 = D.available();
 S.insertTxn({ id: 't_unc', type: 'EXPENSE', amount_cents: 100000, occurred_on: '2025-05-18', category_id: 'co8', account_id: 'a1', counted_in_balance: 0, settle_state: 'SETTLED', settled_on: '2025-05-18', due_on: '2025-05-18' });
 eq(D.available(), before2, '余额不含');
 eq(D.monthSummary('2025-05').expense, beforeExp, '月支出不含');
+const pay0 = D.reconTotals().payable, unc0 = D.unsettledTotals().count;
+S.insertTxn({ id: 't_unc2', type: 'EXPENSE', amount_cents: 5000, occurred_on: '2025-05-18', category_id: 'co8', account_id: 'a1', party_id: 'p1', counted_in_balance: 0, settle_state: 'UNSETTLED', due_on: '2025-05-19' });
+eq(D.reconTotals().payable, pay0, '对账应付不含不计余额');
+eq(D.unsettled().some(t => t.id === 't_unc2'), false, '待办列表不含不计余额');
+eq(D.unsettledTotals().count, unc0, '待办计数不含不计余额');
+S.softDeleteTxn('t_unc2');
 
 console.log('9. 删除与恢复');
 const before3 = D.available();

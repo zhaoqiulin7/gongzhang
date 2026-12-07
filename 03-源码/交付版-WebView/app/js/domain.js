@@ -178,7 +178,7 @@
   /* ---------- 往来与待办 ---------- */
   D.unsettled = function () {
     return GZ.store.live().filter(function (t) {
-      return (t.type === 'EXPENSE' || t.type === 'INCOME') && t.settle_state === 'UNSETTLED';
+      return counted(t) && (t.type === 'EXPENSE' || t.type === 'INCOME') && t.settle_state === 'UNSETTLED';
     });
   };
 
@@ -298,6 +298,7 @@
   D.unsettledTotals = function () {
     var sum = 0, n = 0;
     GZ.store.live().forEach(function (t) {
+      if (!counted(t)) return;
       if (t.settle_state === 'UNSETTLED' && t.type === 'EXPENSE') { sum += t.amount_cents; n++; }
       if (t.settle_state === 'UNSETTLED' && t.type === 'INCOME') { sum += t.amount_cents; n++; }
     });

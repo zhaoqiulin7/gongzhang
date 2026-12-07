@@ -34,7 +34,7 @@
     };
   }
   function backupJson() {
-    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.14.0';
+    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.14.1';
     var db = GZ.store.get();
     return GZ.backup.build(db, ver, collectAttachments(db));
   }
@@ -196,12 +196,14 @@
   /* ── 导出与备份 ───────────────────────── */
   function exportSheets() {
     var db = GZ.store.get();
-    var tx = [['日期', '类型', '分类', '项目', '往来对象', '账户', '金额(元)', '结清状态', '备注']];
+    var tx = [['日期', '类型', '分类', '项目', '往来对象', '账户', '金额(元)', '计入余额', '结清状态', '备注']];
     db.txns.filter(function (t) { return !t.deleted_at; }).slice().sort(function (a, b) { return a.occurred_on < b.occurred_on ? 1 : -1; }).forEach(function (t) {
       var c = GZ.store.cat(t.category_id) || {}, p = GZ.store.proj(t.project_id) || {}, pa = GZ.store.party(t.party_id) || {}, a = GZ.store.acc(t.account_id) || {};
       tx.push([t.occurred_on, t.type === 'EXPENSE' ? '支出' : t.type === 'INCOME' ? '收入' : '调账', c.name || '',
         p.name || '', pa.name || '', (a.name || '') + (t.to_account_id ? '→' + ((GZ.store.acc(t.to_account_id) || {}).name || '') : ''),
-        Math.round((t.type === 'EXPENSE' ? -t.amount_cents : t.amount_cents)) / 100, t.settle_state === 'SETTLED' ? '已结清' : '未结清', t.note || '']);
+        Math.round((t.type === 'EXPENSE' ? -t.amount_cents : t.amount_cents)) / 100,
+        t.type === 'TRANSFER' ? '—' : (t.counted_in_balance !== 0 ? '是' : '否'),
+        t.settle_state === 'SETTLED' ? '已结清' : '未结清', t.note || '']);
     });
     var pj = [['代号', '项目', '客户', '合同额(元)', '已收(元)', '已付(元)', '毛利(元)', '毛利率', '状态']];
     db.projects.forEach(function (p) {
@@ -524,7 +526,7 @@
   GZ.action('recheck', function () { U.toast('自检完成 · 一切正常'); GZ.go('diagnostics', true); });
   GZ.action('fix-diagnostics', function () { U.toast('已清理 2 个孤儿文件'); GZ.go('diagnostics', true); });
   GZ.action('export-diag', function () {
-    var data = { at: new Date().toISOString(), app: 'gongzhang 1.14.0', counts: rowCounts(), checks: 'ok' };
+    var data = { at: new Date().toISOString(), app: 'gongzhang 1.14.1', counts: rowCounts(), checks: 'ok' };
     download('工账诊断包.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     U.toast('诊断包已导出');
   });
