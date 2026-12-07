@@ -414,7 +414,7 @@
         });
         chain.then(function () {
           paintVoucher();
-          U.toast('已添加 ' + added + ' 张凭证' + (files.length > room ? '，最多 9 张' : ''));
+          U.toast(files.length > room ? '最多 9 张，本次仅添加前 ' + room + ' 张' : '已添加 ' + added + ' 张凭证');
         }).catch(function (e) { paintVoucher(); U.toast(e.message || '照片读取失败', 'err'); });
         file.value = '';
       });

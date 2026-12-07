@@ -95,10 +95,21 @@ public class MainActivity extends Activity {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = cb;
                 try {
-                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                    i.addCategory(Intent.CATEGORY_OPENABLE);
                     String[] accept = params == null ? null : params.getAcceptTypes();
                     boolean image = accept != null && accept.length > 0 && accept[0].indexOf("image") >= 0;
+                    /* GZ-RB-018c Android 13+ 直接调起系统照片选择器，支持一次多选（最多 9 张）。
+                       回滚：删除本段，恢复使用 ACTION_GET_CONTENT 选择器。 */
+                    if (image && Build.VERSION.SDK_INT >= 33) {
+                        try {
+                            Intent pick = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                            pick.setType("image/*");
+                            pick.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, 9);
+                            startActivityForResult(pick, REQ_FILE);
+                            return true;
+                        } catch (Exception ignore) { /* 设备不支持时回退 */ }
+                    }
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
                     i.setType(image ? "image/*" : "*/*");
                     /* GZ-RB-018b 与页面 multiple 对齐：允许一次选多张；回滚：删除 EXTRA_ALLOW_MULTIPLE */
                     boolean multi = params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
