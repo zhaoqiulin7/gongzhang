@@ -88,6 +88,11 @@
     GZ.reload();
   });
 
+  /* GZ-RB-015 修复“新增单价条目”无响应；回滚：删除本动作 */
+  GZ.action('new-item', function (el) {
+    var bid = el.getAttribute('data-arg') || 'pb1';
+    GZ.go('pricebook-item/new?book=' + bid);
+  });
   GZ.screen('pricebook-item', {
     render: function (ctx) {
       var id = ctx.seg[1];

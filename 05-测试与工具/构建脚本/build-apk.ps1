@@ -42,7 +42,7 @@ $d8cmd = '"' + $bt + '\d8.bat" --lib "' + $androidJar + '" --min-api 26 --output
 if ($LASTEXITCODE -ne 0) { throw 'd8 failed' }
 
 Write-Host '== aapt2 link =='
-& "$bt\aapt2.exe" link -o "$work\base.apk" -I "$androidJar" --manifest "$work\AndroidManifest.xml" -R "$work\res.zip" -A "$assets" --min-sdk-version 26 --target-sdk-version 36 --version-code 1170001 --version-name 1.17.1 --auto-add-overlay
+& "$bt\aapt2.exe" link -o "$work\base.apk" -I "$androidJar" --manifest "$work\AndroidManifest.xml" -R "$work\res.zip" -A "$assets" --min-sdk-version 26 --target-sdk-version 36 --version-code 1180000 --version-name 1.18.0 --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 Write-Host '== 加入 classes.dex（保留 resources.arsc 的 STORED 压缩方式） =='
@@ -62,12 +62,12 @@ Get-Content "$root\android\keystore\keystore.properties" | ForEach-Object {
   $i = $_.IndexOf('='); if ($i -gt 0) { $kv[$_.Substring(0,$i).Trim()] = $_.Substring($i+1).Trim() }
 }
 $ks = Join-Path $root 'android\keystore\gongzhang-release.jks'
-$signed = Join-Path $work 'gongzhang-webview-1.17.1.apk'
+$signed = Join-Path $work 'gongzhang-webview-1.18.0.apk'
 & "$bt\apksigner.bat" sign --ks "$ks" --ks-key-alias $kv['keyAlias'] --ks-pass "pass:$($kv['storePassword'])" --key-pass "pass:$($kv['keyPassword'])" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$signed" "$work\aligned.apk"
 if ($LASTEXITCODE -ne 0) { throw 'apksigner failed' }
 & "$bt\apksigner.bat" verify --print-certs "$signed"
 New-Item -ItemType Directory -Force $out | Out-Null
-$apkOut = Join-Path $out 'gongzhang-webview-1.17.1.apk'
+$apkOut = Join-Path $out 'gongzhang-webview-1.18.0.apk'
 Copy-Item $signed $apkOut -Force
 Write-Host "APK: $apkOut"
 Get-Item $apkOut | Select-Object Name, Length, LastWriteTime

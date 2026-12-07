@@ -89,10 +89,11 @@
         (p ? GZ.capital(p.contract_cents) : '待填写') + '</span></div>' +
         '</div></section>';
 
+      /* GZ-RB-007 开工日期改用系统日期选择器；回滚：input type 改回 text */
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd"><h2>' + U.ic('e-clock', 'ic--18') + '施工工期与竣工推算</h2>' +
         '<span class="r"><span class="badge ' + (wdInit ? 'b-ok' : 'b-neutral') + '" id="f-wd-badge">' + (wdInit ? '智能跳过节假日' : '按日历日排期') + '</span></span></div><div class="card-bd card-bd--form">' +
         '<div class="two"><div class="field"><label class="field-lb" for="f-start">计划开工日期 <span class="req">*</span></label>' +
-        '<div class="field-in"><input id="f-start" type="text" value="' + start + '">' + U.ic('e-cal', 'ic--18') + '</div></div>' +
+        '<div class="field-in"><input id="f-start" type="date" value="' + start + '">' + U.ic('e-cal', 'ic--18') + '</div></div>' +
         '<div class="field"><label class="field-lb" for="f-days">施工工期（天）<span class="req">*</span></label>' +
         '<div class="field-in"><input id="f-days" type="text" inputmode="numeric" value="' + days + '"><span class="suf">天</span></div></div></div>' +
         '<div style="margin-bottom:var(--s3)"><div class="t12 muted" style="margin-bottom:2px">预设周期</div>' +

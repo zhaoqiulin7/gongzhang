@@ -78,8 +78,23 @@
           });
         } },
         { key: 'del', label: '删除这一期', cls: 'danger', run: function () {
-          GZ.store.get().nodes = GZ.store.get().nodes.filter(function (x) { return x.id !== n.id; });
-          GZ.store.save(); GZ.reload();
+          /* GZ-RB-009 删除后按剩余比例重新配平到 100%，并重算金额；回滚：恢复直接 filter 的旧实现 */
+          U.confirm({ title: '删除这一期？', desc: '删除后其余各期比例会自动重新配平到 100%。', ok: '删除' }).then(function (ok) {
+            if (!ok) return;
+            var db = GZ.store.get();
+            db.nodes = db.nodes.filter(function (x) { return x.id !== n.id; });
+            var rest = db.nodes.filter(function (x) { return x.project_id === n.project_id; }).sort(function (a, b) { return a.seq - b.seq; });
+            var sum = rest.reduce(function (s, x) { return s + (x.ratio_bp || 0); }, 0);
+            if (rest.length && sum > 0) {
+              var acc = 0;
+              rest.forEach(function (x, i) {
+                x.ratio_bp = i === rest.length - 1 ? 10000 - acc : Math.round((x.ratio_bp || 0) * 10000 / sum);
+                acc += x.ratio_bp;
+                x.amount_cents = Math.round((GZ.store.proj(x.project_id).contract_cents || 0) * x.ratio_bp / 10000);
+              });
+            }
+            GZ.store.save(); GZ.reload();
+          });
         } }
       ]
     });

@@ -102,18 +102,22 @@
         '<div class="field-in field-in--lg"><input id="f-name" type="text" value="' + GZ.esc(p ? p.name : '') + '"></div></div>' +
         '<div class="field"><label class="field-lb" for="f-tel">电话</label>' +
         '<div class="field-in">' + U.ic('phone', 'ic--18') + '<input id="f-tel" type="tel" value="' + GZ.esc(p ? p.phone : '') + '"></div></div>' +
-        '<div class="field"><label class="field-lb">工种</label>' +
-        '<div class="chips" style="padding:0;gap:6px;flex-wrap:wrap;overflow:visible">' +
-        GZ.store.get().trades.filter(function (t) { return t.active; }).map(function (t) {
-          return '<button class="chip' + (p && p.trade_id === t.id ? ' chip--on' : '') + '" type="button" data-act="set-trade" data-arg="' + t.id + '">' + t.name + '</button>';
-        }).join('') + '</div></div>' +
-        '<div class="field" style="margin-bottom:0"><label class="field-lb" for="f-book">专属单价体系</label>' +
-        '<div class="field-in"><select id="f-book">' +
-        '<option value="__new">新建「' + GZ.esc(p ? p.name : '本对象') + '」专属单价体系</option>' +
-        GZ.store.get().priceBooks.filter(function (b) { return !b.deleted_at; }).map(function (b) {
-          return '<option value="' + b.id + '"' + (book && book.id === b.id ? ' selected' : '') + '>' + GZ.esc(b.name) + ' · ' + (b.trade_id ? GZ.esc((GZ.store.get().trades.filter(function(t){return t.id===b.trade_id;})[0]||{}).name || '') : '通用') + '</option>';
-        }).join('') + '</select></div>' +
-        '<p class="t11 muted" style="margin-top:6px;line-height:1.6">每个工人/班组/供应商可绑定不同单价体系；新建对象默认创建专属体系，之后在「单价体系」里维护条目。</p></div>' +
+        /* GZ-RB-014 业主不显示工种/单价；供应商用“报价体系”文案。回滚：恢复无条件渲染 */
+        (type === 'OWNER'
+          ? '<div class="field" style="margin-bottom:0"><label class="field-lb">业主档案</label>' +
+            '<p class="t11 muted" style="margin-top:6px;line-height:1.6">业主不参与工种与单价体系；结算以项目合同与节点款为准。</p></div>'
+          : '<div class="field"><label class="field-lb">工种</label>' +
+            '<div class="chips" style="padding:0;gap:6px;flex-wrap:wrap;overflow:visible">' +
+            GZ.store.get().trades.filter(function (t) { return t.active; }).map(function (t) {
+              return '<button class="chip' + (p && p.trade_id === t.id ? ' chip--on' : '') + '" type="button" data-act="set-trade" data-arg="' + t.id + '">' + t.name + '</button>';
+            }).join('') + '</div></div>' +
+            '<div class="field" style="margin-bottom:0"><label class="field-lb" for="f-book">' + (type === 'SUPPLIER' ? '供应商报价体系' : '专属单价体系') + '</label>' +
+            '<div class="field-in"><select id="f-book">' +
+            '<option value="__new">新建「' + GZ.esc(p ? p.name : '本对象') + '」' + (type === 'SUPPLIER' ? '报价体系' : '专属单价体系') + '</option>' +
+            GZ.store.get().priceBooks.filter(function (b) { return !b.deleted_at; }).map(function (b) {
+              return '<option value="' + b.id + '"' + (book && book.id === b.id ? ' selected' : '') + '>' + GZ.esc(b.name) + ' · ' + (b.trade_id ? GZ.esc((GZ.store.get().trades.filter(function(t){return t.id===b.trade_id;})[0]||{}).name || '') : '通用') + '</option>';
+            }).join('') + '</select></div>' +
+            '<p class="t11 muted" style="margin-top:6px;line-height:1.6">' + (type === 'SUPPLIER' ? '供应商可绑定报价体系，结算单按报价带价。' : '每个工人/班组可绑定不同单价体系；新建对象默认创建专属体系。') + '</p></div>') +
         '</div></section>';
 
       html += '<section class="card" style="margin-top:var(--s3)"><a class="linkrow" href="#/pricebook/' + (book ? book.id : 'pb1') + '">' +
@@ -409,7 +413,8 @@
         right: '<button class="btn btn--sm btn--ghost" type="button" data-act="add-trade">' + U.ic('plus','ic--14') + '新增</button>'
       });
       html += '<main class="main main--withdock"><section class="card">' + list.map(function (t) {
-        var n = db.parties.filter(function (p) { return p.trade_id === t.id && !p.deleted_at; }).length;
+        /* GZ-RB-013 停用对象不再计入工种使用数；回滚：去掉 active 判定 */
+        var n = db.parties.filter(function (p) { return p.trade_id === t.id && !p.deleted_at && p.active !== 0; }).length;
         return '<div class="tr' + (t.active ? '' : ' off') + '"><span class="grab">' + U.ic('more', 'ic--16') + '</span>' +
           '<div class="b"><div class="t">' + GZ.esc(t.name) + (!t.active ? U.badge('已停用', 'b-neutral') : '') + '</div>' +
           '<div class="s">' + (t.active ? n + ' 个对象在用' : '历史流水仍显示') + '</div></div>' +

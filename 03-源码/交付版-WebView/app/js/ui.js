@@ -215,9 +215,38 @@
     if (!src) { U.toast('暂无凭证照片', 'err'); return; }
     U.sheet({
       title: title || '凭证照片',
-      body: '<div class="vouch-view"><img src="' + src + '" alt="凭证照片"></div>',
+      body: '<div class="vouch-view" style="overflow:hidden;touch-action:none"><img src="' + src + '" alt="凭证照片" style="transform-origin:center center;transition:transform .12s ease"></div>',
       actions: [{ key: 'close', label: '关闭' }]
     });
+    /* GZ-RB-005 双击放大/还原，放大后可拖动；回滚：删除本段 */
+    setTimeout(function () {
+      var wrap = document.querySelector('.vouch-view');
+      if (!wrap) return;
+      var img = wrap.querySelector('img'), scale = 1, tx = 0, ty = 0;
+      function apply() { img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')'; }
+      var lastTap = 0;
+      wrap.addEventListener('click', function () {
+        var now = Date.now();
+        if (now - lastTap < 300) {
+          scale = scale > 1 ? 1 : 2;
+          if (scale === 1) { tx = 0; ty = 0; }
+          apply();
+        }
+        lastTap = now;
+      });
+      var sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
+      wrap.addEventListener('pointerdown', function (e) {
+        if (scale <= 1) return;
+        drag = true; sx = e.clientX; sy = e.clientY; ox = tx; oy = ty;
+        try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      wrap.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        tx = ox + (e.clientX - sx); ty = oy + (e.clientY - sy); apply();
+      });
+      wrap.addEventListener('pointerup', function () { drag = false; });
+      wrap.addEventListener('pointercancel', function () { drag = false; });
+    }, 80);
   };
 
 })(window);
