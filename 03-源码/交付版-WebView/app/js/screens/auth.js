@@ -84,6 +84,26 @@
 
   /* ── 解锁 ─────────────────────────────── */
   var unlockPin = '';
+  /* GZ-RB-020 锁屏失败锁定：3 次错误锁 30 秒，之后 3/10/30 分钟；指纹失败同计数。
+     回滚：删除本段，并移除 verifyPin/onBiometric/pin-key 中的锁检查调用。 */
+  var LOCK_KEY = 'gz.lock.v1';
+  function lockState() { try { return JSON.parse(localStorage.getItem(LOCK_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function lockSave(o) { try { localStorage.setItem(LOCK_KEY, JSON.stringify(o)); } catch (e) {} }
+  function lockLeft() { var s = lockState(); return s.until && s.until > Date.now() ? Math.ceil((s.until - Date.now()) / 1000) : 0; }
+  function noteFail() {
+    var s = lockState(); s.fails = (s.fails || 0) + 1;
+    if (s.fails % 3 === 0) {
+      var stage = Math.min(s.stage || 0, 3);
+      var secs = [30, 180, 600, 1800][stage];
+      s.until = Date.now() + secs * 1000;
+      s.stage = Math.min(stage + 1, 3);
+    }
+    lockSave(s);
+  }
+  function noteOk() { lockSave({ fails: 0, stage: 0, until: 0 }); }
+  function lockText(left) {
+    return left >= 60 ? Math.ceil(left / 60) + ' 分钟' : left + ' 秒';
+  }
   GZ.screen('unlock', {
     render: function (ctx) {
       var mode = ctx.query.state === 'password' ? 'password' : 'default';
@@ -99,11 +119,22 @@
           '<img class="lk-mark lk-mark--sm" src="assets/brand/gz-logo-icon-reverse.svg" alt="工账" width="56" height="56">' +
           '<div class="lk-t">输入锁屏密码</div><div class="lk-s">4 位数字，用于打开工账</div>' +
           '<div class="pin-dots" id="pin-dots"><i></i><i></i><i></i><i></i></div>' +
-          '<div class="pin-err' + (err ? ' on' : '') + '" id="pin-err">密码错误，请重试</div>' +
+          '<div class="pin-err' + (err || lockLeft() > 0 ? ' on' : '') + '" id="pin-err">' +
+          (lockLeft() > 0 ? '尝试次数过多，已锁定 ' + lockText(lockLeft()) : '密码错误，请重试') + '</div>' +
           '<div class="pinpad">' + keys + '<span></span><button type="button" data-act="pin-key" data-arg="0">0</button>' +
           '<button type="button" data-act="pin-del" aria-label="删除">⌫</button></div>' +
           '<button class="alt" type="button" data-act="pin-finger">改用指纹</button></div>';
-        return { html: html, state: err ? 'error' : 'password', title: '解锁', pin: true };
+        return {
+          html: html, state: err || lockLeft() > 0 ? 'error' : 'password', title: '解锁', pin: true,
+          mount: function () {
+            if (lockLeft() <= 0) return;
+            var t = setInterval(function () {
+              var l = lockLeft(), el = document.getElementById('pin-err');
+              if (l <= 0) { clearInterval(t); GZ.go('unlock?state=password', true); return; }
+              if (el) el.textContent = '尝试次数过多，已锁定 ' + lockText(l);
+            }, 1000);
+          }
+        };
       }
       var html2 = '<div class="lock">' + top +
         '<img class="lk-mark" src="assets/brand/gz-logo-icon-reverse.svg" alt="工账" width="72" height="72">' +
@@ -121,6 +152,8 @@
     }
   });
   GZ.action('fingerprint', function () {
+    var left = lockLeft();
+    if (left > 0) { U.toast('已锁定，请 ' + lockText(left) + '后再试', 'err'); return; }
     GZ.haptic(18);
     if (window.AndroidBridge && AndroidBridge.requestBiometric) {
       try { AndroidBridge.requestBiometric(); } catch (e) { U.toast('指纹不可用，请用锁屏密码', 'err'); }
@@ -138,7 +171,9 @@
       U.toast('已解锁');
       GZ.go('home', true);
     } else {
+      noteFail();
       U.toast('未通过验证，可用锁屏密码解锁', 'err');
+      GZ.reload();
     }
   };
   GZ.action('use-password', function () { GZ.go('unlock?state=password', true); });
@@ -152,14 +187,18 @@
   function verifyPin() {
     var pin = GZ.store.get().settings.lockPin || '1234';
     if (unlockPin === pin) {
+      noteOk();
       try { sessionStorage.setItem('gz.unlocked', '1'); } catch (e) {}
       U.toast('已解锁');
       GZ.go('home', true);
     } else {
+      noteFail();
       GZ.go('unlock?state=password&err=1', true);
     }
   }
   GZ.action('pin-key', function (el) {
+    var left = lockLeft();
+    if (left > 0) { U.toast('已锁定，请 ' + lockText(left) + '后再试', 'err'); return; }
     if (unlockPin.length >= 4) return;
     unlockPin += el.getAttribute('data-arg');
     paintPin();
@@ -176,7 +215,7 @@
       var html = U.top({ title: '关于与隐私', back: true });
       html += '<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">';
       html += '<section class="card"><div class="app-id"><img class="app-mark" src="assets/brand/gz-logo-icon-badge.svg" alt="工账" width="52" height="52">' +
-        '<div class="grow"><div class="app-n">工账 GONGZHANG</div><div class="app-v">v1.16.1 · 工程账本 · 数据默认存本机</div></div></div></section>';
+        '<div class="grow"><div class="app-n">工账 GONGZHANG</div><div class="app-v">v1.17.0 · 工程账本 · 数据默认存本机</div></div></div></section>';
       html += '<section class="card" style="margin-top:var(--s3)">' +
         prow('隐私政策', '本机存什么、云备份上传什么、怎么删', 'about-privacy') +
         prow('用户协议', '账本数据的归属与责任', 'about-terms') +
