@@ -47,7 +47,7 @@ html[data-native] .gz-toast{top:calc(var(--appbar-h) + 8px + env(safe-area-inset
 .gz-sheet-wrap{position:fixed;inset:0;z-index:80;background:rgba(15,42,29,.42);
   display:flex;align-items:flex-end;justify-content:center}
 .gz-sheet-wrap[hidden]{display:none}
-.gz-sheet{width:100%;max-width:var(--screen-w);background:var(--surface);
+.gz-sheet{width:100%;max-width:min(var(--screen-w),100%);background:var(--surface);
   border-radius:var(--r-xl) var(--r-xl) 0 0;padding:var(--s5) var(--s4) calc(var(--s5) + var(--safe-bottom));
   box-shadow:var(--shadow-sheet);animation:sheetUp .26s var(--ease-out)}
 .gz-sheet h3{font-size:var(--t-17);font-weight:800;text-align:center}
@@ -305,7 +305,7 @@ html.no-anim .card .flow{animation:none !important}
   background:var(--world-50);border:1px solid var(--line);border-radius:5px;min-height:44px;padding:0 9px;flex-shrink:0}
 .settle{display:flex;align-items:center;gap:6px;margin:var(--s1) var(--pad) 0;font-size:var(--t-12);color:var(--muted)}
 .settle b{font-weight:600;color:var(--ink-2)}
-.pad{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--screen-w);z-index:40;background:var(--surface);
+.pad{position:fixed;bottom:0;left:0;right:0;margin:0;width:auto;max-width:none;z-index:40;background:var(--surface);
   border-top:1px solid var(--line);padding:7px var(--pad) calc(7px + var(--safe-bottom));
   display:grid;grid-template-columns:1fr 104px;gap:8px;box-shadow:0 -8px 24px -14px rgba(22,56,40,.18)}
 .pad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
@@ -740,7 +740,7 @@ body:has(.lock){background:var(--world-800)}
 .searchbar .btn{flex-shrink:0}
 
 /* 二级页底部主导航 */
-.gtab{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:var(--screen-w);z-index:46;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -1px 0 var(--line-soft)}
+.gtab{position:fixed;left:0;right:0;bottom:0;margin:0;width:auto;max-width:none;z-index:46;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -1px 0 var(--line-soft)}
 .gtab .tabbar{border-top:0;box-shadow:none}
 #app.has-gtab .dock{bottom:calc(57px + var(--safe-bottom))}
 body.has-gtab .gz-toast{bottom:auto} /* 顶部 toast：保留原选择器仅覆盖旧的 bottom 定位 */

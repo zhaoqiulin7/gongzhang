@@ -432,8 +432,9 @@ ul{margin:0;padding:0;list-style:none}
 
 /* ── 标签栏 ────────────────────────────────── */
 .dock{
-  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
-  width:100%;max-width:var(--screen-w);z-index:40;
+  /* GZ-RB-026 底栏贴齐视口左右边缘，宽度自适应，避免任何固定宽度导致偏移 */
+  position:fixed;bottom:0;left:0;right:0;margin:0;
+  width:auto;max-width:none;z-index:40;
 }
 .fab{
   position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);
@@ -574,7 +575,8 @@ ul{margin:0;padding:0;list-style:none}
 @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
 @keyframes sheetUp{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
 /* 居中定位面板专用：结束帧必须保留 translateX(-50%)，否则会被 fill-mode 覆盖而右移半屏 */
-@keyframes padUp{from{transform:translateX(-50%) translateY(60px);opacity:.4}to{transform:translateX(-50%) translateY(0);opacity:1}}
+/* GZ-RB-026b 去掉动画里的 translateX(-50%)，否则底栏会被左移半宽；回滚：恢复旧关键帧 */
+@keyframes padUp{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes vtIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes vtOut{to{opacity:0;transform:translateY(-6px)}}
