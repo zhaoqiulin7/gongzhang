@@ -64,7 +64,10 @@
       html += '</section>';
 
       if (!paidState) {
-        html += '<div class="locknote">已确认的结算单明细已锁定。要改金额或数量，先「撤销确认」；付款后金额不可改，只能作废重开。</div>';
+        /* GZ-RB-012c 文案随状态变化；回滚：恢复固定“已确认…”文案 */
+        html += '<div class="locknote">' + (v.status === 'DRAFT'
+          ? '草稿可继续「编辑」明细；确认后进入待付款，付款后金额不可改。'
+          : '已确认的结算单明细已锁定。要改金额或数量，先「撤销确认」；付款后金额不可改，只能作废重开。') + '</div>';
       }
 
       html += '<div class="sec-hd"><div class="sec-t">付款记录<span class="n">' + v.pays.length + ' 笔</span></div>' +
@@ -82,7 +85,7 @@
             '<div class="s">在对账待办里继续付，付完自动结清</div></div><div class="v"><div class="a num">' + GZ.yuan(v.unpaid) +
             '</div>' + U.badge('待付', 'b-warn') + '</div></div>') +
         '</section>';
-      html += '<p class="t11 muted" style="text-align:center;padding:var(--s3) 0 0">单价取自「泥工师傅 · 2025 标准价」，写入时已存快照。</p>';
+      html += '<p class="t11 muted" style="text-align:center;padding:var(--s3) 0 0">明细单价为建单时手填快照，后续调价不影响本单。</p>';
       html += '</main>';
 
       html += '<div class="dock"><div class="sum-bar"><span class="sum-k">合计 <small style="color:var(--muted)">含调整 ' +
