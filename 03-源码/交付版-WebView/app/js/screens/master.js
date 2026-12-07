@@ -102,12 +102,12 @@
         row('#/export', 'export', '导出账本备份', '生成 .gzj 备份文件，含流水、项目与对账快照', '') +
         row('#/export', 'import', '导入备份恢复', '从备份文件恢复，覆盖前会先自动存一份快照', '') +
         row('#/unlock', 'eye', '预览账本锁屏', '指纹 / 锁屏密码解锁的样式', '') +
-        row('#/about', 'copy', '关于与隐私', 'v1.18.5 · 隐私政策 · 导出与清空', '') +
+        row('#/about', 'copy', '关于与隐私', 'v1.18.6 · 隐私政策 · 导出与清空', '') +
         '<div class="prow" data-act="reset-demo"><span class="pi pi--accent">' + U.ic('e-clear', 'ic--18') + '</span>' +
         '<div class="grow"><div class="pr-t">重置演示数据</div><div class="pr-s">清空本机数据并重新写入示例账本（仅演示版）</div></div>' +
         U.ic('chr-s', 'ic--16') + '</div></div></details></section>';
 
-      html += '<p class="ver">工账 GONGZHANG · v1.18.5（本地账本）<br>数据保存在本机 · 导出备份后可换机恢复</p>';
+      html += '<p class="ver">工账 GONGZHANG · v1.18.6（本地账本）<br>数据保存在本机 · 导出备份后可换机恢复</p>';
       html += '</main>' + '<div class="dock">' + U.tabbar('profile') + '</div>';
       return { html: html, title: '我的' };
     },

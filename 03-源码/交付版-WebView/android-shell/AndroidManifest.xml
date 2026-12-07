@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.gongzhang.app"
-    android:versionCode="1180005"
-    android:versionName="1.18.5">
+    android:versionCode="1180006"
+    android:versionName="1.18.6">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />

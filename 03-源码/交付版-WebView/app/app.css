@@ -81,7 +81,8 @@ ul{margin:0;padding:0;list-style:none}
 /* ── 主体 ──────────────────────────────────── */
 .main{padding:var(--s3) var(--pad) 0}
 .main--tight{padding-top:var(--s2)}
-.main--withtab{padding-bottom:calc(var(--tabbar-h) + var(--safe-bottom) + 78px)}
+/* GZ-RB-024 加大底部留白，最后一条内容可滚出悬浮键与底栏；回滚：恢复 78px */
+.main--withtab{padding-bottom:calc(var(--tabbar-h) + var(--safe-bottom) + 108px)}
 .main--withdock{padding-bottom:calc(88px + var(--safe-bottom))}
 .sec{margin-bottom:var(--s3)}
 .sec:last-child{margin-bottom:0}
