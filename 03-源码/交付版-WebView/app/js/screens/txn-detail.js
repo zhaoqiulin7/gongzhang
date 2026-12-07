@@ -20,6 +20,8 @@
       var stateCls = t.type === 'TRANSFER' ? 'b-transfer' : t.review_state === 'PENDING' ? 'b-warn' : t.settle_state === 'SETTLED' ? 'b-ok' : 'b-warn';
 
       /* GZ-RB-006 移除鸡肋的分享入口；回滚：恢复上一提交中带 data-act="txn-share" 的 U.top 调用与动作 */
+      var atts = GZ.attList(t);
+      if (!atts.length && t.id === 't16') atts = [{ ref: 'assets/img/voucher-1.jpg', thumb: 'assets/img/voucher-1.jpg' }];
       var html = U.top({ title: '流水详情', back: true });
       html += '<main class="main main--withdock">';
 
@@ -66,9 +68,11 @@
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd">' +
         '<h2>' + U.ic('camera', 'ic--18') + '单据凭证照片</h2><button class="linkbtn" type="button" data-act="view-txn-voucher" data-arg="' + t.id + '">全屏比对' + U.ic('chr-s', 'ic--14') + '</button></div>' +
-        '<div style="padding:0 var(--s4) var(--s4)">' + (t.attachment || t.id === 't16'
-          ? '<button class="vouch vouch--tap" type="button" data-act="view-txn-voucher" data-arg="' + t.id + '"><img src="' + (GZ.attThumb(t) || 'assets/img/voucher-1.jpg') + '" alt="现场凭证照片">' +
-            '<span class="vtag">现场纸质单据留底 · 1 份</span><span class="vmore">查看原图</span></button>'
+        '<div style="padding:0 var(--s4) var(--s4)">' + (atts.length
+          ? '<div class="vouch-grid vouch-grid--detail">' + atts.map(function (a, i) {
+              var src = a.thumb || (/^(data:|assets\/)/.test(a.ref || '') ? a.ref : 'assets/img/voucher-1.jpg');
+              return '<button class="vouch-mini" type="button" data-act="view-txn-voucher" data-arg="' + t.id + '" data-idx="' + i + '"><img src="' + src + '" alt="凭证 ' + (i + 1) + '"></button>';
+            }).join('') + '</div><div class="vtag" style="margin-top:8px">现场纸质单据留底 · ' + atts.length + ' 份 · 点击查看原图</div>'
           : '<a class="vouch vouch--empty" href="#/entry?edit=' + t.id + '">暂无凭证 · 点击补拍</a>') +
         '</div></section>';
 
@@ -122,6 +126,9 @@
 
   GZ.action('view-txn-voucher', function (el) {
     var t = GZ.store.txn(el.getAttribute('data-arg'));
-    var ref = (t && t.attachment) || 'assets/img/voucher-1.jpg';
+    var list = GZ.attList(t);
+    if (!list.length && t && t.id === 't16') list = [{ ref: 'assets/img/voucher-1.jpg' }];
+    var idx = parseInt(el.getAttribute('data-idx'), 10) || 0;
+    var ref = (list[idx] || list[0] || {}).ref || 'assets/img/voucher-1.jpg';
     GZ.attSrc(ref).then(GZ.ui.viewPhoto).catch(function (e) { GZ.ui.toast(e.message || '凭证打不开', 'err'); });
   });

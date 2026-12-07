@@ -47,7 +47,7 @@ async function main() {
   console.log('备份加密与导入校验');
   const db = GZ.store.get();
   const built = GZ.backup.build(db, '1.13.6');
-  ok(built.manifest.version === 3, 'manifest 版本为 3');
+  ok(built.manifest.version === 4, 'manifest 版本为 4');
   ok(built.manifest.format === 'gongzhang.backup', '含格式标识');
   ok(built.manifest.checksum === GZ.hashStr(built.payload), '清单校验和与 payload 一致');
   ok(built.manifest.row_counts.txns === db.txns.filter(t => !t.deleted_at).length, '行数与账本一致');
@@ -108,7 +108,7 @@ async function main() {
   /* 附件随备份走：_attachments 计入校验和，导入时摘出并重新落盘 */
   const ref = 'file:attachments/2025/05/abc.jpg';
   const withAtt = GZ.backup.build(db, '1.13.6', (() => { const m = {}; m[ref] = 'QUJD'; return m; })());
-  ok(withAtt.manifest.version === 3 && withAtt.manifest.attachment_count === 1, 'v3 清单记录附件数');
+  ok(withAtt.manifest.version === 4 && withAtt.manifest.attachment_count === 1, 'v4 清单记录附件数');
   ok(JSON.parse(withAtt.payload)._attachments[ref] === 'QUJD', '附件内容进入 payload');
   ok(GZ.backup.validate(withAtt).txns.length === db.txns.length, '含附件的备份通过校验');
   const attData = JSON.parse(withAtt.payload);
@@ -119,6 +119,14 @@ async function main() {
   ok(remap.restored === 1 && attData.txns[0].attachment === 'file:attachments/2025/06/new.jpg', '附件重新落盘并改写引用');
   const remapFail = GZ.backup.remapAttachments(attData, attMap, () => '');
   ok(remapFail.failed === 1, '落盘失败时计数上报');
+  const twoRefs = {}; twoRefs[ref] = 'QUJD'; twoRefs['file:attachments/2025/05/def.jpg'] = 'REVG';
+  const multi = GZ.backup.build(db, '1.17.1', twoRefs);
+  ok(multi.manifest.attachment_count === 2, '多附件计数');
+  const md = JSON.parse(multi.payload);
+  md.txns[0].attachments = [{ ref: ref, thumb: '' }, { ref: 'file:attachments/2025/05/def.jpg', thumb: '' }];
+  const mremap = GZ.backup.remapAttachments(md, GZ.backup.takeAttachments(md), (b64) => 'file:attachments/2025/06/' + b64 + '.jpg');
+  ok(mremap.restored === 2 && md.txns[0].attachments[1].ref.indexOf('REVG') > 0, '多附件逐个重映射');
+  ok(md.txns[0].attachment === md.txns[0].attachments[0].ref, '首张同步到兼容字段');
 
   /* 快照校验和 */
   const snap = GZ.store.createSnapshot('手动', '单测');

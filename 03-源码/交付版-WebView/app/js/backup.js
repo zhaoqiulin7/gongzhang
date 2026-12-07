@@ -42,9 +42,9 @@
     }
     return {
       manifest: {
-        format: 'gongzhang.backup', container: 'gzj', version: 3,
+        format: 'gongzhang.backup', container: 'gzj', version: 4,
         schema_version: (db.meta && db.meta.schema_version) || 4,
-        app_version: appVersion || '1.17.0',
+        app_version: appVersion || '1.17.1',
         created_at: new Date().toISOString(), device: '工账 WebView',
         row_counts: B.rowCounts(db), bytes: utf8Bytes(payload),
         attachment_count: keys.length,
@@ -75,7 +75,12 @@
       if (ref) remap[oldRef] = ref; else failed++;
     });
     live(data.txns).forEach(function (t) {
+      /* GZ-RB-018 多图：数组与兼容字段一起改写 */
+      if (Array.isArray(t.attachments)) {
+        t.attachments.forEach(function (a) { if (a && remap[a.ref]) a.ref = remap[a.ref]; });
+      }
       if (t.attachment && remap[t.attachment]) t.attachment = remap[t.attachment];
+      if (Array.isArray(t.attachments) && t.attachments[0]) t.attachment = t.attachments[0].ref;
     });
     return { restored: Object.keys(remap).length, failed: failed };
   };
@@ -85,7 +90,7 @@
     var m = obj.manifest && typeof obj.manifest === 'object' ? obj.manifest : {};
     if (m.format && m.format !== 'gongzhang.backup') fail('不是工账生成的备份文件');
     var ver = m.version || 1;
-    if (ver > 3) fail('备份来自更新版本（v' + ver + '），请升级 App 后再导入');
+    if (ver > 4) fail('备份来自更新版本（v' + ver + '），请升级 App 后再导入');
 
     var payload = obj.payload;
     if (payload == null) fail('备份缺少账本数据');

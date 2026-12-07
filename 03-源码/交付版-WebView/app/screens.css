@@ -853,3 +853,14 @@ html[data-native] .lk-top{padding-top:12px}
 .ratio-row .ra{font-size:var(--t-11);color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .ratio-presets{display:flex;gap:8px;margin-top:10px}
 .ratio-presets button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);font:inherit;font-size:var(--t-12);color:var(--ink)}
+
+/* GZ-RB-018 凭证九宫格（记一笔 / 详情）。回滚：删除本段 */
+.vouch-grid{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vouch-cell{position:relative;display:inline-flex}
+.vouch-grid .vouch-btn,.vouch-grid .vouchbtn{width:64px;height:64px;display:grid;place-items:center;border-radius:10px;overflow:hidden}
+.vouch-grid .vouch-thumb{width:64px;height:64px;padding:0;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.vouch-grid .vouch-thumb img{width:100%;height:100%;object-fit:cover}
+.vouch-grid .vouch-x{position:absolute;top:-6px;right:-6px}
+.vouch-grid--detail .vouch-mini{width:31%;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line);padding:0}
+.vouch-grid--detail{display:flex;gap:8px;flex-wrap:wrap}
+.vouch-grid--detail .vouch-mini img{width:100%;height:100%;object-fit:cover}

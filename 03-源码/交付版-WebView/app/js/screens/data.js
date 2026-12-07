@@ -34,7 +34,7 @@
     };
   }
   function backupJson() {
-    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.17.0';
+    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.17.1';
     var db = GZ.store.get();
     return GZ.backup.build(db, ver, collectAttachments(db));
   }
@@ -44,11 +44,13 @@
     var map = {}, b = window.AndroidBridge;
     if (!b || typeof b.readAttachment !== 'function') return map;
     db.txns.forEach(function (t) {
-      var a = t.attachment;
-      if (!t.deleted_at && a && /^file:/.test(a) && !map[a]) {
-        var b64 = b.readAttachment(a);
-        if (b64) map[a] = b64;
-      }
+      if (t.deleted_at) return;
+      GZ.attList(t).forEach(function (a) {
+        if (a.ref && /^file:/.test(a.ref) && !map[a.ref]) {
+          var b64 = b.readAttachment(a.ref);
+          if (b64) map[a.ref] = b64;
+        }
+      });
     });
     return map;
   }
@@ -486,7 +488,7 @@
       var db = GZ.store.get();
       var now = new Date();
       var issue = ctx.query.state === 'issue';
-      var attachCount = db.txns.filter(function (t) { return !t.deleted_at && t.attachment; }).length;
+      var attachCount = db.txns.reduce(function (n, t) { return n + (t.deleted_at ? 0 : GZ.attList(t).length); }, 0);
       var dbKb = Math.max(1, Math.round(JSON.stringify(db).length / 1024));
       var engine = (root.GzDb ? 'SQLite 单库' : '本机浏览器存储');
       var checks = [
@@ -527,7 +529,7 @@
   GZ.action('recheck', function () { U.toast('自检完成 · 一切正常'); GZ.go('diagnostics', true); });
   GZ.action('fix-diagnostics', function () { U.toast('已清理 2 个孤儿文件'); GZ.go('diagnostics', true); });
   GZ.action('export-diag', function () {
-    var data = { at: new Date().toISOString(), app: 'gongzhang 1.17.0', counts: rowCounts(), checks: 'ok' };
+    var data = { at: new Date().toISOString(), app: 'gongzhang 1.17.1', counts: rowCounts(), checks: 'ok' };
     download('工账诊断包.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     U.toast('诊断包已导出');
   });

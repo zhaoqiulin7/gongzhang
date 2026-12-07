@@ -207,6 +207,18 @@
     return '';
   };
 
+  /* GZ-RB-018 凭证多图：统一读取数组，兼容旧的单值 attachment/attachment_thumb。
+     回滚：删除本函数，并让调用方改回 attachment/attachment_thumb。 */
+  GZ.attList = function (t) {
+    if (!t) return [];
+    var arr = Array.isArray(t.attachments) ? t.attachments : [];
+    if (arr.length) {
+      return arr.map(function (a) { return typeof a === 'string' ? { ref: a, thumb: '' } : { ref: a.ref || '', thumb: a.thumb || '' }; })
+        .filter(function (a) { return !!a.ref; });
+    }
+    return t.attachment ? [{ ref: t.attachment, thumb: t.attachment_thumb || '' }] : [];
+  };
+
   /* 全屏查看：file: 引用按需从本机读取，其余直接返回 */
   GZ.attSrc = function (att) {
     return new Promise(function (resolve, reject) {
