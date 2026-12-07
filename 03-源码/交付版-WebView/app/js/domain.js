@@ -9,6 +9,9 @@
 
   function alive(t) { return !t.deleted_at; }
   function counted(t) { return t.counted_in_balance !== 0; }
+  /* GZ-RB-002 现金口径：仅已结清（或已付待业主确认）计入余额/月结/损益；未结清只进对账待付。
+     回滚：把 cash(t) 的调用改回 counted(t)。 */
+  function cash(t) { return counted(t) && (t.settle_state === 'SETTLED' || t.review_state === 'PENDING'); }
   function inMonth(t, ym) { return t.occurred_on.slice(0, 7) === ym; }
 
   /* ---------- 账户与余额（现金口径） ---------- */
@@ -18,8 +21,8 @@
     var bal = a.opening_cents || 0;
     db.txns.forEach(function (t) {
       if (!alive(t)) return;
-      if (t.type === 'INCOME' && t.account_id === accId && counted(t)) bal += t.amount_cents;
-      else if (t.type === 'EXPENSE' && t.account_id === accId && counted(t)) bal -= t.amount_cents;
+      if (t.type === 'INCOME' && t.account_id === accId && cash(t)) bal += t.amount_cents;
+      else if (t.type === 'EXPENSE' && t.account_id === accId && cash(t)) bal -= t.amount_cents;
       else if (t.type === 'TRANSFER') {
         if (t.account_id === accId) bal -= t.amount_cents;
         if (t.to_account_id === accId) bal += t.amount_cents;
@@ -45,7 +48,7 @@
   D.monthSummary = function (ym) {
     var income = 0, expense = 0, count = 0;
     GZ.store.live().forEach(function (t) {
-      if (!counted(t) || !inMonth(t, ym)) return;
+      if (!cash(t) || !inMonth(t, ym)) return;
       if (t.type === 'INCOME') { income += t.amount_cents; count++; }
       else if (t.type === 'EXPENSE') { expense += t.amount_cents; count++; }
     });
@@ -64,7 +67,7 @@
   D.daySummary = function (iso) {
     var income = 0, expense = 0;
     GZ.store.live().forEach(function (t) {
-      if (t.occurred_on !== iso || !counted(t)) return;
+      if (t.occurred_on !== iso || !cash(t)) return;
       if (t.type === 'INCOME') income += t.amount_cents;
       else if (t.type === 'EXPENSE') expense += t.amount_cents;
     });
@@ -80,7 +83,7 @@
     if (!p) return null;
     var income = 0, expense = 0;
     GZ.store.live().forEach(function (t) {
-      if (t.project_id !== pjId || !counted(t)) return;
+      if (t.project_id !== pjId || !cash(t)) return;
       if (t.type === 'INCOME') income += t.amount_cents;
       else if (t.type === 'EXPENSE') expense += t.amount_cents;
     });

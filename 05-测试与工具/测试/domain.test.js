@@ -43,28 +43,28 @@ function eq(actual, expected, label) {
 console.log('1. 示例 5 月数据');
 const m = D.monthSummary('2025-05');
 eq(m.income, 7700000, '本月已收 77,000.00');
-eq(m.expense, 3447755, '本月已支 34,477.55');
-eq(m.net, 4252245, '当月结余 42,522.45');
-eq(D.available(), 18182245, '可用余额 181,822.45');
+eq(m.expense, 1677755, '本月已支 16,777.55');
+eq(m.net, 6022245, '当月结余 60,222.45');
+eq(D.available(), 19952245, '可用余额 199,522.45');
 eq(D.lastMonthEnd('2025-05'), 13930000, '上月末余额 139,300.00');
 
 console.log('2. 账户');
 eq(D.accountBalance('a1'), 16769490, '建设银行卡 167,694.90');
-eq(D.accountBalance('a2'), 1152755, '微信零钱 11,527.55');
-eq(D.accountBalance('a3'), 260000, '招商银行卡 2,600.00');
-eq(D.accountRows().filter(a => !a.closed_at).reduce((s, a) => s + a.balance, 0), 18182245, '账户合计 = 可用余额');
+eq(D.accountBalance('a2'), 1682755, '微信零钱 16,827.55');
+eq(D.accountBalance('a3'), 1500000, '招商银行卡 15,000.00');
+eq(D.accountRows().filter(a => !a.closed_at).reduce((s, a) => s + a.balance, 0), 19952245, '账户合计 = 可用余额');
 
 console.log('3. 项目口径');
 const p1 = D.projectPnl('pj1');
 eq(p1.contract, 38000000, '合同 380,000');
-eq(p1.expense, 2802755, '实支 28,027.55');
+eq(p1.expense, 1492755, '实支 14,927.55');
 eq(p1.income, 9900000, '已收 99,000');
-eq(p1.gross, 35197245, '毛利 351,972.45');
-eq(Math.round(p1.margin * 1000) / 10, 92.6, '毛利率 92.6%');
-eq(p1.cashNet, 7097245, '现场现金净结余 70,972.45');
+eq(p1.gross, 36507245, '毛利 365,072.45');
+eq(Math.round(p1.margin * 1000) / 10, 96.1, '毛利率 96.1%');
+eq(p1.cashNet, 8407245, '现场现金净结余 84,072.45');
 eq(D.projectTotals().contract, 85300000, '签约总额 853,000');
 eq(D.projectTotals().income, 32200000, '实收现金 322,000');
-eq(D.projectTotals().expense, 18382755, '实付支出 183,827.55');
+eq(D.projectTotals().expense, 16612755, '实付支出 166,127.55');
 
 console.log('4. 节点款');
 const n2 = D.nodeView(S.node('n2'));
@@ -97,7 +97,7 @@ S.insertTxn({ id: 't_transfer', type: 'TRANSFER', amount_cents: 100000, occurred
 eq(D.available(), before, '余额不变');
 eq(D.monthSummary('2025-05').expense, beforeExp, '月支出不变');
 eq(D.accountBalance('a1'), 16769490 - 100000, '转出账户减');
-eq(D.accountBalance('a2'), 1152755 + 100000, '转入账户加');
+eq(D.accountBalance('a2'), 1682755 + 100000, '转入账户加');
 
 console.log('8. 关闭「计入余额」');
 const before2 = D.available();
@@ -133,7 +133,16 @@ eq(GZ.parseYuan('0.1') + GZ.parseYuan('0.2'), 30, '0.1 + 0.2 = 0.30（分）');
 eq(GZ.capital(38000000), '叁拾捌万元整', '合同额大写');
 eq(GZ.capital(123456), '壹仟贰佰叁拾肆元伍角陆分', '角分大写');
 
-console.log('12. 日期真实性与演示锚定');
+console.log('12. 现金口径：未结清不计支出');
+S.insertTxn({ id: 't_cash', type: 'EXPENSE', amount_cents: 100000, occurred_on: '2025-05-18', category_id: 'co1', account_id: 'a1', settle_state: 'UNSETTLED', counted_in_balance: 1 });
+eq(D.monthSummary('2025-05').expense, 3602415, '未结清不进月支出');
+eq(D.available(), 18027585, '未结清不减余额');
+eq(D.reconTotals().payable, 2155000, '未结清进对账应付');
+S.updateTxn('t_cash', { settle_state: 'SETTLED', settled_on: '2025-05-18' });
+eq(D.monthSummary('2025-05').expense, 3702415, '结清后才进支出');
+S.softDeleteTxn('t_cash');
+
+console.log('13. 日期真实性与演示锚定');
 eq(GZ.isRealDate('2024-02-29'), true, '闰年 2 月 29 日有效');
 eq(GZ.isRealDate('2025-02-30'), false, '2 月 30 日无效');
 eq(GZ.isRealDate('2025-13-01'), false, '13 月无效');
