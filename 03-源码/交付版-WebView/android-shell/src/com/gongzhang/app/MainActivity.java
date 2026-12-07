@@ -100,6 +100,9 @@ public class MainActivity extends Activity {
                     String[] accept = params == null ? null : params.getAcceptTypes();
                     boolean image = accept != null && accept.length > 0 && accept[0].indexOf("image") >= 0;
                     i.setType(image ? "image/*" : "*/*");
+                    /* GZ-RB-018b 与页面 multiple 对齐：允许一次选多张；回滚：删除 EXTRA_ALLOW_MULTIPLE */
+                    boolean multi = params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+                    i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multi);
                     startActivityForResult(Intent.createChooser(i, image ? "选择照片" : "选择备份文件"), REQ_FILE);
                     return true;
                 } catch (Exception e) {
@@ -139,8 +142,15 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQ_FILE && filePathCallback != null) {
             Uri[] result = null;
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-                result = new Uri[]{ data.getData() };
+            if (resultCode == RESULT_OK && data != null) {
+                /* GZ-RB-018b 多选结果逐个回传；回滚：恢复仅取 data.getData() */
+                if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    result = new Uri[n];
+                    for (int k = 0; k < n; k++) result[k] = data.getClipData().getItemAt(k).getUri();
+                } else if (data.getData() != null) {
+                    result = new Uri[]{ data.getData() };
+                }
             }
             filePathCallback.onReceiveValue(result);
             filePathCallback = null;
