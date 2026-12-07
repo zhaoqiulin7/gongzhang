@@ -30,7 +30,7 @@
 
       var html = U.top({
         variant: 'paper', back: true, title: '结算单',
-        right: '<a class="btn btn--sm btn--ghost" href="#/pricebook/pb1">' + U.ic('book','ic--14') + '单价</a>'
+        right: '<a class="btn btn--sm btn--ghost" href="#/settlement-form/' + v.id + '">' + U.ic('edit','ic--14') + '编辑</a>'
       }).replace('</h1>', '</h1><span class="badge ' + (paidState ? 'b-ok' : 'b-warn') + ' b-lg">' +
         (paidState ? '已付清' : v.status === 'DRAFT' ? '草稿' : '已确认') + '</span>');
 
@@ -92,7 +92,10 @@
           ? '<div class="actionbar"><a class="btn btn--ghost" href="#/ledger">查看付款流水</a>' +
             '<button class="btn btn--primary" type="button" data-act="print-settlement" data-arg="' + v.id + '">' +
             U.ic('export', 'ic--18') + '打印结算单</button></div>'
-          : '<div class="actionbar"><button class="btn btn--ghost" type="button" data-act="revoke-settlement" data-arg="' + v.id + '">撤销确认</button>' +
+          : '<div class="actionbar">' +
+            (v.status === 'DRAFT'
+              ? '<button class="btn btn--ghost" type="button" data-act="confirm-settlement" data-arg="' + v.id + '">确认结算单</button>'
+              : '<button class="btn btn--ghost" type="button" data-act="revoke-settlement" data-arg="' + v.id + '">撤销确认</button>') +
             '<a class="btn btn--primary" href="#/entry?type=expense&cat=工人工费&party=' + encodeURIComponent(party ? party.name : '') +
             '&proj=' + encodeURIComponent(p ? p.name.split(' ').slice(0, 2).join(' ') : '') +
             '&acct=建设银行卡&amt=' + (v.unpaid / 100) + '&bill=' + encodeURIComponent(serialOf(st)) + '&settlement=' + v.id + '">' +

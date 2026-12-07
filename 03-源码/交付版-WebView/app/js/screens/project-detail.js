@@ -115,7 +115,7 @@
         /* GZ-RB-012 只有本项目存在结算单才给入口，避免空 id 落到别人的单据 */
         (stls.length
           ? '<div class="card-ft"><a class="card-link" href="#/settlement/' + stls[0].id + '">打开结算单' + U.ic('chr-s', 'ic--14') + '</a></div>'
-          : '<div class="card-ft"><span class="t12 muted">该项目还没有结算单</span></div>') + '</div></details>';
+          : '<div class="card-ft"><a class="card-link" href="#/settlement-form/new?project=' + p.id + '">' + U.ic('plus', 'ic--14') + '新建第一张结算单</a></div>') + '</div></details>';
 
       /* 5 项目收支明细 */
       html += '<details class="card" style="margin-top:var(--s2)" open><summary class="collapsed-hd">' +

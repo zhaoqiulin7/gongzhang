@@ -28,6 +28,7 @@
     "search",
     "settings",
     "settlement",
+    "settlement-form",
     "snapshots",
     "trades",
     "trash",
@@ -36,7 +37,7 @@
   ],
   "previews": 33,
   "hashes": {
-    "index.html": "688fb624d2b074c63ceb835e0b4ca9e2401b1ca00215b5079be0abe1aa46763d",
+    "index.html": "2a2705f2240c6df5bf04fc1b4d17988a24dd9aa83c77556ad842b52209bddc64",
     "tokens.css": "79bed85403be46825f370a06f7d65b51b85a36524b980447fd8fd3226d4f0476",
     "app.css": "11ad2b332b7242a14f7baa66badb9a250c0a7607108a8a97f9e00ee59e129c16",
     "screens.css": "958cf33f7c69a3ada7b8cb0d1a03842ff9fce44294e2c606a62aec9c615f77dc",
