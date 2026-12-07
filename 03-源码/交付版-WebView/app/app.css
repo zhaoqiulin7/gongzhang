@@ -4,12 +4,13 @@
    ============================================================ */
 
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;max-width:100%;overflow-x:hidden}
 body{
   margin:0;
   width:100%;
   max-width:var(--screen-w);
   min-height:890px;
+  overflow-x:hidden;
   margin-inline:auto;
   background:var(--canvas);
   color:var(--ink);

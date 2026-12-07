@@ -261,7 +261,7 @@ html.no-anim .card .flow{animation:none !important}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .save-done{position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;background:rgba(14,37,26,.44)}
 .save-done.is-on{display:flex}
-.sd-card{width:var(--screen-w);background:var(--surface);border-radius:24px 24px 0 0;padding:22px var(--pad) calc(14px + var(--safe-bottom));
+.sd-card{width:var(--screen-w);max-width:100vw;background:var(--surface);border-radius:24px 24px 0 0;padding:22px var(--pad) calc(14px + var(--safe-bottom));
   text-align:center;box-shadow:var(--shadow-sheet);animation:sdUp .28s var(--ease-out) both}
 @keyframes sdUp{from{transform:translateY(48px);opacity:.5}to{transform:none;opacity:1}}
 .sd-check{width:52px;height:52px;border-radius:50%;background:var(--ok);color:var(--on-green);display:grid;place-items:center;
