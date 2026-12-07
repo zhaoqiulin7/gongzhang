@@ -112,7 +112,10 @@
             '<div class="v"><div class="a num minus">¥' + GZ.money(s.unpaid) + '</div>' +
             (s.status2 === 'PAID' ? U.badge('已付清', 'b-ok') : U.badge('待付', 'b-warn')) + '</div></a>';
         }).join('') +
-        '<div class="card-ft"><a class="card-link" href="#/settlement/' + (stls[0] ? stls[0].id : '') + '">打开结算单' + U.ic('chr-s', 'ic--14') + '</a></div></div></details>';
+        /* GZ-RB-012 只有本项目存在结算单才给入口，避免空 id 落到别人的单据 */
+        (stls.length
+          ? '<div class="card-ft"><a class="card-link" href="#/settlement/' + stls[0].id + '">打开结算单' + U.ic('chr-s', 'ic--14') + '</a></div>'
+          : '<div class="card-ft"><span class="t12 muted">该项目还没有结算单</span></div>') + '</div></details>';
 
       /* 5 项目收支明细 */
       html += '<details class="card" style="margin-top:var(--s2)" open><summary class="collapsed-hd">' +

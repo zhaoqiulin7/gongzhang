@@ -176,7 +176,7 @@
       var html = U.top({ title: '关于与隐私', back: true });
       html += '<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">';
       html += '<section class="card"><div class="app-id"><img class="app-mark" src="assets/brand/gz-logo-icon-badge.svg" alt="工账" width="52" height="52">' +
-        '<div class="grow"><div class="app-n">工账 GONGZHANG</div><div class="app-v">v1.16.0 · 工程账本 · 数据默认存本机</div></div></div></section>';
+        '<div class="grow"><div class="app-n">工账 GONGZHANG</div><div class="app-v">v1.16.1 · 工程账本 · 数据默认存本机</div></div></div></section>';
       html += '<section class="card" style="margin-top:var(--s3)">' +
         prow('隐私政策', '本机存什么、云备份上传什么、怎么删', 'about-privacy') +
         prow('用户协议', '账本数据的归属与责任', 'about-terms') +

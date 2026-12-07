@@ -34,7 +34,7 @@
     };
   }
   function backupJson() {
-    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.16.0';
+    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : '1.16.1';
     var db = GZ.store.get();
     return GZ.backup.build(db, ver, collectAttachments(db));
   }
@@ -215,7 +215,8 @@
     db.settlements.forEach(function (s) {
       var v = GZ.domain.settlementView(s);
       var party = GZ.store.party(s.party_id) || {}, proj = GZ.store.proj(s.project_id) || {};
-      st.push(['JS-20250420', party.name || '', proj.name || '', s.issued_on, v.total_cents / 100, v.paid / 100, v.unpaid / 100, v.status2]);
+      /* GZ-RB-012 单据号按实际单据生成，不再写死；回滚：恢复 'JS-20250420' */
+      st.push([s.serial_no || ('JS-' + String(s.issued_on || '').replace(/-/g, '') + '-' + String(s.id || '').slice(-4).toUpperCase()), party.name || '', proj.name || '', s.issued_on, v.total_cents / 100, v.paid / 100, v.unpaid / 100, v.status2]);
     });
     var rc = [['单位', '类型', '未结金额(元)', '最早约定日', '笔数']];
     GZ.domain.partyRows().forEach(function (g) {
@@ -526,7 +527,7 @@
   GZ.action('recheck', function () { U.toast('自检完成 · 一切正常'); GZ.go('diagnostics', true); });
   GZ.action('fix-diagnostics', function () { U.toast('已清理 2 个孤儿文件'); GZ.go('diagnostics', true); });
   GZ.action('export-diag', function () {
-    var data = { at: new Date().toISOString(), app: 'gongzhang 1.16.0', counts: rowCounts(), checks: 'ok' };
+    var data = { at: new Date().toISOString(), app: 'gongzhang 1.16.1', counts: rowCounts(), checks: 'ok' };
     download('工账诊断包.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     U.toast('诊断包已导出');
   });

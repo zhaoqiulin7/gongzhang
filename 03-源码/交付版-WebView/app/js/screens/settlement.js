@@ -6,9 +6,11 @@
 
   GZ.screen('settlement', {
     render: function (ctx) {
-      var st = GZ.store.stl(ctx.seg[1] || 'st1');
-      if (!st) return { html: U.top({ title: '结算单不存在', back: true }) + '<main class="main"><div class="card">' + U.empty('snaps', '记录不存在或已删除', '', U.btn('返回项目', { href: '#/projects', primary: true })) + '</div></main>' };
+      /* GZ-RB-012 不再兜底到种子单 st1；无 id 即视为不存在。回滚：恢复 ctx.seg[1] || 'st1' */
+      var st = ctx.seg[1] ? GZ.store.stl(ctx.seg[1]) : null;
+      if (!st) return { html: U.top({ title: '结算单不存在', back: true }) + '<main class="main"><div class="card">' + U.empty('snaps', '记录不存在或已删除', '请从项目详情进入该项目的结算单', U.btn('返回项目', { href: '#/projects', primary: true })) + '</div></main>' };
       var v = GZ.domain.settlementView(st);
+  function serialOf(x) { return x.serial_no || ('JS-' + String(x.issued_on || '').replace(/-/g, '') + '-' + String(x.id || '').slice(-4).toUpperCase()); }
       var p = GZ.store.proj(v.project_id);
       var party = GZ.store.party(v.party_id);
       var paidState = v.status2 === 'PAID' || v.unpaid <= 0;
@@ -36,7 +38,7 @@
       html += '<section class="card"><div class="sc-head"><div class="sc-party">' + GZ.esc(party ? party.name : '班组') +
         U.badge((party && party.trade_id) ? '泥工' : '班组', 'b-neutral') + '</div>' +
         '<div class="sc-sub">' + GZ.esc(p ? p.name.split(' ').slice(0, 2).join(' ') : '') + ' · 建单 ' + v.issued_on + '</div></div>' +
-        '<div class="sc-meta"><div><div class="k">单据编号</div><div class="v">JS-20250420</div></div>' +
+        '<div class="sc-meta"><div><div class="k">单据编号</div><div class="v">' + GZ.esc(serialOf(st)) + '</div></div>' +
         '<div><div class="k">明细</div><div class="v">' + v.lineCount + ' 项 · ' + v.zoneCount + ' 区域</div></div>' +
         '<div><div class="k">已付</div><div class="v">' + GZ.yuan(v.paid) + '</div></div></div></section>';
 
@@ -93,7 +95,7 @@
           : '<div class="actionbar"><button class="btn btn--ghost" type="button" data-act="revoke-settlement" data-arg="' + v.id + '">撤销确认</button>' +
             '<a class="btn btn--primary" href="#/entry?type=expense&cat=工人工费&party=' + encodeURIComponent(party ? party.name : '') +
             '&proj=' + encodeURIComponent(p ? p.name.split(' ').slice(0, 2).join(' ') : '') +
-            '&acct=建设银行卡&amt=' + (v.unpaid / 100) + '&bill=JS-20250420&settlement=' + v.id + '">' +
+            '&acct=建设银行卡&amt=' + (v.unpaid / 100) + '&bill=' + encodeURIComponent(serialOf(st)) + '&settlement=' + v.id + '">' +
             U.ic('arr', 'ic--18') + '继续付款</a></div>') +
         '</div>';
       return { html: html, state: state, title: '结算单' };

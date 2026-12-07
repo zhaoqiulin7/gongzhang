@@ -111,6 +111,11 @@ eq(D.unsettled().some(t => t.id === 't_unc2'), false, '待办列表不含不计�
 eq(D.unsettledTotals().count, unc0, '待办计数不含不计余额');
 S.softDeleteTxn('t_unc2');
 
+console.log('8.5 结算单按项目归属');
+eq(D.settlementList('pj1').length, 1, '保利天悦有 1 份结算单');
+eq(D.settlementList('pj2').length, 0, '其他项目没有结算单');
+eq(D.settlementList().length, 1, '全量仅 1 份，不串项目');
+
 console.log('9. 删除与恢复');
 const before3 = D.available();
 S.softDeleteTxn('t_transfer');
