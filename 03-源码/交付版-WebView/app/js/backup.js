@@ -44,7 +44,7 @@
       manifest: {
         format: 'gongzhang.backup', container: 'gzj', version: 3,
         schema_version: (db.meta && db.meta.schema_version) || 4,
-        app_version: appVersion || '1.15.0',
+        app_version: appVersion || '1.15.1',
         created_at: new Date().toISOString(), device: '工账 WebView',
         row_counts: B.rowCounts(db), bytes: utf8Bytes(payload),
         attachment_count: keys.length,

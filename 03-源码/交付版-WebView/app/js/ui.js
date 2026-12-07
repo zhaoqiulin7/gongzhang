@@ -166,7 +166,11 @@
       });
       setTimeout(function () {
         var v = document.getElementById('gz-prompt-inp');
-        if (v) { v.focus(); v.select(); }
+        if (v) {
+          v.focus(); v.select();
+          /* GZ-RB-017 键盘弹出后把输入框滚到可见区；回滚：删除 scrollIntoView 调用 */
+          setTimeout(function () { try { v.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 320);
+        }
       }, 60);
     });
   };
