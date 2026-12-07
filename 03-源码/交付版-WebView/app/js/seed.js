@@ -153,7 +153,8 @@
   });
 
   var settings = {
-    theme: null, wall: false, privacy: false, haptic: true, fontSize: 1,
+    /* GZ-RB-019 新装默认浅色；回滚：改回 theme: null */
+    theme: 'light', wall: false, privacy: false, haptic: true, fontSize: 1,
     remindDays: 7, remindOn: true, dailyRemind: false, dailyRemindAt: '20:30',
     caliber: false, keepOriginal: false, maskDefault: false, lock: false, lockPin: '1234'
   };

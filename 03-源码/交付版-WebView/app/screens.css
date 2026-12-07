@@ -768,8 +768,10 @@ button.stsel{border:0;font:inherit;cursor:pointer;min-height:44px}
 .sheet-pick button:first-child{border-top:0}
 .sheet-pick button:active{background:var(--surface-2)}
 
-/* 真机系统状态栏：Android 内隐藏自绘状态栏；浏览器预览保留设计状态栏 */
-html[data-native] .statusbar{display:none !important}
+/* 真机系统状态栏：Android 15+ 强制全屏绘制，页面用状态栏占位避免内容压字；旧系统沿用原生 inset */
+html[data-native]:not([data-edge="1"]) .statusbar{display:none !important}
+html[data-native][data-edge="1"] .statusbar{display:block;height:var(--statusbar-h,28px)}
+html[data-native][data-edge="1"] .lk-top{padding-top:var(--statusbar-h,28px)}
 html[data-native] .lk-top{padding-top:12px}
 .lock{position:fixed;inset:0;min-height:100vh;overflow:hidden}
 

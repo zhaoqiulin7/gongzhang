@@ -38,10 +38,10 @@
   "hashes": {
     "index.html": "688fb624d2b074c63ceb835e0b4ca9e2401b1ca00215b5079be0abe1aa46763d",
     "tokens.css": "79bed85403be46825f370a06f7d65b51b85a36524b980447fd8fd3226d4f0476",
-    "app.css": "543d225a7307ef131ff638b2910fc01a68f43fc9f79d8af06dc0846f791c54ba",
-    "screens.css": "fe0f1932a6bc84056deee0a1404d5a252e2a1f2689063026fda3a91b69f3401f",
+    "app.css": "3e4f93ba60169da5fb771315f7c1bad517a1ca82f638fd7b3549fc583d8a8baf",
+    "screens.css": "933abfbfcf3250aa1b8fdbddc4b8227acbd01d3c630975e19b08cf4ed9fc91b0",
     "js/domain.js": "012505b0552f2054fdf2069b6841b5c3f7e8cc66dde74d2c9c1eeaf1089c64b9",
-    "js/router.js": "f54358b985dba75048da7fa92d79f0baa58671fcf68a17a125a26dd0ed49ba65",
+    "js/router.js": "2fec212c98ed54852358ba71f3f6cce19dedfb5a0809bf270988b0bb71739eaf",
     "js/store.js": "9239a89ccc17eeba7c29e14440640fd0f9e64ca2fc8e3307a0bb0b472f54bdc3",
     "js/db.js": "715135796ff33d26ed21f89d3180dc200adf346912ec86eb06278666e25caf01"
   }

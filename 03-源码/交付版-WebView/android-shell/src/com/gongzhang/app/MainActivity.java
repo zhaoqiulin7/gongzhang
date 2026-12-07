@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
     private static final int REQ_FILE = 1001;
+    private long lastBackAt = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,7 +50,7 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(0xFFF3EEE3);
-        /* Android 15+ 强制 edge-to-edge：给 WebView 加系统栏内边距，避免内容压住状态栏 */
+        /* Android 15+ 强制 edge-to-edge：底部内边距交给原生，顶部由页面状态栏占位（--statusbar-h）预留 */
         if (Build.VERSION.SDK_INT >= 35) {
             getWindow().setDecorFitsSystemWindows(false);
             getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -57,7 +58,7 @@ public class MainActivity extends Activity {
             web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                     Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-                    v.setPadding(0, bars.top, 0, bars.bottom);
+                    v.setPadding(0, 0, 0, bars.bottom);
                     return insets;
                 }
             });
@@ -124,7 +125,11 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("(function(){try{return (window.GZ&&GZ.back)?(GZ.back()?'1':'0'):'0'}catch(e){return '0'}})()", new ValueCallback<String>() {
             @Override public void onReceiveValue(String v) {
                 if (!"\"1\"".equals(v)) {
-                    if (web.canGoBack()) web.goBack(); else finish();
+                    if (web.canGoBack()) { web.goBack(); return; }
+                    /* 首页再按一次才退出（GZ-RB-021） */
+                    long now = System.currentTimeMillis();
+                    if (now - lastBackAt < 2000) { finish(); }
+                    else { lastBackAt = now; toast("再按一次退出"); }
                 }
             }
         });
@@ -286,6 +291,17 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "";
             }
+        }
+
+        @JavascriptInterface
+        public int sdkInt() { return Build.VERSION.SDK_INT; }
+
+        @JavascriptInterface
+        public int statusBarHeightPx() {
+            try {
+                int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                return id > 0 ? getResources().getDimensionPixelSize(id) : 0;
+            } catch (Exception e) { return 0; }
         }
 
         @JavascriptInterface

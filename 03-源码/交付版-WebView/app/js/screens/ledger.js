@@ -22,14 +22,27 @@
         return true;
       });
       var ms = GZ.domain.monthSummary(month);
-      var unsettled = all.filter(function (t) { return t.type !== 'TRANSFER' && t.settle_state === 'UNSETTLED'; });
+      var projId = q.project || '';
+      if (projId) {
+        list = list.filter(function (t) { return t.project_id === projId; });
+        /* 项目流水：汇总按项目口径重算（GZ-RB-010） */
+        var pi = 0, pe = 0;
+        GZ.store.live().forEach(function (t) {
+          if (t.project_id !== projId || t.occurred_on.slice(0, 7) !== month) return;
+          if (t.type === 'TRANSFER' || t.counted_in_balance === 0) return;
+          if (t.type === 'INCOME') pi += t.amount_cents; else if (t.type === 'EXPENSE') pe += t.amount_cents;
+        });
+        ms = { ym: month, income: pi, expense: pe, net: pi - pe, count: list.length };
+      }
+      var unsettled = list.filter(function (t) { return t.type !== 'TRANSFER' && t.settle_state === 'UNSETTLED'; });
       var unsettledSum = unsettled.reduce(function (s, t) { return s + t.amount_cents; }, 0);
       var empty = list.length === 0;
 
       var prev = GZ.prevMonth(month), next = GZ.nextMonth(month);
       var canPrev = prev >= startMonth, canNext = next <= cur;
+      var pq = projId ? '&project=' + encodeURIComponent(projId) : '';
       var monthLink = function (m, on) {
-        return (on ? '<a href="#/ledger?month=' + m + '&filter=' + filter + '"' : '<span style="opacity:.35">') +
+        return (on ? '<a href="#/ledger?month=' + m + '&filter=' + filter + pq + '"' : '<span style="opacity:.35">') +
           U.ic(on ? 'chl' : 'chl', 'ic--18') + (on ? '</a>' : '</span>');
       };
 
@@ -37,15 +50,23 @@
         title: '流水明细',
         badge: { text: list.length + ' 笔', cls: 'b-neutral' },
         right: '<div class="monthsw">' +
-          (canPrev ? '<a href="#/ledger?month=' + prev + '&filter=' + filter + '" aria-label="上个月">' + U.ic('chl', 'ic--18') + '</a>'
+          (canPrev ? '<a href="#/ledger?month=' + prev + '&filter=' + filter + pq + '" aria-label="上个月">' + U.ic('chl', 'ic--18') + '</a>'
             : '<a href="javascript:void 0" aria-label="上个月" style="opacity:.3">' + U.ic('chl', 'ic--18') + '</a>') +
           '<span class="m">' + GZ.monthLabel(month) + '</span>' +
-          (canNext ? '<a href="#/ledger?month=' + next + '&filter=' + filter + '" aria-label="下个月">' + U.ic('chr', 'ic--18') + '</a>'
+          (canNext ? '<a href="#/ledger?month=' + next + '&filter=' + filter + pq + '" aria-label="下个月">' + U.ic('chr', 'ic--18') + '</a>'
             : '<a href="javascript:void 0" aria-label="下个月" style="opacity:.3">' + U.ic('chr', 'ic--18') + '</a>') +
           '</div>'
       });
 
       html += '<main class="main main--withtab">';
+
+      /* 项目流水：明确当前只看某项目（GZ-RB-010） */
+      if (projId) {
+        var curProj = GZ.store.proj(projId);
+        html += '<div class="hint hint--info" style="display:flex;align-items:center;gap:8px">' + U.ic('e-project', 'ic--16') +
+          '<span class="grow">仅看「' + GZ.esc(curProj ? curProj.name : '该项目') + '」的流水</span>' +
+          '<a class="t12" href="#/ledger?month=' + month + '&filter=' + filter + '">查看全部</a></div>';
+      }
 
       /* 月度汇总 */
       html += '<section class="card only-data only-default"><div class="monthbar">' +

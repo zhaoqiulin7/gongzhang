@@ -19,7 +19,8 @@
         (t.review_state === 'PENDING' ? '待确认' : t.settle_state === 'SETTLED' ? '已结清' : '未结清');
       var stateCls = t.type === 'TRANSFER' ? 'b-transfer' : t.review_state === 'PENDING' ? 'b-warn' : t.settle_state === 'SETTLED' ? 'b-ok' : 'b-warn';
 
-      var html = U.top({ title: '流水详情', back: true, right: '<button class="back" type="button" data-act="txn-share" data-arg="' + t.id + '" aria-label="分享这笔流水">' + U.ic('copy', 'ic--22') + '</button>' });
+      /* GZ-RB-006 移除鸡肋的分享入口；回滚：恢复上一提交中带 data-act="txn-share" 的 U.top 调用与动作 */
+      var html = U.top({ title: '流水详情', back: true });
       html += '<main class="main main--withdock">';
 
       html += '<section class="card"><div class="amtcard"><div class="ac-top">' +
@@ -115,12 +116,6 @@
       GZ.ui.toast('已移入回收站 · 30 天内可恢复');
       GZ.go('ledger', true);
     });
-  });
-  GZ.action('txn-share', function (el) {
-    var t = GZ.store.txn(el.getAttribute('data-arg'));
-    if (!t) return;
-    var txt = (GZ.store.cat(t.category_id) || {}).name + ' ' + GZ.signed(t.amount_cents, t.type) + ' ' + t.occurred_on + ' ' + (t.note || '');
-    try { navigator.clipboard.writeText(txt); U.toast('流水摘要已复制'); } catch (e) { U.toast('复制失败', 'err'); }
   });
 })(window);
 

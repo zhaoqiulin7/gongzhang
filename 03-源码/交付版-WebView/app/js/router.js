@@ -148,6 +148,15 @@
     /* 状态栏改成真机系统状态栏，只设置颜色与图标深浅 */
     if (window.AndroidBridge && AndroidBridge.setStatusBar) {
       document.documentElement.setAttribute('data-native', '1');
+      /* Android 15+：全屏绘制，用页面占位预留状态栏高度（GZ-RB-003） */
+      try {
+        var sdk = AndroidBridge.sdkInt ? AndroidBridge.sdkInt() : 0;
+        if (sdk >= 35) {
+          document.documentElement.setAttribute('data-edge', '1');
+          var px = AndroidBridge.statusBarHeightPx ? AndroidBridge.statusBarHeightPx() : 0;
+          if (px > 0) document.documentElement.style.setProperty('--statusbar-h', (px / (window.devicePixelRatio || 1)) + 'px');
+        }
+      } catch (e) {}
       var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
       var isGreen = !!out.pin || name === 'home' || name === 'profile';
       var barColor = isDark ? '#132420' : (isGreen ? '#1E4A38' : '#FDFAF3');

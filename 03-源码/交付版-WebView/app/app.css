@@ -658,6 +658,7 @@ html[data-privacy="1"] .pj-fig .v,
 html[data-privacy="1"] .accrow .a,
 html[data-privacy="1"] .sc-meta .v,
 html[data-privacy="1"] .est .v,
+html[data-privacy="1"] .daygrp .sum b, /* GZ-RB-022 日汇总纳入隐私遮罩；回滚：删除本行 */
 html[data-privacy="1"] .stat .v{filter:blur(7px);user-select:none}
 
 /* ── 跨页过渡（同源 MPA View Transition，不支持时优雅降级） ── */
