@@ -136,10 +136,10 @@
     },
     {
       "id": "D5",
-      "name": "真机 v4 老库升级到 v5（对象→体系→引用回填）",
+      "name": "真机 v4 老库升级到当前版本（v5 体系/引用回填 + v6 合同编号与负责人回填）",
       "pass": true,
-      "actual": "升级前 {\"ver\":5,\"total\":2424865,\"refs\":24,\"defBooks\":true} → 升级后 {\"ver\":5,\"total\":2424865,\"refs\":19,\"active\":true,\"defBooks\":true}",
-      "expected": "升到 v5、金额不变、引用回填、默认体系唯一"
+      "actual": "升级前 {\"ver\":6,\"total\":2424865,\"refs\":24,\"defBooks\":true} → 升级后 {\"ver\":6,\"total\":2424865,\"refs\":19,\"active\":true,\"defBooks\":true,\"allContract\":true,\"contractUnique\":true}",
+      "expected": "升到 v6、金额不变、引用回填、默认体系唯一、合同编号回填且全库唯一"
     },
     {
       "id": "D6",
@@ -152,8 +152,57 @@
       "id": "E1",
       "name": "杀进程冷启动后数据完整（SQLite 真值不被旧副本覆盖）",
       "pass": true,
-      "actual": "重启前 {\"st\":3,\"stSum\":2424865,\"txns\":23,\"lines\":49,\"books\":11,\"ids\":\"st1:2347415:CONFIRMED|st-mxdle0fc-7aqnw:12450:DRAFT|st-mxdle3lb-kta66:65000:CONFIRMED\"} → 重启后 {\"st\":3,\"stSum\":2424865,\"txns\":23,\"lines\":49,\"books\":11,\"ids\":\"st1:2347415:CONFIRMED|st-mxdle0fc-7aqnw:12450:DRAFT|st-mxdle3lb-kta66:65000:CONFIRMED\",\"bridgeErr\":null,\"sqlite\":{\"accounts\":5,\"audit\":4,\"categories\":14,\"cloud\":1,\"exports\":2,\"meta\":1,\"nodes\":14,\"parties\":7,\"priceBooks\":11,\"priceItems\":15,\"profile\":1,\"projects\":4,\"settings\":1,\"settlementLines\":49,\"settlements\":3,\"snapshots\":2,\"team\":1,\"templates\":4,\"trades\":6,\"trash\":4,\"txns\":23}}",
+      "actual": "重启前 {\"st\":3,\"stSum\":2424865,\"txns\":23,\"lines\":49,\"books\":11,\"ids\":\"st1:2347415:CONFIRMED|st-mxe0qyef-exw2s:12450:DRAFT|st-mxe0r1kk-5ur1k:65000:CONFIRMED\"} → 重启后 {\"st\":3,\"stSum\":2424865,\"txns\":23,\"lines\":49,\"books\":11,\"ids\":\"st1:2347415:CONFIRMED|st-mxe0qyef-exw2s:12450:DRAFT|st-mxe0r1kk-5ur1k:65000:CONFIRMED\",\"bridgeErr\":null,\"sqlite\":{\"accounts\":5,\"audit\":4,\"categories\":14,\"cloud\":1,\"exports\":2,\"meta\":1,\"nodes\":14,\"parties\":7,\"priceBooks\":11,\"priceItems\":15,\"profile\":1,\"projects\":4,\"settings\":1,\"settlementLines\":49,\"settlements\":3,\"snapshots\":2,\"team\":1,\"templates\":4,\"trades\":6,\"trash\":4,\"txns\":23}}",
       "expected": "冷启动后结算单/流水/明细/体系行数与金额完全一致，桥无错误"
+    },
+    {
+      "id": "F1",
+      "name": "工程进度模块内标记完工 / 退回未开始（完工确认入口唯一）",
+      "pass": true,
+      "actual": "弹层「确认这一期完工？第 3 期「泥瓦铺贴与木作吊顶」将标记完工，实际完成时间记为 2」→ 完工 DONE/2026-12-08 → 退回 PLANNED/null",
+      "expected": "标记完工写入完成时间并置 DONE；退回后清空完成时间并回 PLANNED"
+    },
+    {
+      "id": "F2",
+      "name": "节点三字段可编辑且状态与实际完成时间一致",
+      "pass": true,
+      "actual": "保存后 {\"id\":\"n3\",\"name\":\"真机改名节点\",\"short\":\"真机改名\",\"due_on\":\"2026-12-20\",\"completed_on\":\"2026-12-05\",\"state\":\"DONE\",\"seq\":3}；清空后 {\"id\":\"n3\",\"name\":\"真机改名节点\",\"short\":\"真机改名\",\"due_on\":\"2026-12-20\",\"completed_on\":null,\"state\":\"PLANNED\",\"seq\":3}",
+      "expected": "名称/约定交付/实际完成三字段可编辑；填完成时间⇒DONE，清空⇒PLANNED，short 随名称同步"
+    },
+    {
+      "id": "F3",
+      "name": "节点名称为空时保存被拦截",
+      "pass": true,
+      "actual": "名称仍为「真机改名节点」，提示「节点名称不能为空」",
+      "expected": "名称留空时保存被拦截、原值不变并提示"
+    },
+    {
+      "id": "F4",
+      "name": "合同编号默认生成、可自行更改，重复时提示占用项目并拦截保存",
+      "pass": true,
+      "actual": "工程代码 hidden=true；合同编号默认 GZ-2026-05（规则符合=true）；重复提示「该合同编号已被保利天悦 12-201 雅苑全案项目使用」；保存后项目数 4→4，提示「该合同编号已被保利天悦 12-201 雅苑全案项目使用」",
+      "expected": "工程代码隐藏不可改；合同编号默认按工程代码规则生成且可见可改；重复时提示「该合同编号已被X项目使用」并拦截保存"
+    },
+    {
+      "id": "F5",
+      "name": "改用不重复的合同编号可建档成功（工程代码隐藏、负责人指向班组对象）",
+      "pass": true,
+      "actual": "{\"saved\":{\"id\":\"pj-mxe0rqvi-w2epy\",\"code\":\"GZ-2026-01\",\"contract_no\":\"GZ-2026-05\",\"manager\":\"泥工老李班组\",\"manager_party_id\":\"p3\",\"managerPartyType\":\"CREW\",\"nodes\":5},\"mgrOpts\":{\"tag\":\"SELECT\",\"count\":1,\"allCrew\":true,\"opts\":[{\"v\":\"p3\",\"n\":\"泥工老李班组（瓦工）\"}]}}",
+      "expected": "合同编号 GZ-2026-05 建档成功、负责人关联 CREW 对象、默认 5 期节点、工程代码与合同编号各自独立"
+    },
+    {
+      "id": "F6",
+      "name": "节点款项约定与节点款管理页不再提供完工确认入口",
+      "pass": true,
+      "actual": "约定卡含完工确认=false；菜单项 [\"改比例\",\"删除这一期\"]；desc「约定 2026-11-12 · 应收 ¥57,000 · 已收 ¥57,000 」",
+      "expected": "节点款项约定与节点款管理页都不再有完工确认，入口只在工程进度模块"
+    },
+    {
+      "id": "F7",
+      "name": "全 app「班组」文案改称「项目负责人」",
+      "pass": true,
+      "actual": "往来对象页类型标签含「项目负责人」=true、含「班组」=false；详情 hero「客户 王先生138 1122 3344项目负责人 陈工长」；表单标签 [\"项目全称 *\",\"合同编号 *\",\"项目负责人\",\"施工地点 / 地址\",\"业主姓名 *\",\"联系电话 *\",\"装修合同签约总金额（元）*\",\"计划开工日期 *\",\"施工工期（天）*\"]",
+      "expected": "界面文案统一为「项目负责人」，不再出现「班组」；建档表单不暴露工程代码字段"
     }
   ],
   "consoleErrors": []
