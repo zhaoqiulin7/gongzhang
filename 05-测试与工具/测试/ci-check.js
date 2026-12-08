@@ -55,7 +55,7 @@ try {
     run('shared 纯度检查', PY, ['android/tools/check_purity.py']);
     run('schema 对照（19 表 / 9 视图）', PY, ['android/tools/check_schema.py']);
     // verify_demo_data.py 校验的是结算单付款前的旧金额口径（186,050），已作废。
-    // 权威口径由 tests/domain.test.js 的 51 项断言覆盖，脚本仅作历史档案保留。
+    // 权威口径由 tests/domain.test.js 的 89 项断言覆盖，脚本仅作历史档案保留。
   }
 
   console.log('\n交付线门禁全部通过');

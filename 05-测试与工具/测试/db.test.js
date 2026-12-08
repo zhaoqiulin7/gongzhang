@@ -168,4 +168,23 @@ console.log('8. 空库首次启动写入桥');
   eq(GZ.store.get().txns.length, 20, '内存账本正常');
 }
 
+console.log('9. v4 → v5 迁移：结算单价体系联动');
+{
+  const seed = load(null, null).GZ.seed.build('2025-05-18');
+  seed.meta.schema_version = 4;
+  seed.priceItems.forEach(i => { delete i.active; });
+  seed.settlementLines.forEach(l => { l.price_item_id = null; });
+  seed.priceBooks = seed.priceBooks.filter(b => b.party_id === 'p6');
+  seed.parties = seed.parties.filter(p => p.id === 'p6');
+  const { GZ } = load(null, JSON.stringify(seed));
+  const db = GZ.store.get();
+  eq(db.meta.schema_version, 5, 'schema_version 升到 5');
+  ok(db.priceItems.every(i => i.active === 1), '条目补默认启用状态');
+  ok(db.parties.every(p => db.priceBooks.some(b => b.party_id === p.id && b.is_default === 1)), '每个对象有默认体系');
+  ok(db.priceBooks.filter(b => b.party_id === 'p6').filter(b => b.is_default).length === 1, '同一对象只有一套默认体系');
+  eq(db.settlementLines.filter(l => l.price_item_id).length, 22, '历史明细回填 22 条引用');
+  eq(db.settlementLines.reduce((s, l) => s + l.amount_cents, 0), 2347415, '回填引用不改变金额');
+  ok(db.settlementLines.every(l => !l.price_item_id || db.priceItems.some(i => i.id === l.price_item_id)), '引用均指向存在的条目');
+}
+
 console.log('\n全部通过：' + pass + ' 项');

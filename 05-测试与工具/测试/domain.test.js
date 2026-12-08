@@ -157,6 +157,34 @@ eq(demo.txns.filter(t => t.occurred_on === '2026-12-06').length > 0, true, '当�
 eq(/^TX-20261206-/.test(demo.txns.filter(t => t.occurred_on === '2026-12-06')[0].serial_no), true, '单号随锚定日期重算');
 eq(demo.txns.every(t => t.occurred_on <= '2026-12-06'), true, '示例流水不晚于当天');
 
+console.log('14. 结算单价体系联动（对象 → 默认体系 → 结算项目）');
+const p6Books = S.booksOf('p6');
+eq(p6Books.length, 2, '泥工师傅有 2 套体系');
+eq(S.defaultBookOf('p6').id, 'pb1', '默认体系是 pb1');
+eq(S.itemsOfBook('pb1').length, 12, '默认体系 12 个结算项目');
+const cat6 = D.priceCatalog('p6');
+eq(cat6.book.id, 'pb1', '价格目录取默认体系');
+eq(cat6.items.length, 12, '目录带出 12 个结算项目');
+eq(D.priceCatalog('p7').books.length, 0, '业主不参与单价体系');
+eq(S.booksOf('p1').length, 1, '木工老张 1 套体系');
+const m1 = D.priceMatch('p6', '60*120地砖铺贴', '主卫', '㎡');
+eq(m1 && m1.price_item_id, 'pi1', '按名称+单位匹配到 pi1');
+eq(m1 && m1.unit_price_cents, 6500, '带出单价 65.00');
+eq(m1 && m1.unit, '㎡', '带出单位 ㎡');
+eq(D.priceMatch('p6', '60*120 地砖铺贴', '', '') && D.priceMatch('p6', '60*120 地砖铺贴', '', '').price_item_id, 'pi1', '名称归一化后同样匹配');
+eq(D.priceMatch('p6', '砸墙', '主卫', '㎡'), null, '体系里没有的项目不误匹配');
+const m2 = D.priceMatch('p1', '衣柜柜体', '', '㎡');
+eq(m2 && m2.price_item_id, 'pi14', '不同对象各自匹配本体系的单价');
+eq(m2 && m2.unit_price_cents, 42000, '木工单价 420.00');
+eq(D.priceMatch('p6', '衣柜柜体', '', '㎡'), null, '不串到别的对象的体系');
+eq(D.lineAmount(3330, 6500), 21645, '3.33 ㎡ × 65 元 = 216.45');
+eq(D.lineAmount(12500, 6500), 81250, '12.5 ㎡ × 65 元 = 812.50');
+eq(D.settlementSubtotal(S.get().settlementLines), 2347415, '逐行金额合计 = 47 行单据合计');
+eq(S.get().settlementLines.filter(l => l.price_item_id).length, 22, '历史明细回填 22 条单价条目引用');
+eq(S.get().settlementLines.every(l => !l.price_item_id || S.item(l.price_item_id)), true, '引用均指向存在的条目');
+eq(S.get().parties.filter(p => p.type !== 'OWNER' && !p.deleted_at).every(p =>
+  S.booksOf(p.id).filter(b => b.is_default).length === 1), true, '每个对象有且只有一套默认体系');
+
 console.log('\n全部通过：' + pass + ' 项');
 
 
