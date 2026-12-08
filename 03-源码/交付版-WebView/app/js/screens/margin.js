@@ -491,6 +491,7 @@
                 U.toast('已删除');
                 GZ.reload();
               });
+            return 'keepOpen';   /* 确认框已接管弹层，别让外层关掉它 */
           }
         },
         {

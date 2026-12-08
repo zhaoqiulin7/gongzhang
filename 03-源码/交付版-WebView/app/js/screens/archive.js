@@ -505,17 +505,19 @@
       html += '<p class="note" style="margin:0 0 var(--s3)">预算明细按这里的工序归类；每个工序下的标准成本项可一键套用到项目预算，套用后可再改数量与单价。</p>';
       html += '<section class="card">' + list.map(function (p) {
         var n = GZ.domain.costTemplateCount(p.id);
+        var used = (GZ.store.get().budgets || []).filter(function (b) { return b && b.process_id === p.id; }).length;
         return '<div class="prow" style="min-height:48px">' +
           '<div class="grow" style="cursor:pointer" data-act="open-process" data-arg="' + p.id + '">' +
           '<div class="pr-t">' + GZ.esc(p.name) +
           (!p.active ? U.badge('已停用', 'b-neutral') : '') + '</div>' +
-          '<div class="pr-s">' + n + ' 项标准成本' + (p.note ? ' · ' + GZ.esc(p.note) : '') + '</div></div>' +
+          '<div class="pr-s">' + n + ' 项标准成本' +
+          (used ? ' · ' + used + ' 条预算在用' : '') +
+          (p.note ? ' · ' + GZ.esc(p.note) : '') + ' ›</div></div>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-act="edit-process" data-arg="' + p.id + '">改</button>' +
           '<button type="button" class="switch ' + (p.active ? 'switch--on' : '') + '" role="switch" aria-checked="' + !!p.active +
-          '" data-act="toggle-process" data-arg="' + p.id + '" aria-label="启用' + GZ.esc(p.name) + '"></button>' +
-          '<button class="btn btn--sm btn--ghost" type="button" data-act="open-process" data-arg="' + p.id + '">' +
-          U.ic('chr-s', 'ic--16') + '</button></div>';
+          '" data-act="toggle-process" data-arg="' + p.id + '" aria-label="启用' + GZ.esc(p.name) + '"></button></div>';
       }).join('') + '</section>';
-      html += '<p class="note">停用只是不再出现在预算分组；已录入的预算不受影响。</p>';
+      html += '<p class="note">点工序名称可维护它的标准成本项；「改」可改工序名称与备注。停用只是不再出现在预算分组，已录入的预算不受影响。</p>';
       html += '</main><div class="dock"><div class="actionbar"><button class="btn btn--primary" type="button" data-act="add-process">' +
         U.ic('plus', 'ic--18') + '新增工序类别</button></div></div>';
       return { html: html, title: '工序与成本项' };
@@ -535,7 +537,12 @@
         };
       }
       var list = GZ.domain.costTemplatesOf(pid, true);
-      var html = U.top({ title: pr.name, back: true, badge: { text: list.length + ' 项', cls: 'b-neutral' } });
+      var html = U.top({
+        title: pr.name, back: true,
+        badge: { text: list.length + ' 项', cls: 'b-neutral' },
+        right: '<button class="btn btn--sm btn--ghost" type="button" data-act="edit-process" data-arg="' + pr.id + '">' +
+          U.ic('edit', 'ic--14') + '改名</button>'
+      });
       html += '<main class="main main--withdock">';
       html += '<section class="card">' + (list.length ? list.map(function (t) {
         return '<div class="cat-row' + (t.active ? '' : ' off') + '">' +
@@ -566,6 +573,66 @@
     GZ.store.save();
     U.toast((p.active ? '已启用「' : '已停用「') + p.name + '」');
     GZ.reload();
+  });
+
+  /* 改工序名称与备注（GZ-RB-028c）。改名后所有项目的预算分组名同步变化，金额不动。 */
+  GZ.action('edit-process', function (el) {
+    var id = el.getAttribute('data-arg');
+    var db = GZ.store.get();
+    var p = (db.processes || []).filter(function (x) { return x && x.id === id; })[0];
+    if (!p) { U.toast('这道工序不存在了', 'err'); return; }
+    var used = (db.budgets || []).filter(function (b) { return b && b.process_id === id; }).length;
+    var tplN = (db.costTemplates || []).filter(function (t) { return t && t.process_id === id; }).length;
+    U.sheet({
+      title: '修改工序类别',
+      desc: used
+        ? '已有 ' + used + ' 条预算挂在这道工序下，改名后它们的分组名会同步变化，金额不受影响。'
+        : '改名后所有项目的预算分组会同步变化。',
+      body: '<div class="field"><label class="field-lb" for="pr2-name">工序名称</label>' +
+        '<div class="field-in"><input class="inp" id="pr2-name" value="' + GZ.esc(p.name) + '" autocomplete="off"></div></div>' +
+        '<div class="field" style="margin-bottom:0"><label class="field-lb" for="pr2-note">备注（可选）</label>' +
+        '<div class="field-in"><input class="inp" id="pr2-note" value="' + GZ.esc(p.note || '') + '" autocomplete="off"></div></div>',
+      actions: [
+        {
+          key: 'del', label: '删除', cls: 'btn--ghost', run: function () {
+            if (used) {
+              U.toast('有 ' + used + ' 条预算在用，不能删除；请改成停用', 'err');
+              return 'keepOpen';
+            }
+            U.confirm({
+              title: '删除这道工序？',
+              desc: '会一并删除它的 ' + tplN + ' 项标准成本。已录入的预算不受影响。',
+              ok: '删除', danger: true
+            }).then(function (ok2) {
+              if (!ok2) return;
+              var d = GZ.store.get();
+              d.processes = (d.processes || []).filter(function (x) { return x.id !== id; });
+              d.costTemplates = (d.costTemplates || []).filter(function (t) { return t.process_id !== id; });
+              GZ.store.save(); U.toast('已删除工序'); GZ.reload();
+            });
+            return 'keepOpen';   /* 确认框已接管弹层 */
+          }
+        },
+        {
+          key: 'save', label: '保存', cls: 'ok', run: function () {
+            var nameEl = document.getElementById('pr2-name');
+            var name = nameEl ? String(nameEl.value).trim() : '';
+            if (!name) { U.toast('请填写工序名称', 'err'); return; }
+            var d = GZ.store.get();
+            var dup = (d.processes || []).some(function (x) {
+              return x && x.id !== id && !x.deleted_at && x.name === name;
+            });
+            if (dup) { U.toast('已有同名工序', 'err'); return; }
+            var cur = (d.processes || []).filter(function (x) { return x.id === id; })[0];
+            if (!cur) return;
+            cur.name = name;
+            cur.short = name.slice(0, 4);
+            cur.note = (document.getElementById('pr2-note') || {}).value || '';
+            GZ.store.save(); U.toast('已保存'); GZ.reload();
+          }
+        }
+      ]
+    });
   });
 
   GZ.action('add-process', function () {
@@ -686,6 +753,7 @@
                 db.costTemplates = (db.costTemplates || []).filter(function (x) { return x.id !== id; });
                 GZ.store.save(); U.toast('已删除'); GZ.reload();
               });
+            return 'keepOpen';   /* 确认框已接管弹层 */
           }
         },
         {

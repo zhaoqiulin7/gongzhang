@@ -91,6 +91,7 @@
             }
             GZ.store.save(); GZ.reload();
           });
+          return 'keepOpen';   /* GZ-RB-028c：确认框已接管弹层，别让外层关掉它 */
         } }
       ]
     });

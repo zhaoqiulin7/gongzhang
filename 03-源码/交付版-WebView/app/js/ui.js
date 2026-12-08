@@ -121,9 +121,11 @@
       var key = b.getAttribute('data-sheet-act');
       var act = (o.actions || []).filter(function (a) { return a.key === key; })[0];
       if (act && act.run) {
-        /* 先执行，再关弹层：prompt 需要从输入框取值 */
-        act.run();
-        U.closeSheet();
+        /* 先执行，再关弹层：prompt 需要从输入框取值。
+           GZ-RB-028c：run 返回 'keepOpen' 时不关闭——用于「删除」这类要在弹层里
+           再叠一层确认框的场景，否则新弹层会被这里的 closeSheet 立刻清空。 */
+        var keep = act.run();
+        if (keep !== 'keepOpen') U.closeSheet();
       } else {
         U.closeSheet();
         if (o.onAction) o.onAction(key);
