@@ -372,7 +372,67 @@ async function main() {
     ok(persisted.v === 10, 'M9.11 冷启动后版本仍为 10', persisted.v);
   }
 
-  console.log('\n== M10 崩溃与 JS 错误扫描 ==');
+  console.log('\n== M10 工序改名与删除 ==');
+  {
+    await go('processes', 900);
+    const hasEdit = await ev("return !!document.querySelector('[data-act=\"edit-process\"]')");
+    ok(hasEdit, 'M10.1 档案每行有「改」按钮');
+
+    await ev("var b=document.querySelector('[data-act=\"edit-process\"][data-arg=\"pr4\"]');if(b)b.click();return 1");
+    await sleep(600);
+    const form = JSON.parse(await ev(
+      "return JSON.stringify({hasName:!!document.getElementById('pr2-name')," +
+      "hasNote:!!document.getElementById('pr2-note')," +
+      "value:(document.getElementById('pr2-name')||{}).value||''})"));
+    ok(form.hasName && form.hasNote, 'M10.2 改名弹层含名称与备注');
+    ok(form.value === '油漆乳胶漆涂刷', 'M10.3 弹层预填当前名称', form.value);
+
+    await ev("document.getElementById('pr2-name').value='油漆与乳胶漆';" +
+      "var b=document.querySelector('[data-sheet-act=\"save\"]');if(b)b.click();return 1");
+    await sleep(900);
+    const renamed = JSON.parse(await ev(
+      "var p=GZ.store.get().processes.filter(function(x){return x.id==='pr4'})[0];" +
+      "return JSON.stringify({name:p.name,short:p.short})"));
+    ok(renamed.name === '油漆与乳胶漆', 'M10.4 工序名称已改', renamed.name);
+    ok(renamed.short === '油漆与乳', 'M10.5 短名同步更新', renamed.short);
+
+    await go('project-budget/pj1', 900);
+    const inBudget = await ev("return (document.body.innerText||'').indexOf('油漆与乳胶漆')>=0");
+    ok(inBudget, 'M10.6 预算页分组名同步');
+
+    /* 有预算在用的工序不能删 */
+    await go('processes', 800);
+    await ev("var b=document.querySelector('[data-act=\"edit-process\"][data-arg=\"pr4\"]');if(b)b.click();return 1");
+    await sleep(600);
+    await ev("var b=document.querySelector('[data-sheet-act=\"del\"]');if(b)b.click();return 1");
+    await sleep(600);
+    const stillThere = await ev("return GZ.store.get().processes.filter(function(p){return p.id==='pr4'}).length");
+    ok(stillThere === 1, 'M10.7 有预算在用时拒绝删除');
+    await ev("GZ.ui.closeSheet();return 1");
+
+    /* 新建无引用的工序再删：验证确认框不会被弹层机制吞掉 */
+    await ev("var d=GZ.store.get();d.processes.push({id:'prtest',name:'临时工序',short:'临时',sort:99,active:1,builtin:0,note:''});GZ.store.save();GZ.reload();return 1");
+    await sleep(900);
+    await ev("var b=document.querySelector('[data-act=\"edit-process\"][data-arg=\"prtest\"]');if(b)b.click();return 1");
+    await sleep(600);
+    await ev("var b=document.querySelector('[data-sheet-act=\"del\"]');if(b)b.click();return 1");
+    await sleep(700);
+    const confirmShown = await ev(
+      "var w=document.getElementById('gz-sheet');" +
+      "return !!(w && !w.hidden && (w.innerText||'').indexOf('删除这道工序')>=0)");
+    ok(confirmShown, 'M10.8 删除确认框正常弹出（弹层机制修复）');
+    await ev("var b=document.querySelector('[data-sheet-act=\"yes\"]');if(b)b.click();return 1");
+    await sleep(1000);
+    const gone = await ev("return GZ.store.get().processes.filter(function(p){return p.id==='prtest'}).length");
+    ok(gone === 0, 'M10.9 确认后工序已删除');
+    await shot('M10-工序改名');
+
+    /* 恢复被改名的工序，避免污染后续运行 */
+    await ev("var p=GZ.store.get().processes.filter(function(x){return x.id==='pr4'})[0];" +
+      "p.name='油漆乳胶漆涂刷';p.short='油漆';GZ.store.save();return 1");
+  }
+
+  console.log('\n== M11 崩溃与 JS 错误扫描 ==');
   {
     await go('home', 500);
     function countInLog(pattern, extraArgs) {
@@ -386,9 +446,9 @@ async function main() {
     }
     const fatal = countInLog('FATAL EXCEPTION');
     const anr = countInLog('ANR in com.gongzhang');
-    ok(fatal === 0, 'M10.1 无 FATAL EXCEPTION', fatal);
-    ok(anr === 0, 'M10.2 无 ANR', anr);
-    ok(consoleErrors.length === 0, 'M10.3 无 WebView JS 异常', consoleErrors.length);
+    ok(fatal === 0, 'M11.1 无 FATAL EXCEPTION', fatal);
+    ok(anr === 0, 'M11.2 无 ANR', anr);
+    ok(consoleErrors.length === 0, 'M11.3 无 WebView JS 异常', consoleErrors.length);
     if (consoleErrors.length) consoleErrors.slice(0, 3).forEach(e => console.log('    ' + e.slice(0, 200)));
   }
 
