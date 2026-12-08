@@ -81,6 +81,25 @@
     });
   };
 
+  /* GZ-RB-032：流水导航的可用月份范围 = 实际流水的最早 / 最晚月份。
+     不能用 meta.ledger_start（账本建立日）：用户补录更早的流水后仍要能翻到；
+     最早月为当前月时也不封锁历史翻页。 */
+  D.txnMonthRange = function () {
+    var min = '', max = '';
+    GZ.store.live().forEach(function (t) {
+      var d = t && t.occurred_on;
+      if (!d) return;
+      var ym = String(d).slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(ym)) return;
+      if (!min || ym < min) min = ym;
+      if (!max || ym > max) max = ym;
+    });
+    var cur = GZ.store.today().slice(0, 7);
+    if (!min) min = cur;
+    if (!max || max < cur) max = cur;
+    return { minYM: min, maxYM: max };
+  };
+
   /* 单月汇总：不指定项目 → 现金口径（与首页本月收支一致）；
      指定项目 → 项目口径（counted，含未结清，沿用 GZ-RB-010 的项目流水汇总规则）。 */
   D.monthAgg = function (ym, projId) {

@@ -12,9 +12,14 @@
       var today = GZ.store.today();
       var curYM = GZ.monthOf(today);
       var curYear = today.slice(0, 4);
-      var ledgerStart = GZ.store.get().meta.ledger_start || today;
-      var startYM = GZ.monthOf(ledgerStart);
-      var startYear = ledgerStart.slice(0, 4);
+      /* GZ-RB-032：导航边界取实际流水范围，而不是 meta.ledger_start（账本建立日）。
+         否则补录的早期流水在「全年」不可达，且首月没有流水时会锁死翻月。 */
+      var nav = GZ.domain.txnMonthRange();
+      var startYM = nav.minYM;
+      var endYM = nav.maxYM;
+      var startYear = startYM.slice(0, 4);
+      var endYear = endYM.slice(0, 4);
+      if (endYear < curYear) endYear = curYear;
 
       var projId = q.project || '';
       var filter = q.filter || (ctx.query.state === 'unsettled' ? 'unsettled' : 'all');
@@ -27,11 +32,11 @@
 
       var month = (!isRange && q.month && /^\d{4}-\d{2}$/.test(q.month)) ? q.month : null;
       if (month) {
-        if (month > curYM) month = curYM;
+        if (month > endYM) month = endYM;
         if (month < startYM) month = startYM;
       }
       var year = (q.year && /^\d{4}$/.test(q.year)) ? q.year : (month ? month.slice(0, 4) : curYear);
-      if (year > curYear) year = curYear;
+      if (year > endYear) year = endYear;
       if (year < startYear) year = startYear;
 
       var view = isRange ? 'range' : (month ? 'month' : 'year');
@@ -102,12 +107,12 @@
       function stepHref(dir) {
         if (view === 'year') {
           var y = String(Number(year) + dir);
-          if (y > curYear || y < startYear) return null;
+          if (y > endYear || y < startYear) return null;
           return hrefFor({ year: y, month: null });
         }
         if (view === 'month') {
           var t = dir < 0 ? GZ.prevMonth(month) : GZ.nextMonth(month);
-          if (t < startYM || t > curYM) return null;
+          if (t < startYM || t > endYM) return null;
           return hrefFor({ month: t, year: null });
         }
         return null;

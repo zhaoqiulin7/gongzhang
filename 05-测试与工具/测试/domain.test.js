@@ -361,6 +361,13 @@ console.log('\nGZ-RB-029 流水三视图取数（全年 / 月 / 日期范围）'
   }
   eq(activeMonths, 5, '2025 年 1–5 月有流水');
   eq(yearCount, 16, '全年现金口径共 16 笔收支');
+
+  /* GZ-RB-032：导航边界取实际流水范围，不受 ledger_start（账本建立日）限制 */
+  const nav = D.txnMonthRange();
+  eq(nav.minYM, '2025-01', '导航下界 = 最早流水月');
+  eq(nav.maxYM, S.today().slice(0, 7), '导航上界至少覆盖当月');
+  S.get().meta.ledger_start = '2026-07-01';
+  eq(D.txnMonthRange().minYM, '2025-01', '账本建立日不封锁历史流水');
 }
 
 console.log('\n全部通过：' + pass + ' 项');
