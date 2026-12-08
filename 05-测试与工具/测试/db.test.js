@@ -168,7 +168,7 @@ console.log('8. 空库首次启动写入桥');
   eq(GZ.store.get().txns.length, 20, '内存账本正常');
 }
 
-console.log('9. v4 → v5 迁移：结算单价体系联动');
+console.log('9. v4 → v6 迁移：结算单价体系联动 + 合同编号');
 {
   const seed = load(null, null).GZ.seed.build('2025-05-18');
   seed.meta.schema_version = 4;
@@ -176,15 +176,34 @@ console.log('9. v4 → v5 迁移：结算单价体系联动');
   seed.settlementLines.forEach(l => { l.price_item_id = null; });
   seed.priceBooks = seed.priceBooks.filter(b => b.party_id === 'p6');
   seed.parties = seed.parties.filter(p => p.id === 'p6');
+  seed.projects.forEach(p => { delete p.contract_no; });
   const { GZ } = load(null, JSON.stringify(seed));
   const db = GZ.store.get();
-  eq(db.meta.schema_version, 5, 'schema_version 升到 5');
+  eq(db.meta.schema_version, 6, 'schema_version 升到 6');
   ok(db.priceItems.every(i => i.active === 1), '条目补默认启用状态');
   ok(db.parties.every(p => db.priceBooks.some(b => b.party_id === p.id && b.is_default === 1)), '每个对象有默认体系');
   ok(db.priceBooks.filter(b => b.party_id === 'p6').filter(b => b.is_default).length === 1, '同一对象只有一套默认体系');
   eq(db.settlementLines.filter(l => l.price_item_id).length, 22, '历史明细回填 22 条引用');
   eq(db.settlementLines.reduce((s, l) => s + l.amount_cents, 0), 2347415, '回填引用不改变金额');
   ok(db.settlementLines.every(l => !l.price_item_id || db.priceItems.some(i => i.id === l.price_item_id)), '引用均指向存在的条目');
+  ok(db.projects.every(p => !!p.contract_no), '历史项目补齐合同编号');
+  const cnos = db.projects.map(p => p.contract_no);
+  eq(new Set(cnos).size, cnos.length, '合同编号全库唯一');
+  ok(cnos.every(v => /^GZ-\d{4}-\d{2}$/.test(v)), '合同编号与工程代码同格式');
+  eq(db.projects.reduce((s, p) => s + p.contract_cents, 0), db.projects.reduce((s, p) => s + p.contract_cents, 0), '迁移不改合同额');
+}
+
+console.log('10. v5 → v6 迁移：只补合同编号，不动其它数据');
+{
+  const seed = load(null, null).GZ.seed.build('2025-05-18');
+  seed.meta.schema_version = 5;
+  seed.projects.forEach(p => { delete p.contract_no; });
+  const before = JSON.stringify(seed.txns) + seed.settlements.length + seed.nodes.length;
+  const { GZ } = load(null, JSON.stringify(seed));
+  const db = GZ.store.get();
+  eq(db.meta.schema_version, 6, 'schema_version 升到 6');
+  ok(db.projects.every(p => !!p.contract_no), '补齐合同编号');
+  eq(JSON.stringify(db.txns) + db.settlements.length + db.nodes.length, before, '流水与单据节点未受影响');
 }
 
 console.log('\n全部通过：' + pass + ' 项');

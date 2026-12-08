@@ -185,6 +185,39 @@ eq(S.get().settlementLines.every(l => !l.price_item_id || S.item(l.price_item_id
 eq(S.get().parties.filter(p => p.type !== 'OWNER' && !p.deleted_at).every(p =>
   S.booksOf(p.id).filter(b => b.is_default).length === 1), true, '每个对象有且只有一套默认体系');
 
+/* ---------- GZ-RB-021 工程进度可编辑 / 合同编号 / 项目负责人 ---------- */
+const N = S.get().nodes[0];
+eq(D.nodeStateOf('2026-01-05', 'PLANNED'), 'DONE', '填实际完成时间即视为完工');
+eq(D.nodeStateOf(null, 'DONE'), 'PLANNED', '清空实际完成时间则退回未开始');
+eq(D.nodeStateOf(null, 'PLANNED'), 'PLANNED', '未完成保持未开始');
+eq(D.nodeStateOf(null, 'IN_PROGRESS'), 'IN_PROGRESS', '进行中不被清空时间改写');
+let r = D.nodePatch(N, { name: '  贴砖验收  ', due_on: '2026-03-01', completed_on: '2026-03-05' });
+eq(r.ok, true, '节点字段校验通过');
+eq(r.patch.name, '贴砖验收', '节点名称去空格');
+eq(r.patch.short, '贴砖验收', '短名同步更新');
+eq(r.patch.state, 'DONE', '填了实际完成时间即完工');
+eq(r.patch.completed_on, '2026-03-05', '实际完成时间写入');
+r = D.nodePatch(N, { name: '', due_on: '', completed_on: '' });
+eq(r.ok, false, '节点名称为空被拦截');
+r = D.nodePatch(N, { name: 'x', due_on: '2026-13-99', completed_on: '' });
+eq(r.ok, false, '非法约定交付时间被拦截');
+r = D.nodePatch(N, { name: 'x', due_on: '', completed_on: '2026-02-30' });
+eq(r.ok, false, '非法实际完成时间被拦截');
+
+eq(D.contractNoConflict(null), null, '空合同编号不冲突');
+eq(D.contractNoConflict('GZ-9999-99'), null, '不存在的合同编号不冲突');
+const p0 = S.get().projects[0];
+eq(D.contractNoConflict(p0.contract_no, p0.id), null, '排除自身不算冲突');
+const other = D.contractNoConflict(p0.contract_no);
+eq(other && other.id, p0.id, '重复合同编号定位到占用项目');
+eq(D.contractNoConflictMsg(p0.contract_no), '该合同编号已被' + p0.name + '项目使用', '冲突提示文案带出项目名');
+eq(D.contractNoConflict(p0.contract_no.toUpperCase()), other, '合同编号大小写不敏感');
+const cnos = S.get().projects.map(p => p.contract_no);
+eq(new Set(cnos).size, cnos.length, '种子项目合同编号全库唯一');
+eq(cnos.every(v => /^GZ-\d{4}-\d{2}$/.test(v)), true, '合同编号与工程代码同格式');
+eq(D.nextContractNo(2025), 'GZ-2025-07', '合同编号生成跳过已占用号（工程代码与既有合同编号）');
+eq(S.get().projects.every(p => typeof p.manager === 'string' && p.manager !== ''), true, '项目负责人均有取值');
+
 console.log('\n全部通过：' + pass + ' 项');
 
 
