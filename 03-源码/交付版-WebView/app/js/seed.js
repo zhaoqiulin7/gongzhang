@@ -202,7 +202,7 @@
       var now = new Date().toISOString();
       var db = {
         meta: {
-          schema_version: 4, seed_version: 1, demo: true,
+          schema_version: 5, seed_version: 1, demo: true,
           business_date: a, ledger_start: '2025-01-01',
           first_open_at: now, last_check_at: now
         },
@@ -229,6 +229,9 @@
       };
       shiftDemoDates(db, delta, a);
       db.meta.ledger_start = shiftISO('2025-01-01', delta, a);
+      /* GZ-RB-020 v5 结构：每个非业主对象一套默认体系 + 明细引用单价条目（口径同 store.migrate v5） */
+      ensureDefaultBooks(db);
+      backfillPriceRefs(db);
       /* 平移后可能越过今天，统一把单号日期对齐到实际发生日 */
       (db.txns || []).forEach(function (t) {
         if (/^TX-\d{8}-\d+$/.test(t.serial_no || '') && GZ.isRealDate(t.occurred_on)) {
@@ -238,6 +241,46 @@
       return db;
     }
   };
+
+  /* GZ-RB-020：每个非业主对象一套默认单价体系；同一对象有且只有一套 is_default=1 */
+  function ensureDefaultBooks(db) {
+    var today = (db.meta && db.meta.business_date) || GZ.nowISO();
+    (db.parties || []).forEach(function (p) {
+      if (!p || p.deleted_at || p.type === 'OWNER') return;
+      var mine = db.priceBooks.filter(function (b) { return b.party_id === p.id && !b.deleted_at; });
+      if (mine.length) return;
+      db.priceBooks.push({
+        id: 'pb-' + p.id, party_id: p.id, trade_id: p.trade_id || null,
+        name: p.name + ' 标准价', is_default: 1, note: '对象专属单价体系',
+        created_at: today, updated_at: today, updated_on: today, deleted_at: null
+      });
+    });
+    (db.parties || []).forEach(function (p) {
+      var mine = db.priceBooks.filter(function (b) { return b.party_id === p.id && !b.deleted_at; });
+      if (!mine.length) return;
+      var def = mine.filter(function (b) { return !!b.is_default; })[0] || mine[0];
+      mine.forEach(function (b) { b.is_default = (b === def) ? 1 : 0; });
+    });
+  }
+
+  /* GZ-RB-020：按结算对象的默认体系回填明细的单价条目引用（只补引用，不改金额与数量） */
+  function backfillPriceRefs(db) {
+    var stById = {};
+    (db.settlements || []).forEach(function (s) { if (s && s.id) stById[s.id] = s; });
+    (db.settlementLines || []).forEach(function (l) {
+      if (!l || l.price_item_id) return;
+      var st = stById[l.settlement_id];
+      if (!st || !st.party_id) return;
+      var mine = db.priceBooks.filter(function (b) { return b.party_id === st.party_id && !b.deleted_at; });
+      var def = mine.filter(function (b) { return !!b.is_default; })[0] || mine[0];
+      if (!def) return;
+      var pool = db.priceItems.filter(function (i) {
+        return i.book_id === def.id && !i.deleted_at && i.active !== 0;
+      });
+      var hit = GZ.findPriceItem(pool, l.name, l.zone, l.unit);
+      if (hit) l.price_item_id = hit.id;
+    });
+  }
 
   /* 批量平移演示数据里的日期与单号，保持相对顺序；只处理日期型字段。
      平移后不晚于 cap（默认锚定日），避免示例账出现未来流水。 */

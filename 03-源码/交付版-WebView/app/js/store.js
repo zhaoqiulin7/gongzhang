@@ -6,17 +6,31 @@
   var GZ = root.GZ = root.GZ || {};
   var KEY = 'gongzhang.db.v3';
   var memory = null;
+  /* 集合型数据表：读库后必须存在（可为空），否则页面直接读 .length 会崩
+     （与 seed 的 21 个顶层键口径一致：16 个数组集合 + 5 个单对象） */
+  var COLLECTIONS = ['txns', 'projects', 'nodes', 'parties', 'categories', 'accounts', 'trades',
+    'settlements', 'settlementLines', 'priceBooks', 'priceItems', 'snapshots', 'trash',
+    'exports', 'templates', 'audit'];
+
+  /* 补齐缺失集合（脏库 / 老库 / 导入不全时兜底，避免整页渲染崩溃） */
+  function ensureCollections(db) {
+    if (!db || typeof db !== 'object') return db;
+    COLLECTIONS.forEach(function (k) {
+      if (!Array.isArray(db[k])) db[k] = [];
+    });
+    return db;
+  }
 
   function read() {
     try {
       var loaded = GZ.db.load();
-      if (loaded) return loaded;
+      if (loaded) return ensureCollections(loaded);
     } catch (e) { /* 桥接异常时回退 localStorage */ }
     try {
       var s = localStorage.getItem(KEY);
       if (!s) return null;
-      return JSON.parse(s);
-    } catch (e) { return memory; }
+      return ensureCollections(JSON.parse(s));
+    } catch (e) { return memory ? ensureCollections(memory) : memory; }
   }
   function write(db) {
     memory = db;
@@ -50,6 +64,54 @@
       changed = true;
     }
     if (ver < 4) db.meta.schema_version = 4;
+    /* GZ-RB-020 结算单价体系联动：对象 → 默认体系 → 结算项目 → 明细带价
+       v5：① 每个非业主对象一套默认体系；② 条目补启用状态；③ 历史明细回填 price_item_id。
+       回滚：删除本段并把 meta.schema_version 降回 4。 */
+    if (ver < 5) {
+      var books = db.priceBooks || (db.priceBooks = []);
+      var items = db.priceItems || (db.priceItems = []);
+      var parties = db.parties || [];
+      var lines = db.settlementLines || [];
+      var today = GZ.nowISO();
+      /* ① 条目启用状态补默认：停用不参与自动带价 */
+      items.forEach(function (i) { if (typeof i.active !== 'number') i.active = 1; });
+      /* ② 每个非业主对象一套默认体系（业主不参与单价体系，见 GZ-RB-014） */
+      parties.forEach(function (p) {
+        if (!p || p.deleted_at || p.type === 'OWNER') return;
+        var mine = books.filter(function (b) { return b.party_id === p.id && !b.deleted_at; });
+        if (mine.length) return;
+        books.push({
+          id: GZ.uid('pb'), party_id: p.id, trade_id: p.trade_id || null,
+          name: p.name + ' 标准价', is_default: 1, note: '对象专属单价体系',
+          created_at: today, updated_at: today, updated_on: today, deleted_at: null
+        });
+      });
+      /* ③ 每个对象有且只有一套默认体系 */
+      parties.forEach(function (p) {
+        var mine = books.filter(function (b) { return b.party_id === p.id && !b.deleted_at; });
+        if (!mine.length) return;
+        var def = mine.filter(function (b) { return !!b.is_default; })[0] || mine[0];
+        mine.forEach(function (b) { b.is_default = (b === def) ? 1 : 0; });
+      });
+      /* ④ 历史结算明细按「结算对象的默认体系 + 名称/单位」回填引用（只补引用，不改金额） */
+      var stById = {};
+      (db.settlements || []).forEach(function (s) { if (s && s.id) stById[s.id] = s; });
+      lines.forEach(function (l) {
+        if (!l || l.price_item_id) return;
+        var st = stById[l.settlement_id];
+        if (!st || !st.party_id) return;
+        var mine = books.filter(function (b) { return b.party_id === st.party_id && !b.deleted_at; });
+        var def = mine.filter(function (b) { return !!b.is_default; })[0] || mine[0];
+        if (!def) return;
+        var pool = items.filter(function (i) {
+          return i.book_id === def.id && !i.deleted_at && i.active !== 0;
+        });
+        var hit = GZ.findPriceItem(pool, l.name, l.zone, l.unit);
+        if (hit) l.price_item_id = hit.id;
+      });
+      db.meta.schema_version = 5;
+      changed = true;
+    }
     return changed;
   }
 
@@ -58,9 +120,9 @@
   else { GZ.db.init(db); if (migrate(db)) write(db); }
 
   var S = GZ.store = {
-    get: function () { return db; },
+    get: function () { return ensureCollections(db); },
     save: function () { write(db); },
-    reload: function () { var fresh = !db; db = read() || GZ.seed.build(); if (fresh) write(db); GZ.db.init(db); if (migrate(db)) write(db); return db; },
+    reload: function () { var fresh = !db; db = read() || GZ.seed.build(); if (fresh) write(db); GZ.db.init(db); if (migrate(db)) write(db); return ensureCollections(db); },
     reset: function () {
       db = GZ.seed.build();
       write(db);
@@ -97,6 +159,27 @@
     stl: function (id) { return db.settlements.filter(function (x) { return x.id === id; })[0]; },
     book: function (id) { return db.priceBooks.filter(function (x) { return x.id === id; })[0]; },
     item: function (id) { return db.priceItems.filter(function (x) { return x.id === id; })[0]; },
+    /* 单价体系按结算对象归属：默认体系排最前，其次按更新时间倒序 */
+    booksOf: function (partyId) {
+      if (!partyId) return [];
+      return db.priceBooks.filter(function (b) { return b.party_id === partyId && !b.deleted_at; })
+        .sort(function (a, b) {
+          var d = (b.is_default ? 1 : 0) - (a.is_default ? 1 : 0);
+          if (d) return d;
+          return String(b.updated_on || b.updated_at || '').localeCompare(String(a.updated_on || a.updated_at || ''));
+        });
+    },
+    /* 结算对象的默认单价体系（没有标记默认时取最近更新的一套） */
+    defaultBookOf: function (partyId) {
+      var list = S.booksOf(partyId);
+      return list.filter(function (b) { return !!b.is_default; })[0] || list[0] || null;
+    },
+    /* 体系下的结算项目（按排序号） */
+    itemsOfBook: function (bookId) {
+      if (!bookId) return [];
+      return db.priceItems.filter(function (i) { return i.book_id === bookId && !i.deleted_at; })
+        .sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
+    },
     txn: function (id) { return db.txns.filter(function (x) { return x.id === id; })[0]; },
     snap: function (id) { return db.snapshots.filter(function (x) { return x.id === id; })[0]; },
     backup: function (id) { return db.cloud.backups.filter(function (x) { return x.id === id; })[0]; },

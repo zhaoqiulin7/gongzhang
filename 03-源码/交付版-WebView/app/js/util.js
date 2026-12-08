@@ -160,6 +160,45 @@
     if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn);
   };
 
+  /* ---------- 结算标准匹配（纯函数，store 迁移与 domain 共用同一口径） ---------- */
+  /* 名称归一化：全角转半角 → 去所有空白 → 统一小写。
+     目的：「60*120 地砖铺贴」与「60*120地砖铺贴」视为同一个施工项目。 */
+  GZ.normName = function (s) {
+    if (s == null) return '';
+    var t = String(s);
+    /* 全角 ASCII（U+FF01–U+FF5E）转半角 */
+    t = t.replace(/[\uFF01-\uFF5E]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    t = t.replace(/\u3000/g, ' ');
+    return t.replace(/\s+/g, '').toLowerCase();
+  };
+  /* 单位归一化：平方米写法等价 */
+  GZ.normUnit = function (u) {
+    var t = GZ.normName(u);
+    if (t === 'm2' || t === 'm^2' || t === '平方米') return '㎡';
+    if (t === '米') return 'm';
+    return t;
+  };
+  /* 在单价条目里按「区域 + 名称 + 单位」找唯一匹配（口径对齐原生 Pricing.resolve）：
+     1) 区域 + 名称 + 单位 → 2) 区域 + 名称 → 3) 名称 + 单位 → 4) 名称。
+     停用（active=0）与已删除条目不参与匹配。 */
+  GZ.findPriceItem = function (items, name, zone, unit) {
+    var target = GZ.normName(name);
+    if (!target || !items || !items.length) return null;
+    var zn = zone ? GZ.normName(zone) : '';
+    var un = unit ? GZ.normUnit(unit) : '';
+    var pool = items.filter(function (it) {
+      return it && !it.deleted_at && it.active !== 0 && GZ.normName(it.name) === target;
+    });
+    if (!pool.length) return null;
+    var byZone = zn ? pool.filter(function (it) { return GZ.normName(it.zone_hint) === zn; }) : [];
+    var byUnit = un ? pool.filter(function (it) { return GZ.normUnit(it.unit) === un; }) : [];
+    return byZone.filter(function (it) { return GZ.normUnit(it.unit) === un; })[0]
+      || byZone[0]
+      || byUnit[0]
+      || pool[0]
+      || null;
+  };
+
   /* 读取凭证照片：压缩到最长边 1400px 的 JPEG dataURL（可持久化，不用 blob URL） */
   /* 凭证照片：压缩后落盘（原生），只把缩略图留在页面/备份里便于展示 */
   GZ.savePhoto = function (file) {

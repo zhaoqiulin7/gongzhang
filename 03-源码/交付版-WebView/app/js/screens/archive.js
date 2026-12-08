@@ -84,8 +84,9 @@
       var type = p ? p.type : 'WORKER';
       var txnCount = p ? GZ.store.get().txns.filter(function (t) { return t.party_id === p.id && !t.deleted_at; }).length : 0;
       var unsettled = p ? GZ.domain.unsettled().filter(function (t) { return t.party_id === p.id; }).reduce(function (s, t) { return s + t.amount_cents; }, 0) : 0;
-      var book = p ? GZ.store.get().priceBooks.filter(function (b) { return b.party_id === p.id; })[0] : null;
-      var items = book ? GZ.store.get().priceItems.filter(function (i) { return i.book_id === book.id; }).length : 0;
+      var book = p ? GZ.store.defaultBookOf(p.id) : null;
+      var books = p ? GZ.store.booksOf(p.id) : [];
+      var items = book ? GZ.store.itemsOfBook(book.id).length : 0;
 
       var html = '<div class="top top--paper"><div class="statusbar" aria-hidden="true"></div>' +
         '<header class="appbar"><button class="back" type="button" data-back aria-label="返回">' + U.ic('back', 'ic--24') + '</button>' +
@@ -113,14 +114,15 @@
             }).join('') + '</div></div>' +
             '<div class="field" style="margin-bottom:0"><label class="field-lb" for="f-book">' + (type === 'SUPPLIER' ? '供应商报价体系' : '专属单价体系') + '</label>' +
             '<div class="field-in"><select id="f-book">' +
-            '<option value="__new">新建「' + GZ.esc(p ? p.name : '本对象') + '」' + (type === 'SUPPLIER' ? '报价体系' : '专属单价体系') + '</option>' +
-            GZ.store.get().priceBooks.filter(function (b) { return !b.deleted_at; }).map(function (b) {
-              return '<option value="' + b.id + '"' + (book && book.id === b.id ? ' selected' : '') + '>' + GZ.esc(b.name) + ' · ' + (b.trade_id ? GZ.esc((GZ.store.get().trades.filter(function(t){return t.id===b.trade_id;})[0]||{}).name || '') : '通用') + '</option>';
+            '<option value="__new"' + (!book ? ' selected' : '') + '>新建「' + GZ.esc(p ? p.name : '本对象') + '」' + (type === 'SUPPLIER' ? '报价体系' : '专属单价体系') + '</option>' +
+            books.map(function (b) {
+              return '<option value="' + b.id + '"' + (book && book.id === b.id ? ' selected' : '') + '>' +
+                GZ.esc(b.name) + (b.is_default ? '（默认）' : '') + ' · ' + GZ.store.itemsOfBook(b.id).length + ' 项</option>';
             }).join('') + '</select></div>' +
-            '<p class="t11 muted" style="margin-top:6px;line-height:1.6">' + (type === 'SUPPLIER' ? '供应商可绑定报价体系，结算单按报价带价。' : '每个工人/班组可绑定不同单价体系；新建对象默认创建专属体系。') + '</p></div>') +
+            '<p class="t11 muted" style="margin-top:6px;line-height:1.6">' + (type === 'SUPPLIER' ? '供应商可绑定报价体系，结算单按报价带价。' : '每个工人/班组可绑定不同单价体系；结算建单时按这个对象的体系自动带价。') + '</p></div>') +
         '</div></section>';
 
-      html += '<section class="card" style="margin-top:var(--s3)"><a class="linkrow" href="#/pricebook/' + (book ? book.id : 'pb1') + '">' +
+      html += '<section class="card" style="margin-top:var(--s3)"><a class="linkrow" href="#/pricebook/' + (book ? book.id : '') + '">' +
         '<span class="icbox">' + U.ic('e-book', 'ic--18') + '</span><div class="grow"><div class="t">单价体系</div>' +
         '<div class="s">' + (book ? GZ.esc(book.name) + ' · ' + items + ' 项 · 结算单自动带价' : '还没有单价体系，点这里去建') + '</div></div>' +
         '<span class="u-chip">管理</span>' + U.ic('chr-s', 'ic--16') + '</a></section>';
@@ -176,19 +178,26 @@
       Object.assign(GZ.store.party(id), data);
       U.toast('对象已保存');
     }
-    /* 单价体系联动：新建专属体系或绑定已有体系 */
+    /* 单价体系联动：绑定本对象的体系，或新建一套并设为默认
+       GZ-RB-020 同一对象有且只有一套默认体系（is_default=1），结算建单按它自动带价 */
     var sel = document.getElementById('f-book');
     var bookId = sel ? sel.value : '__new';
-    var existing = bookId && bookId !== '__new' ? db.priceBooks.filter(function (b) { return b.id === bookId; })[0] : null;
-    if (existing && (!existing.party_id || existing.party_id === partyId)) {
-      existing.party_id = partyId;
+    var mine = db.priceBooks.filter(function (b) { return b.party_id === partyId && !b.deleted_at; });
+    var existing = bookId && bookId !== '__new'
+      ? db.priceBooks.filter(function (b) { return b.id === bookId && b.party_id === partyId; })[0]
+      : null;
+    if (existing) {
       if (data.trade_id) existing.trade_id = data.trade_id;
-    } else if (!existing || existing.party_id !== partyId) {
+      existing.name = existing.name || (data.name + ' 标准价');
+      mine.forEach(function (b) { b.is_default = (b.id === existing.id) ? 1 : 0; });
+    } else {
+      var today = GZ.store.today();
       db.priceBooks.push({
         id: GZ.uid('pb'), party_id: partyId, trade_id: data.trade_id || null,
         name: data.name + ' 标准价', is_default: 1, note: '对象专属单价体系',
-        updated_on: GZ.store.today()
+        created_at: today, updated_at: today, updated_on: today, deleted_at: null
       });
+      mine.forEach(function (b) { b.is_default = 0; });
     }
     GZ.store.save();
     GZ.go('parties');

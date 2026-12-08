@@ -2,6 +2,7 @@ package com.gongzhang.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.content.ContentValues;
 import android.net.Uri;
@@ -50,6 +51,12 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(0xFFF3EEE3);
+        /* 真机自动化测试用：仅当本包被标记为 debuggable 时开放 WebView 远程调试，
+           正式包（含发布签名包）不开放，避免线上可通过 USB 读取账本数据。
+           回滚：删除本段即可。 */
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
         /* Android 15+ 强制 edge-to-edge：底部内边距交给原生，顶部由页面状态栏占位（--statusbar-h）预留 */
         if (Build.VERSION.SDK_INT >= 35) {
             getWindow().setDecorFitsSystemWindows(false);

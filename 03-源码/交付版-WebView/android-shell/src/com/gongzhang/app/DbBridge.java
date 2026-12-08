@@ -5,6 +5,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONArray;
@@ -59,7 +60,12 @@ public class DbBridge {
         return "{\"ok\":false,\"error\":" + JSONObject.quote(m) + "}";
     }
 
-    /** 全量读取，返回 kind -> 实体数组 的 JSON。空库返回 {}。 */
+    /** 全量读取，返回 kind -> 实体数组 的 JSON。空库返回 {}。
+     *  拼接规则：{"k1":[p1,p2],"k2":[p3]}。
+     *  注意：切换 kind 时只补 ']' 关闭上一个数组，'}' 只能在最后收尾一次；
+     *  早前版本在切换 kind 时误补 ']}'，导致 JSON 提前闭合、整库解析失败，
+     *  WebView 侧只能回退 localStorage 旧副本（真机上表现为数据回退/丢失）。
+     *  单条 payload 非法时跳过该条并记日志，避免一条脏数据拖垮整库。 */
     @JavascriptInterface
     public String dbLoad() {
         StringBuilder sb = new StringBuilder("{");
@@ -68,22 +74,38 @@ public class DbBridge {
         try {
             String current = null;
             boolean firstKind = true, firstItem = true;
+            int skipped = 0;
             while (c.moveToNext()) {
                 String kind = c.getString(0), payload = c.getString(1);
                 if (!kind.equals(current)) {
-                    if (!firstKind) sb.append("]}");
+                    if (!firstKind) sb.append("]");
                     if (!firstKind) sb.append(",");
-                    sb.append("\"").append(kind).append("\":[");
+                    sb.append("\"").append(escape(kind)).append("\":[");
                     current = kind; firstKind = false; firstItem = true;
+                }
+                if (payload == null || payload.trim().isEmpty()) { skipped++; continue; }
+                try {
+                    new JSONObject(payload);   /* 合法性校验：非法 JSON 不进结果 */
+                } catch (Exception pe) {
+                    skipped++;
+                    Log.w("GongzhangDb", "跳过非法 payload kind=" + kind + " : " + pe.getMessage());
+                    continue;
                 }
                 if (!firstItem) sb.append(",");
                 sb.append(payload);
                 firstItem = false;
             }
-            if (!firstKind) sb.append("]}");
+            if (!firstKind) sb.append("]");
             sb.append("}");
+            if (skipped > 0) Log.w("GongzhangDb", "dbLoad 跳过非法实体 " + skipped + " 条");
             return sb.toString();
         } finally { c.close(); }
+    }
+
+    /** JSON 字符串转义（kind 名理论上都是标识符，这里做防御） */
+    private static String escape(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     /** 应用逐实体变更，全部在一个事务内：{kind:{upsert:[...],delete:[id,...]}}。 */

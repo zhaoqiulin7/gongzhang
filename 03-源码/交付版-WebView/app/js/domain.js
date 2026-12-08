@@ -178,6 +178,56 @@
       .map(D.settlementView);
   };
 
+  /* ---------- 单价体系与结算标准（价格目录） ----------
+     GZ-RB-020 结算建单按「结算对象 → 默认体系 → 结算项目」自动带价；
+     回滚：删除本段并把结算建单页改回手填单价。 */
+  D.priceBooks = function (partyId) { return GZ.store.booksOf(partyId); };
+  D.defaultBook = function (partyId) { return GZ.store.defaultBookOf(partyId); };
+  D.priceItems = function (bookId) { return GZ.store.itemsOfBook(bookId); };
+
+  /* 结算对象的价格目录：默认体系的结算项目优先，其次该对象的其它体系 */
+  D.priceCatalog = function (partyId) {
+    var books = GZ.store.booksOf(partyId);
+    var book = books.filter(function (b) { return !!b.is_default; })[0] || books[0] || null;
+    var items = book ? GZ.store.itemsOfBook(book.id) : [];
+    var others = [];
+    books.forEach(function (b) { if (!book || b.id !== book.id) others = others.concat(GZ.store.itemsOfBook(b.id)); });
+    return {
+      partyId: partyId, books: books, book: book,
+      items: items,            /* 默认体系下的结算项目 */
+      allItems: items.concat(others),
+      empty: !items.length
+    };
+  };
+
+  /* 按名称（可带区域/单位）匹配结算对象名下的结算项目
+     返回 { item, price_item_id, name, unit, unit_price_cents, zone }，无匹配返回 null */
+  D.priceMatch = function (partyId, name, zone, unit) {
+    if (!partyId) return null;
+    var cat = D.priceCatalog(partyId);
+    var hit = GZ.findPriceItem(cat.items, name, zone, unit) || GZ.findPriceItem(cat.allItems, name, zone, unit);
+    if (!hit) return null;
+    return {
+      item: hit, price_item_id: hit.id, name: hit.name, unit: hit.unit,
+      unit_price_cents: hit.unit_price_cents, zone: hit.zone_hint || ''
+    };
+  };
+
+  /* 行金额：数量(千分位) × 单价(分) / 1000，四舍五入到分
+     口径对齐原生内核 Pricing.lineAmount（(qty×price + 500) / 1000 的整数除法） */
+  D.lineAmount = function (qtyMilli, unitPriceCents) {
+    var q = Math.round(qtyMilli || 0), p = Math.round(unitPriceCents || 0);
+    if (q < 0 || p < 0) return 0;
+    return Math.floor((q * p + 500) / 1000);
+  };
+
+  /* 明细合计 = 各行金额之和（不再二次舍入） */
+  D.settlementSubtotal = function (lines) {
+    return (lines || []).reduce(function (s, l) {
+      return s + D.lineAmount(l.qty_milli, l.unit_price_cents);
+    }, 0);
+  };
+
   /* ---------- 往来与待办 ---------- */
   D.unsettled = function () {
     return GZ.store.live().filter(function (t) {

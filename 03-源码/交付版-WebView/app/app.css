@@ -352,6 +352,16 @@ ul{margin:0;padding:0;list-style:none}
   font-variant-numeric:tabular-nums;
 }
 .field-in input::placeholder{color:var(--muted-2)}
+/* GZ-RB-020 行内输入框（结算明细行 / 弹层输入）：与 .field-in 同一视觉 */
+.inp{
+  width:100%;flex:1 1 auto;min-width:0;min-height:38px;padding:0 var(--s3);
+  background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);
+  font:inherit;font-size:var(--t-14);color:var(--ink);
+  font-variant-numeric:tabular-nums;outline:none;
+}
+.inp::placeholder{color:var(--muted-2)}
+.inp:focus{border-color:var(--world-600);box-shadow:0 0 0 3px var(--world-100)}
+.sf-unit{white-space:nowrap}
 .field-in .pre{font-size:var(--t-14);font-weight:600;color:var(--muted)}
 .field-in .suf{font-size:var(--t-12);color:var(--muted);white-space:nowrap}
 .field-in--focus,.field-in:focus-within{border-color:var(--world-600);box-shadow:0 0 0 3px var(--world-100)}

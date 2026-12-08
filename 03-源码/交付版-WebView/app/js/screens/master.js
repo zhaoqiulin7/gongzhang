@@ -14,9 +14,10 @@
         parties: db.parties.filter(function (x) { return !x.deleted_at; }).length,
         categories: db.categories.filter(function (c) { return !c.deleted_at; }).length,
         accounts: db.accounts.filter(function (a) { return !a.deleted_at && !a.closed_at; }).length,
-        priceItems: db.priceItems.filter(function (i) { return !i.deleted_at && i.book_id === 'pb1'; }).length,
-        snapshots: db.snapshots.length,
-        trash: db.trash.length
+        priceItems: db.priceItems.filter(function (i) { return !i.deleted_at; }).length,
+        priceBooks: db.priceBooks.filter(function (b) { return !b.deleted_at; }).length,
+        snapshots: (db.snapshots || []).length,
+        trash: (db.trash || []).length
       };
       var syncText = (function () {
         var t = db.meta && db.meta.last_saved_at ? new Date(db.meta.last_saved_at) : new Date();
@@ -60,7 +61,7 @@
         row('#/parties', 'contacts', '往来对象与班组', '工人、班组、供应商、业主，含未结与关联流水', '4 类') +
         row('#/categories', 'tags', '常用收支分类库', '工人工费、泥工辅材、工程进度款等 ' + data.categories + ' 项', data.categories + ' 项') +
         row('#/accounts', 'wallet', '常用资金结算账户', '微信零钱、建设银行卡、招商银行卡、现金', data.accounts + ' 账户') +
-        row('#/pricebook/pb1', 'e-book', '单价体系与结算标准', '泥工 2025 标准价 · ' + data.priceItems + ' 项，结算单自动带价', data.priceItems + ' 项') +
+        row('#/pricebook', 'e-book', '单价体系与结算标准', data.priceBooks + ' 套体系 · ' + data.priceItems + ' 项，结算单按对象自动带价', data.priceItems + ' 项') +
         '</div></section>';
 
       html += '<section><div class="sec-hd"><div class="sec-t">数据与安全防护</div>' +
@@ -102,12 +103,12 @@
         row('#/export', 'export', '导出账本备份', '生成 .gzj 备份文件，含流水、项目与对账快照', '') +
         row('#/export', 'import', '导入备份恢复', '从备份文件恢复，覆盖前会先自动存一份快照', '') +
         row('#/unlock', 'eye', '预览账本锁屏', '指纹 / 锁屏密码解锁的样式', '') +
-        row('#/about', 'copy', '关于与隐私', 'v1.18.10 · 隐私政策 · 导出与清空', '') +
+        row('#/about', 'copy', '关于与隐私', 'v1.18.11 · 隐私政策 · 导出与清空', '') +
         '<div class="prow" data-act="reset-demo"><span class="pi pi--accent">' + U.ic('e-clear', 'ic--18') + '</span>' +
         '<div class="grow"><div class="pr-t">重置演示数据</div><div class="pr-s">清空本机数据并重新写入示例账本（仅演示版）</div></div>' +
         U.ic('chr-s', 'ic--16') + '</div></div></details></section>';
 
-      html += '<p class="ver">工账 GONGZHANG · v1.18.10（本地账本）<br>数据保存在本机 · 导出备份后可换机恢复</p>';
+      html += '<p class="ver">工账 GONGZHANG · v1.18.11（本地账本）<br>数据保存在本机 · 导出备份后可换机恢复</p>';
       html += '</main>' + '<div class="dock">' + U.tabbar('profile') + '</div>';
       return { html: html, title: '我的' };
     },

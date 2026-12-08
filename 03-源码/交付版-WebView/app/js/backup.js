@@ -44,7 +44,7 @@
       manifest: {
         format: 'gongzhang.backup', container: 'gzj', version: 4,
         schema_version: (db.meta && db.meta.schema_version) || 4,
-        app_version: appVersion || '1.18.10',
+        app_version: appVersion || '1.18.11',
         created_at: new Date().toISOString(), device: '工账 WebView',
         row_counts: B.rowCounts(db), bytes: utf8Bytes(payload),
         attachment_count: keys.length,
@@ -148,7 +148,7 @@
     ['meta', 'settings', 'cloud', 'profile', 'team'].forEach(function (k) {
       if (!data[k] || typeof data[k] !== 'object') data[k] = base[k] || {};
     });
-    if (data.meta && !data.meta.schema_version) data.meta.schema_version = 4;
+    if (data.meta && !data.meta.schema_version) data.meta.schema_version = 5;
     return data;
   };
 })(typeof window !== 'undefined' ? window : globalThis);
