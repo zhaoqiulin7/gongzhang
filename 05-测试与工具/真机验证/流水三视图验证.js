@@ -55,10 +55,16 @@ async function go(hash, wait) {
   await sleep(wait || 700);
 }
 async function shot(name) {
-  try {
-    const r = await send('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(path.join(shotDir, name + '.png'), Buffer.from(r.data, 'base64'));
-  } catch (e) { /* 截图失败不阻断用例 */ }
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(shotDir, name + '.png'), Buffer.from(r.data, 'base64'));
+      return;
+    } catch (e) {
+      if (i === 2) console.log('  !  截图失败 ' + name + ' → ' + String(e && e.message || e).slice(0, 80));
+      else await new Promise(res => setTimeout(res, 400));
+    }
+  }
 }
 function ok(cond, label, detail) {
   results.push({ label, pass: !!cond, detail: detail === undefined ? '' : String(detail) });
@@ -251,16 +257,18 @@ async function main() {
   {
     function countInLog(pattern, extraArgs) {
       try {
-        const head = (extraArgs || []).concat(['logcat -d']).join(' ');
-        const cmd = head + " | grep -c '" + pattern.replace(/'/g, "") + "'";
+        /* GZ-RB-031：Android 17 的 adbd 会把 shell 命令写进主缓冲区，
+           命令文本含 grep 模式会自匹配；排除 adbd 行并要求完整包名。 */
+        const head = (extraArgs && extraArgs.length ? extraArgs : ['logcat -d']).join(' ');
+        const cmd = head + " | grep -v ' adbd ' | grep -c '" + pattern.replace(/'/g, "") + "'";
         const r = execFileSync(ADB, ['shell', cmd], { encoding: 'utf8', timeout: 60000 }).trim();
         const n = parseInt(r, 10);
         return isNaN(n) ? 0 : n;
       } catch (e) { return 0; }
     }
     /* GZ-RB-030：按 Process: 包名过滤，避免把系统进程的历史崩溃算到本应用头上 */
-    ok(countInLog('Process: com.gongzhang') === 0, 'L8.1 本应用无 FATAL EXCEPTION');
-    ok(countInLog('ANR in com.gongzhang') === 0, 'L8.2 无 ANR');
+    ok(countInLog('Process: com.gongzhang.app, PID:') === 0, 'L8.1 本应用无 FATAL EXCEPTION');
+    ok(countInLog('ANR in com.gongzhang.app') === 0, 'L8.2 无 ANR');
     ok(consoleErrors.length === 0, 'L8.3 无 WebView JS 异常', consoleErrors.length);
     if (consoleErrors.length) consoleErrors.slice(0, 3).forEach(e => console.log('    ' + e.slice(0, 200)));
     await go('home', 400);

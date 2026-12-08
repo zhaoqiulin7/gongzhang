@@ -1,0 +1,194 @@
+{
+  "device": {
+    "model": "24129PN74C",
+    "android": "17",
+    "sdk": "37"
+  },
+  "total": 36,
+  "pass": 36,
+  "fail": 0,
+  "results": [
+    {
+      "label": "P0.1 种子 20 笔流水",
+      "pass": true,
+      "detail": "20"
+    },
+    {
+      "label": "P0.2 账本时点可取",
+      "pass": true,
+      "detail": "2026-12-08"
+    },
+    {
+      "label": "L1.1 默认高亮「全年」",
+      "pass": true,
+      "detail": "全年"
+    },
+    {
+      "label": "L1.2 列出 12 个月汇总行",
+      "pass": true,
+      "detail": "rows=12"
+    },
+    {
+      "label": "L1.3 无流水的月份淡化显示",
+      "pass": true,
+      "detail": "empty=7"
+    },
+    {
+      "label": "L1.4 显示年度汇总卡",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L1.5 提示可点月份进入明细",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L1.6 全年视图不显示类型筛选（避免口径混淆）",
+      "pass": true,
+      "detail": "chips=0"
+    },
+    {
+      "label": "L1.7 URL 无 month 参数",
+      "pass": true,
+      "detail": "#/ledger"
+    },
+    {
+      "label": "L2.1 高亮「按月」",
+      "pass": true,
+      "detail": "按月"
+    },
+    {
+      "label": "L2.2 按日分组渲染",
+      "pass": true,
+      "detail": "days=4"
+    },
+    {
+      "label": "L2.3 渲染流水行",
+      "pass": true,
+      "detail": "flows=8"
+    },
+    {
+      "label": "L2.4 显示当月收支总汇",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L2.5 月度视图提供类型筛选",
+      "pass": true,
+      "detail": "chips=6"
+    },
+    {
+      "label": "L2.6 范围条显示月份",
+      "pass": true,
+      "detail": "2026年12月"
+    },
+    {
+      "label": "L2.7 点月份行进入该月明细",
+      "pass": true,
+      "detail": "#/ledger?filter=all&month=2026-12"
+    },
+    {
+      "label": "L3.1 有「上一月」入口",
+      "pass": true,
+      "detail": "#/ledger?filter=all&month=2026-11"
+    },
+    {
+      "label": "L3.2 翻到上一个月",
+      "pass": true,
+      "detail": "2026年11月"
+    },
+    {
+      "label": "L4.1 弹层含起止日期输入",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L4.2 输入类型为 date（调起系统日期选择器）",
+      "pass": true,
+      "detail": "date/date"
+    },
+    {
+      "label": "L4.3 高亮「自定义」",
+      "pass": true,
+      "detail": "自定义"
+    },
+    {
+      "label": "L4.4 URL 带 from/to",
+      "pass": true,
+      "detail": "#/ledger?from=2026-12-08&to=2026-12-08"
+    },
+    {
+      "label": "L4.5 显示所选区间收支汇总",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L4.6 单日区间只有 1 个日分组",
+      "pass": true,
+      "detail": "days=1"
+    },
+    {
+      "label": "L4.7 单日区间笔数与该日一致",
+      "pass": true,
+      "detail": "4 vs 4"
+    },
+    {
+      "label": "L4.8 范围条显示起止日期",
+      "pass": true,
+      "detail": "12月8日 – 12月8日"
+    },
+    {
+      "label": "L5.1 整月范围 = 月度汇总",
+      "pass": true,
+      "detail": "4200000/4200000 · 1027755/1027755"
+    },
+    {
+      "label": "L5.2 范围视图内「支出」筛选生效",
+      "pass": true,
+      "detail": "8 → 6"
+    },
+    {
+      "label": "L5.3 筛选 chip 高亮",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L6.1 空区间显示空态文案",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L6.2 页面 state=empty",
+      "pass": true,
+      "detail": "empty"
+    },
+    {
+      "label": "L7.1 「回到全年」返回全年视图",
+      "pass": true,
+      "detail": "全年"
+    },
+    {
+      "label": "L7.2 月份行恢复 12 个",
+      "pass": true,
+      "detail": "12"
+    },
+    {
+      "label": "L8.1 本应用无 FATAL EXCEPTION",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L8.2 无 ANR",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L8.3 无 WebView JS 异常",
+      "pass": true,
+      "detail": "0"
+    }
+  ],
+  "consoleErrors": [],
+  "at": "2026-12-08T12:46:41.358Z"
+}

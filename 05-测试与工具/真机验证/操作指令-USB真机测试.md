@@ -1,8 +1,8 @@
 # 操作指令 · USB 真机测试
 
-> 适用：Windows + Git Bash / PowerShell，Android 真机通过 **USB 数据线**连接，对「工账」WebView 交付版做自动化真机验证。
+> 适用：Windows + Git Bash / PowerShell，Android 真机通过 **USB 数据线**连接（也可改用 **WLAN 无线调试**，见 4.1），对「工账」WebView 交付版做自动化真机验证。
 > 目标：从插线到出报告全程可复现，结论可追溯。
-> 最近一次执行：2026-12-08 / HUAWEI OCE-AN10（Android 12 / API 31），189/189 通过。
+> 最近一次执行：2026-12-08 / Xiaomi 24129PN74C（Android 17 / API 37，WLAN 无线调试），189/189 通过。
 
 ---
 
@@ -126,6 +126,38 @@ curl -s http://127.0.0.1:9222/json | head -20
 
 > **每跑完一个会冷启动 App 的脚本，都要重新 forward**（PID 变了）。脚本内部只在自身 `coldStart()` 时重连。
 
+### 4.1 无线调试（WLAN）替代 USB
+
+手机与电脑需在同一网段（同一路由器，且未开 AP 隔离）。无线调试的 **配对端口**与**调试接入端口**不是同一个，配对码每次生成、弹窗关闭即失效。
+
+1. 手机：开发者选项 → **无线调试** → 开启 → 点「**使用配对码配对设备**」，弹窗保持打开；
+2. 电脑端配对（端口与配对码用弹窗里显示的）：
+
+```bash
+"$ADB" pair 192.168.31.168:46001 657860      # 期望：Successfully paired to ... [guid=adb-<序列号>-xxxx]
+```
+
+3. 配对成功后 adb 通常通过 mDNS 自动上线；若没有，先发现接入端口再连：
+
+```bash
+"$ADB" mdns services
+# adb-<序列号>-xxxx   _adb-tls-connect._tcp   192.168.31.168:44313
+"$ADB" connect 192.168.31.168:44313
+"$ADB" devices -l
+# 期望：adb-<序列号>-xxxx._adb-tls-connect._tcp   device   product:... model:... transport_id:...
+```
+
+4. 后续 CDP 通道与 USB 完全一致：`adb forward tcp:9222 localabstract:webview_devtools_remote_$PID`，截图与结果 JSON 不受传输方式影响。
+
+| 现象 | 原因 | 处置 |
+|---|---|---|
+| `protocol fault (couldn't read status message)` | 用了接入端口去配对，或配对弹窗已关闭 | 重开配对弹窗，用新端口与新配对码 |
+| 配对成功但 `adb devices` 为空 | mDNS 未广播 / 电脑网络过滤 | `adb mdns services`；或用 `adb connect` 直连接入端口 |
+| `connect` 立即失败 | 尚未配对 | 先 `adb pair` |
+| 连接后频繁掉线 | 无线休眠 / 路由器隔离 | 手机保持充电、关闭省电限制；改用 USB 复跑 |
+
+> 无线调试下 `adb devices` 的序列号是 `adb-<序列号>-xxxx._adb-tls-connect._tcp`，脚本写结果 JSON 时会原样记录，报告里注明「无线」即可。
+
 ---
 
 ## 5. 执行真机验证
@@ -164,7 +196,7 @@ node "05-测试与工具/真机验证/流水三视图验证.js"    --shot-dir "$
 | 物料 | 位置 | 说明 |
 |---|---|---|
 | 报告 | `05-测试与工具/真机验证/真机测试报告-<版本>-<机型>.md` | 测试项 / 步骤 / 实际表现 / 通过与否 / 发现的问题 |
-| 结果 JSON | `05-测试与工具/真机验证/{锁屏,毛利,流水}测试结果.json` | 逐条断言，脚本自动生成 |
+| 结果 JSON | `05-测试与工具/真机验证/{锁屏,毛利,流水}测试结果-<机型>.json` | 逐条断言，脚本自动生成；跑完必须另归档一份，固定名 `…测试结果.json` 会被下一台设备覆盖 |
 | 截图 | `05-测试与工具/真机验证/截图-真机-<版本>-<机型>/` | 按模块分子目录 |
 | 产物信息 | 报告内「产物与代码基线」 | APK 文件名、字节数、**SHA-256**、git commit |
 
@@ -183,7 +215,7 @@ git rev-parse --short HEAD
 | 装包卡在「正在安装」 | 手机上是否有点击确认弹窗；`install-helper.js` 是否匹配到按钮文案 |
 | 装完打不开（闪退） | `adb logcat -d -b crash | grep -A5 com.gongzhang` |
 | 用例大面积失败、页面空白 | CDP 连到了旧 PID 或旧包；重做第 4 步 |
-| 崩溃扫描报 FATAL 但应用明明正常 | **logcat 是整机缓冲区**，含系统进程历史崩溃；必须按 `Process: com.gongzhang` 过滤（脚本已内置，见 GZ-RB-030） |
+| 崩溃扫描报 FATAL 但应用明明正常 | **logcat 是整机缓冲区**：可能含系统进程历史崩溃（GZ-RB-030），也可能把 adbd 记录的命令原文自匹配进来（GZ-RB-031，Android 17 起）。脚本已内置 `grep -v ' adbd '` 且要求完整包名 |
 | 截图全黑 | 设备息屏；`adb shell input keyevent KEYCODE_WAKEUP` 后重跑 |
 | 日期选择器用例失败 | 系统日期控件无法被自动化驱动；改用 DOM 赋值验证取值链路，交互留人工（见报告「未覆盖」） |
 

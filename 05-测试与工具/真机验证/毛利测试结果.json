@@ -1,9 +1,9 @@
 {
   "device": {
-    "model": "OCE-AN10",
-    "android": "12",
-    "sdk": "31",
-    "serial": "UJN0221727003641"
+    "model": "24129PN74C",
+    "android": "17",
+    "sdk": "37",
+    "serial": "adb-6625fe3a-hDlO3e._adb-tls-connect._tcp"
   },
   "total": 86,
   "pass": 86,
@@ -252,7 +252,7 @@
     {
       "label": "M7.1 冷启动完成",
       "pass": true,
-      "detail": "PID=17175"
+      "detail": "PID=27884"
     },
     {
       "label": "M7.2 冷启动后版本仍为 10",
@@ -362,7 +362,7 @@
     {
       "label": "M9.8 冷启动完成",
       "pass": true,
-      "detail": "PID=17455"
+      "detail": "PID=28577"
     },
     {
       "label": "M9.9 冷启动后工序库与标准项仍在",
@@ -441,5 +441,5 @@
     }
   ],
   "consoleErrors": [],
-  "at": "2026-12-08T12:07:15.346Z"
+  "at": "2026-12-08T12:46:15.186Z"
 }

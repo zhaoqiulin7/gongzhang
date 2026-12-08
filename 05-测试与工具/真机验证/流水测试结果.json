@@ -1,8 +1,8 @@
 {
   "device": {
-    "model": "OCE-AN10",
-    "android": "12",
-    "sdk": "31"
+    "model": "24129PN74C",
+    "android": "17",
+    "sdk": "37"
   },
   "total": 36,
   "pass": 36,
@@ -190,5 +190,5 @@
     }
   ],
   "consoleErrors": [],
-  "at": "2026-12-08T12:07:37.283Z"
+  "at": "2026-12-08T12:46:41.358Z"
 }

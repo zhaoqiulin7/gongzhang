@@ -61,10 +61,16 @@ async function go(hash, wait) {
   await sleep(wait || 500);
 }
 async function shot(name) {
-  try {
-    const r = await send('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(path.join(shotDir, name + '.png'), Buffer.from(r.data, 'base64'));
-  } catch (e) { /* 截图失败不阻断用例 */ }
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(shotDir, name + '.png'), Buffer.from(r.data, 'base64'));
+      return;
+    } catch (e) {
+      if (i === 2) console.log('  !  截图失败 ' + name + ' → ' + String(e && e.message || e).slice(0, 80));
+      else await new Promise(res => setTimeout(res, 400));
+    }
+  }
 }
 function ok(cond, label, detail) {
   results.push({ label, pass: !!cond, detail: detail === undefined ? '' : String(detail) });
@@ -443,8 +449,11 @@ async function main() {
        注意：adb shell 会自行拆分参数，需把整条命令作为一个字符串传给 sh -c。 */
     function countInLog(pattern, extraArgs) {
       try {
-        const head = (extraArgs || []).concat(['logcat -d']).join(' ');
-        const cmd = head + " | grep -c '" + pattern.replace(/'/g, "") + "'";
+        /* GZ-RB-031：Android 17（API 37）的 adbd 会把每条 shell 命令写进主缓冲区，
+           命令文本本身含 grep 模式（如 Process: com.gongzhang），自匹配会把 adbd
+           的两行回显算成崩溃。这里排除 adbd 行，并要求完整包名。 */
+        const head = (extraArgs && extraArgs.length ? extraArgs : ['logcat -d']).join(' ');
+        const cmd = head + " | grep -v ' adbd ' | grep -c '" + pattern.replace(/'/g, "") + "'";
         const r = execFileSync(ADB, ['shell', cmd], { encoding: 'utf8', timeout: 60000 }).trim();
         const n = parseInt(r, 10);
         return isNaN(n) ? 0 : n;
@@ -453,9 +462,9 @@ async function main() {
     /* GZ-RB-030：logcat 是整机缓冲区，含其他进程与本应用无关的历史崩溃
        （实测华为设备上 com.huawei.iaware 会反复报 FATAL）。
        必须按 Process: 包名过滤，否则会误判本应用崩溃。 */
-    const fatal = countInLog('Process: com.gongzhang');
-    const anr = countInLog('ANR in com.gongzhang');
-    const crashLines = countInLog('Process: com.gongzhang', ['logcat -d -b crash']);
+    const fatal = countInLog('Process: com.gongzhang.app, PID:');
+    const anr = countInLog('ANR in com.gongzhang.app');
+    const crashLines = countInLog('Process: com.gongzhang.app, PID:', ['logcat -d -b crash']);
     ok(fatal === 0, 'L11.1 本应用无 FATAL EXCEPTION', fatal);
     ok(anr === 0, 'L11.2 无 ANR', anr);
     ok(crashLines === 0, 'L11.3 本应用 crash 记录为空', crashLines + ' 行');

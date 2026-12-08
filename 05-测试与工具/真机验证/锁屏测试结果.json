@@ -1,9 +1,9 @@
 {
   "device": {
-    "model": "OCE-AN10",
-    "android": "12",
-    "sdk": "31",
-    "serial": "UJN0221727003641"
+    "model": "24129PN74C",
+    "android": "17",
+    "sdk": "37",
+    "serial": "adb-6625fe3a-hDlO3e._adb-tls-connect._tcp"
   },
   "deviceSecure": true,
   "total": 67,
@@ -108,7 +108,7 @@
     {
       "label": "L5.2 第 3 次失败触发冷却窗口",
       "pass": true,
-      "detail": "until=2026-12-08T12:06:22.311Z"
+      "detail": "until=2026-12-08T12:43:28.821Z"
     },
     {
       "label": "L5.3 冷却时长为 30 秒",
@@ -208,7 +208,7 @@
     {
       "label": "L12.3 冷启动完成（进程已重建）",
       "pass": true,
-      "detail": "PID=14630"
+      "detail": "PID=26127"
     },
     {
       "label": "L12.4 冷启动后 appPinLength() 仍为 6",
@@ -347,5 +347,5 @@
     }
   ],
   "consoleErrors": [],
-  "at": "2026-12-08T12:06:21.895Z"
+  "at": "2026-12-08T12:44:31.325Z"
 }
