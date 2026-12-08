@@ -38,7 +38,6 @@ import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
-import android.app.DownloadManager;
 import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -459,9 +458,20 @@ public class MainActivity extends Activity {
         }
 
         /* GZ-RB-042：每页一份独立 HTML（JS 用 \u0001 连接），逐页加载后直接绘制到
-           PdfDocument，不依赖 WebView 滚动与系统打印对话框，保存路径固定。 */
+           PdfDocument，不依赖 WebView 滚动与系统打印对话框。
+           GZ-RB-043：save=true 落下载目录；share=true 落 cache/share 并打开系统分享。 */
         @JavascriptInterface
         public boolean savePdf(final String pagesHtml, final String fileName, final int pageCount) {
+            return startPdf(pagesHtml, fileName, pageCount, false);
+        }
+
+        @JavascriptInterface
+        public boolean sharePdf(final String pagesHtml, final String fileName, final int pageCount) {
+            return startPdf(pagesHtml, fileName, pageCount, true);
+        }
+
+        private boolean startPdf(final String pagesHtml, final String fileName, final int pageCount,
+                                 final boolean share) {
             final String name = (fileName == null || fileName.isEmpty()) ? "结算单.pdf" : fileName;
             final int pages = Math.max(1, pageCount);
             final String[] docs = (pagesHtml == null ? "" : pagesHtml).split("\u0001", -1);
@@ -471,7 +481,7 @@ public class MainActivity extends Activity {
                         ensurePrintWeb();
                         File tmp = new File(getCacheDir(), "gzpdf-" + System.currentTimeMillis() + ".pdf");
                         renderPage(docs, name, 0, pages, new PdfDocument(), tmp,
-                                new Handler(Looper.getMainLooper()));
+                                new Handler(Looper.getMainLooper()), share);
                     } catch (Exception e) {
                         evaluate("GZ.onPdfFail&&GZ.onPdfFail('PDF 服务不可用')");
                     }
@@ -504,14 +514,32 @@ public class MainActivity extends Activity {
 
         private void renderPage(final String[] docs, final String name, final int pageIndex,
                                 final int pages, final PdfDocument doc, final File tmp,
-                                final Handler handler) {
+                                final Handler handler, final boolean share) {
             if (pageIndex >= pages) {
                 try {
                     FileOutputStream os = new FileOutputStream(tmp);
                     doc.writeTo(os);
                     os.close();
                     doc.close();
-                    publishPdf(tmp, name);
+                    if (share) {
+                        File dir = new File(getCacheDir(), "share");
+                        if (!dir.exists()) dir.mkdirs();
+                        File target = new File(dir, name.replace("/", "_").replace("\\", "_"));
+                        FileInputStream in = new FileInputStream(tmp);
+                        FileOutputStream out = new FileOutputStream(target);
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        in.close(); out.close();
+                        tmp.delete();
+                        if (!shareUri(target, name)) {
+                            evaluate("GZ.onPdfFail&&GZ.onPdfFail('没有可用的分享应用')");
+                        } else {
+                            evaluate("GZ.onPdfShared&&GZ.onPdfShared()");
+                        }
+                    } else {
+                        publishPdf(tmp, name);
+                    }
                 } catch (Exception e) {
                     try { doc.close(); } catch (Exception ignored) {}
                     tmp.delete();
@@ -538,7 +566,7 @@ public class MainActivity extends Activity {
                             } catch (Exception e) {
                                 /* 单页绘制失败不阻断后续页 */
                             }
-                            renderPage(docs, name, pageIndex + 1, pages, doc, tmp, handler);
+                            renderPage(docs, name, pageIndex + 1, pages, doc, tmp, handler, share);
                         }
                     }, 280);
                 }
@@ -586,15 +614,44 @@ public class MainActivity extends Activity {
             }
         }
 
-        /* GZ-RB-042：「我的 · 导出文件位置」一键打开系统下载目录；不支持的设备返回 false */
+        /* GZ-RB-043：Excel / CSV 等导出文件分享（写 cache/share 后打开系统分享） */
         @JavascriptInterface
-        public boolean openDownloads() {
+        public boolean shareFile(String name, String base64, String mime) {
             try {
-                Intent i = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(i);
+                String safe = (name == null || name.isEmpty() ? "导出文件" : name)
+                        .replace("/", "_").replace("\\", "_");
+                File dir = new File(getCacheDir(), "share");
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, safe);
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                FileOutputStream os = new FileOutputStream(f);
+                os.write(bytes);
+                os.close();
+                return shareUri(f, safe);
+            } catch (Exception e) { return false; }
+        }
+
+        private boolean shareUri(File f, String name) {
+            try {
+                if (f == null || !f.exists()) return false;
+                Uri uri = Uri.parse("content://" + ShareProvider.AUTHORITY + "/" + Uri.encode(f.getName()));
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType(mimeOf(f.getName()));
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.putExtra(Intent.EXTRA_SUBJECT, name);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(send, "分享到"));
                 return true;
             } catch (Exception e) { return false; }
+        }
+
+        private String mimeOf(String name) {
+            String n = name == null ? "" : name.toLowerCase();
+            if (n.endsWith(".pdf")) return "application/pdf";
+            if (n.endsWith(".xlsx")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            if (n.endsWith(".csv")) return "text/csv";
+            if (n.endsWith(".gzj") || n.endsWith(".gzjx") || n.endsWith(".json")) return "application/json";
+            return "application/octet-stream";
         }
 
         @JavascriptInterface

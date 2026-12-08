@@ -220,14 +220,20 @@
     return '结算单_' + party + '_' + c.serial;
   }
 
+  function toBase64(blob) {
+    return blob.arrayBuffer().then(function (buf) {
+      var bytes = new Uint8Array(buf), bin = '', step = 0x8000;
+      for (var i = 0; i < bytes.length; i += step) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+      }
+      return btoa(bin);
+    });
+  }
+
   function downloadFile(name, blob) {
     if (window.AndroidBridge && window.AndroidBridge.saveFile && blob.arrayBuffer) {
-      blob.arrayBuffer().then(function (buf) {
-        var bytes = new Uint8Array(buf), bin = '', step = 0x8000;
-        for (var i = 0; i < bytes.length; i += step) {
-          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
-        }
-        window.AndroidBridge.saveFile(name, btoa(bin), blob.type || 'application/octet-stream');
+      toBase64(blob).then(function (b64) {
+        window.AndroidBridge.saveFile(name, b64, blob.type || 'application/octet-stream');
         U.toast('已保存到下载目录：' + name);
       });
       return;
@@ -241,21 +247,42 @@
     U.toast('已导出：' + name);
   }
 
+  /* GZ-RB-043：优先分享（微信/QQ/短信等由系统选择器列出）；无分享能力时回退保存 */
+  function shareOrSave(name, blob) {
+    if (window.AndroidBridge && window.AndroidBridge.shareFile && blob.arrayBuffer) {
+      toBase64(blob).then(function (b64) {
+        var ok = false;
+        try { ok = window.AndroidBridge.shareFile(name, b64, blob.type || 'application/octet-stream'); } catch (e) {}
+        if (ok) U.toast('已打开分享：' + name);
+        else downloadFile(name, blob);
+      });
+      return;
+    }
+    downloadFile(name, blob);
+  }
+
   function printReceipt() {
     if (!exportCtx) return;
     var docs = receiptPages(exportCtx);
     var name = fileBase(exportCtx) + '.pdf';
-    if (window.AndroidBridge && window.AndroidBridge.savePdf) {
+    if (window.AndroidBridge && window.AndroidBridge.sharePdf) {
       try {
         U.toast('正在生成 PDF…');
-        var ok = window.AndroidBridge.savePdf(docs.join('\u0001'), name, docs.length);
-        if (!ok) U.toast('PDF 服务不可用，请改用 Excel / CSV 导出', 'err');
+        var ok = window.AndroidBridge.sharePdf(docs.join('\u0001'), name, docs.length);
+        if (!ok) U.toast('分享服务不可用', 'err');
+      } catch (e) { U.toast('PDF 生成失败：' + e.message, 'err'); }
+      return;
+    }
+    if (window.AndroidBridge && window.AndroidBridge.savePdf) {
+      try {
+        var ok2 = window.AndroidBridge.savePdf(docs.join('\u0001'), name, docs.length);
+        if (!ok2) U.toast('PDF 服务不可用', 'err');
       } catch (e) { U.toast('PDF 导出失败：' + e.message, 'err'); }
       return;
     }
     /* 浏览器预览环境：无原生桥时退回打印对话框 */
     var w = window.open('', '_blank');
-    if (!w) { U.toast('当前环境不支持 PDF 导出，请改用 Excel / CSV', 'err'); return; }
+    if (!w) { U.toast('当前环境不支持 PDF 导出', 'err'); return; }
     var merged = docs.map(function (h) {
       return h.replace(/^[\s\S]*<body>/, '').replace(/<\/body>[\s\S]*$/, '');
     }).join('');
@@ -269,8 +296,8 @@
     if (!exportCtx) return;
     try {
       var bytes = GZ.xlsx.build([{ name: '结算单', rows: exportRows(exportCtx) }]);
-      downloadFile(fileBase(exportCtx) + '.xlsx', new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    } catch (e) { U.toast('Excel 导出失败：' + e.message, 'err'); }
+      shareOrSave(fileBase(exportCtx) + '.xlsx', new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    } catch (e) { U.toast('Excel 生成失败：' + e.message, 'err'); }
   }
 
   function exportCsv() {
@@ -283,12 +310,13 @@
           return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
         }).join(',');
       }).join('\r\n');
-      downloadFile(fileBase(exportCtx) + '.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    } catch (e) { U.toast('CSV 导出失败：' + e.message, 'err'); }
+      shareOrSave(fileBase(exportCtx) + '.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    } catch (e) { U.toast('CSV 生成失败：' + e.message, 'err'); }
   }
 
+  GZ.onPdfShared = function () { U.toast('已打开分享，可发送到微信 / QQ / 短信'); };
   GZ.onPdfSaved = function (path) { U.toast('PDF 已保存到 ' + path); };
-  GZ.onPdfFail = function (msg) { U.toast('PDF 导出失败：' + msg, 'err'); };
+  GZ.onPdfFail = function (msg) { U.toast('PDF 生成失败：' + msg, 'err'); };
 
   GZ.action('print-settlement', function (el) {
     var st = GZ.store.stl(el.getAttribute('data-arg'));
@@ -302,11 +330,11 @@
     };
     U.sheet({
       title: '导出结算单',
-      desc: '文件固定保存到系统「下载」目录，不询问保存位置；PDF 含页眉、页码与末页签名栏。',
+      desc: '生成后打开系统分享，可发送到微信、QQ、短信等；PDF 含页眉、页码与末页签名栏。',
       body: '<div style="display:grid;gap:8px;margin-top:14px">' +
-        opt('pdf', '导出 PDF', 'A4 分页，每页页眉，最后一页带签名栏') +
-        opt('xlsx', '导出 Excel', '.xlsx，一行一项，可直接对账') +
-        opt('csv', '导出 CSV', 'UTF-8，Excel / WPS 可直接打开') +
+        opt('pdf', '导出并分享 PDF', 'A4 分页，每页页眉，最后一页带签名栏') +
+        opt('xlsx', '导出并分享 Excel', '.xlsx，一行一项，可直接对账') +
+        opt('csv', '导出并分享 CSV', 'UTF-8，Excel / WPS 可直接打开') +
         '</div>',
       actions: [{ key: 'no', label: '取消', cls: 'btn--ghost', run: function () {} }],
       onAction: function (key) {

@@ -29,6 +29,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- GZ-RB-043：导出文件分享（content:// 授权给微信/QQ/短信等） -->
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="com.gongzhang.app.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>
 
