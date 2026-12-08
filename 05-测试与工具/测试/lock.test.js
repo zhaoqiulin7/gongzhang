@@ -85,6 +85,8 @@ console.log('2. store：设置 / 校验 / 清除专属密码');
   eq(la2.mode, 'BOTH', '首次设置后模式自动升为 BOTH');
   ok(!!la2.appSalt && !!la2.appHash, '盐与哈希均已写入');
   eq(la2.appHash.length > 0, true, '哈希非空');
+  eq(la2.appLen, 6, '记录密码位数 6');
+  eq(GZ.store.appPinLength(), 6, 'appPinLength 返回 6');
   eq(await GZ.store.verifyAppPin('246810'), true, '正确密码校验通过');
   eq(await GZ.store.verifyAppPin('246811'), false, '错误密码校验失败');
   eq(await GZ.store.verifyAppPin(''), false, '空密码校验失败');
@@ -98,7 +100,19 @@ console.log('2. store：设置 / 校验 / 清除专属密码');
   eq(la3.appEnabled, false, '清除后标记为未启用');
   eq(la3.mode, 'SYSTEM', '清除后模式回落 SYSTEM');
   eq(la3.appHash, null, '清除后哈希置空');
+  eq(la3.appLen, null, '清除后长度置空');
+  eq(GZ.store.appPinLength(), null, '清除后长度为 null');
   eq(await GZ.store.verifyAppPin('246810'), false, '清除后校验失败');
+}
+
+console.log('2b. store：不同长度的密码均记录正确位数');
+{
+  const { GZ } = load();
+  for (const pwd of ['1234', '12345', '123456', '12345678']) {
+    await GZ.store.setAppPin(pwd);
+    eq(GZ.store.appPinLength(), pwd.length, pwd.length + ' 位密码记录位数正确');
+    eq(await GZ.store.verifyAppPin(pwd), true, pwd.length + ' 位密码校验通过');
+  }
 }
 
 console.log('3. store：模式切换约束');
@@ -123,16 +137,19 @@ console.log('4. 迁移：明文剥离与弱默认值处理');
   seed.settings.lockPin = '5678';
   const { GZ } = load(JSON.stringify(seed));
   const db = GZ.store.get();
-  eq(db.meta.schema_version, 7, 'schema_version 升到 7');
+  eq(db.meta.schema_version, 8, 'schema_version 升到 8');
   ok(!('lockPin' in db.settings), '明文 lockPin 已剥离');
   eq(db.settings.lockAuth.appEnabled, true, '用户设置的密码被识别');
   eq(db.settings.lockAuth.mode, 'BOTH', '迁移为 BOTH');
+  eq(db.settings.lockAuth.appLen, 4, '旧 4 位 PIN 回填 appLen=4');
   /* 异步补算哈希 */
   const done = await GZ.store.resolveLegacyPin();
   eq(done, true, '异步补算哈希成功');
   const la = GZ.store.lockAuth();
   ok(!!la.appHash && !!la.appSalt, '补算后有盐与哈希');
   ok(!la._legacyPin, '旧明文已从 lockAuth 中清除');
+  eq(la.appLen, 4, '补算后长度仍为 4');
+  eq(GZ.store.appPinLength(), 4, 'appPinLength 返回 4');
   eq(await GZ.store.verifyAppPin('5678'), true, '迁移后旧密码仍可登录');
   eq(await GZ.store.verifyAppPin('1234'), false, '迁移后其它密码不可登录');
 }

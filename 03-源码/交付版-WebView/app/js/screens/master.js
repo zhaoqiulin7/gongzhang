@@ -209,7 +209,8 @@
         if (v2 == null) return;
         if (String(v2).trim() !== pwd) { U.toast('两次输入不一致，已取消', 'err'); return; }
         GZ.store.setAppPin(pwd).then(function () {
-          U.toast(la.appEnabled ? '账本密码已更新' : '账本密码已设置');
+          /* 告知位数：用户日后核对密码长度时用得上 */
+          U.toast((la.appEnabled ? '账本密码已更新' : '账本密码已设置') + '（' + pwd.length + ' 位）');
           GZ.reload();
         });
       });

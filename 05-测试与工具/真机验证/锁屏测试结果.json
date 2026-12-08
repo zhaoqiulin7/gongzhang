@@ -6,8 +6,8 @@
     "serial": "970c4e0a"
   },
   "deviceSecure": true,
-  "total": 41,
-  "pass": 41,
+  "total": 67,
+  "pass": 67,
   "fail": 0,
   "results": [
     {
@@ -91,9 +91,9 @@
       "detail": ""
     },
     {
-      "label": "L4.1 密码点支持 4–8 位",
+      "label": "L4.1 密码点位数 = 已设密码长度",
       "pass": true,
-      "detail": "dots=8"
+      "detail": "dots=6"
     },
     {
       "label": "L4.2 正确密码可通过校验",
@@ -108,7 +108,7 @@
     {
       "label": "L5.2 第 3 次失败触发冷却窗口",
       "pass": true,
-      "detail": "until=2026-12-08T04:47:17.968Z"
+      "detail": "until=2026-12-08T07:33:15.871Z"
     },
     {
       "label": "L5.3 冷却时长为 30 秒",
@@ -196,6 +196,136 @@
       "detail": ""
     },
     {
+      "label": "L12.1 appPinLength() 返回已设密码位数",
+      "pass": true,
+      "detail": "appLen=6"
+    },
+    {
+      "label": "L12.2 lockAuth.appLen 已写入库",
+      "pass": true,
+      "detail": "{\"appLen\":6,\"enabled\":true}"
+    },
+    {
+      "label": "L12.3 冷启动完成（进程已重建）",
+      "pass": true,
+      "detail": "PID=31715"
+    },
+    {
+      "label": "L12.4 冷启动后 appPinLength() 仍为 6",
+      "pass": true,
+      "detail": "appLen=6"
+    },
+    {
+      "label": "L12.5 密码点位数 = 已设密码长度",
+      "pass": true,
+      "detail": "dots=6"
+    },
+    {
+      "label": "L12.6 副标题标明密码位数",
+      "pass": true,
+      "detail": "仅工账密码可用，用于打开工账（6 位）"
+    },
+    {
+      "label": "L12.7 输入到第 4 位时输入未被中断",
+      "pass": true,
+      "detail": "filled=4"
+    },
+    {
+      "label": "L12.8 输入到第 4 位不出现错误提示",
+      "pass": true,
+      "detail": "err=\"密码错误，请重试\""
+    },
+    {
+      "label": "L12.9 输入到第 5 位仍可继续输入",
+      "pass": true,
+      "detail": "filled=5"
+    },
+    {
+      "label": "L12.10 输入到第 5 位不出现错误提示",
+      "pass": true,
+      "detail": "err=\"密码错误，请重试\""
+    },
+    {
+      "label": "L12.11 第 6 位自动提交并解锁",
+      "pass": true,
+      "detail": "{\"unlocked\":true,\"hash\":\"#/home\"}"
+    },
+    {
+      "label": "L12.12 4 位密码的点数为 4",
+      "pass": true,
+      "detail": "dots=4"
+    },
+    {
+      "label": "L12.13 4 位密码第 4 位不报错",
+      "pass": true,
+      "detail": "err=\"\""
+    },
+    {
+      "label": "L12.14 4 位密码第 4 位自动提交并解锁",
+      "pass": true,
+      "detail": "{\"unlocked\":true,\"hash\":\"#/home\"}"
+    },
+    {
+      "label": "L12.15 8 位密码的点数为 8",
+      "pass": true,
+      "detail": "dots=8"
+    },
+    {
+      "label": "L12.16 8 位密码第 4 位输入不中断",
+      "pass": true,
+      "detail": "{\"d\":\"7\",\"filled\":4,\"errOn\":false,\"err\":\"密码错误，请重试\",\"toast\":\"已解锁\",\"hash\":\"#/unlock?state=password\",\"unlocked\":false}"
+    },
+    {
+      "label": "L12.17 8 位密码第 7 位仍未提交",
+      "pass": true,
+      "detail": "{\"d\":\"2\",\"filled\":7,\"errOn\":false,\"err\":\"密码错误，请重试\",\"toast\":\"已解锁\",\"hash\":\"#/unlock?state=password\",\"unlocked\":false}"
+    },
+    {
+      "label": "L12.18 8 位密码第 8 位自动提交并解锁",
+      "pass": true,
+      "detail": "{\"unlocked\":true,\"hash\":\"#/home\"}"
+    },
+    {
+      "label": "L12.19 未输满点「确定」给出位数提示",
+      "pass": true,
+      "detail": "toast=\"密码为 8 位，请输完\""
+    },
+    {
+      "label": "L12.20 未输满点「确定」不计入失败次数",
+      "pass": true,
+      "detail": "fails=0"
+    },
+    {
+      "label": "L12.21 未输满点「确定」不解锁",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L12.22 appLen 未知时 appPinLength() 返回 null",
+      "pass": true,
+      "detail": "len=null"
+    },
+    {
+      "label": "L12.23 长度未知时点数用上限 8",
+      "pass": true,
+      "detail": "dots=8"
+    },
+    {
+      "label": "L12.24 长度未知时提供「确定」显式提交入口",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "L12.25 长度未知时输入满 6 位不自动提交",
+      "pass": true,
+      "detail": "{\"hash\":\"#/unlock?state=password\",\"unlocked\":false,\"filled\":6}"
+    },
+    {
+      "label": "L12.26 长度未知时点「确定」可提交并解锁",
+      "pass": true,
+      "detail": "{\"unlocked\":true,\"hash\":\"#/home\"}"
+    },
+    {
       "label": "L11.1 无 FATAL EXCEPTION",
       "pass": true,
       "detail": "0"
@@ -217,5 +347,5 @@
     }
   ],
   "consoleErrors": [],
-  "at": "2026-12-08T04:46:52.397Z"
+  "at": "2026-12-08T07:33:14.334Z"
 }

@@ -38,6 +38,9 @@ let ws, msgId = 0;
 const pending = new Map();
 const consoleErrors = [];
 const results = [];
+/* GZ-RB-027：Node 18+ 内置 WebSocket（冷启动重连时复用） */
+const WebSocketImpl = typeof WebSocket !== 'undefined' ? WebSocket : null;
+if (!WebSocketImpl) { console.error('需要 Node 18+（内置 WebSocket）'); process.exit(1); }
 
 function send(method, params) {
   return new Promise((res, rej) => {
@@ -68,13 +71,66 @@ function ok(cond, label, detail) {
   console.log((cond ? '  OK   ' : '  FAIL ') + label + (detail !== undefined ? '  → ' + detail : ''));
 }
 
+/* GZ-RB-027：冷启动 = 杀进程 + 重新拉起 + 重建 CDP 连接。
+   杀进程会清掉 sessionStorage（解锁态），这正是真实冷启动的样子。 */
+async function coldStart() {
+  adb(['shell', 'am', 'force-stop', 'com.gongzhang.app']);
+  await sleep(1500);
+  try {
+    execFileSync(ADB, ['shell', 'monkey', '-p', 'com.gongzhang.app', '-c', 'android.intent.category.LAUNCHER', '1'],
+      { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'ignore', 'ignore'] });
+  } catch (e) { /* monkey 退出码不参与判定 */ }
+  await sleep(5000);
+  const pid = adb(['shell', 'pidof', 'com.gongzhang.app']);
+  try { adb(['forward', '--remove', 'tcp:' + PORT]); } catch (e) {}
+  adb(['forward', 'tcp:' + PORT, 'localabstract:webview_devtools_remote_' + pid]);
+  await sleep(1500);
+  const list2 = await httpJSON('/json');
+  const page2 = (list2 || []).find(t => t.type === 'page' && /index\.html/.test(t.url));
+  if (!page2) throw new Error('冷启动后没有可调试的页面');
+  ws.close();
+  ws = new WebSocketImpl(page2.webSocketDebuggerUrl);
+  await new Promise((res, rej) => {
+    ws.addEventListener('open', res);
+    ws.addEventListener('error', rej);
+  });
+  ws.addEventListener('message', ev3 => {
+    const m = JSON.parse(typeof ev3.data === 'string' ? ev3.data : ev3.data.toString());
+    if (m.id && pending.has(m.id)) {
+      const p = pending.get(m.id); pending.delete(m.id);
+      if (m.error) p.rej(new Error(m.error.message)); else p.res(m.result);
+    } else if (m.method === 'Runtime.exceptionThrown') {
+      consoleErrors.push(JSON.stringify(m.params.exceptionDetails || {}));
+    }
+  });
+  await send('Runtime.enable');
+  await send('Page.enable');
+  return pid;
+}
+
+/* GZ-RB-027：逐位点击数字键，返回每一步的观测快照。
+   used[i] = 该位点击后的 {filled 已填位数, errOn 错误提示是否点亮, hash 当前路由, toast 提示文案} */
+async function typePin(seq) {
+  const trace = [];
+  for (const d of seq) {
+    await ev("var b=document.querySelector('[data-act=\"pin-key\"][data-arg=\"" + d + "\"]');if(b)b.click();return 1");
+    await sleep(320);
+    const s = JSON.parse(await ev(
+      "var err=document.getElementById('pin-err');var t=document.getElementById('gz-toast');" +
+      "return JSON.stringify({filled:document.querySelectorAll('#pin-dots i.on').length," +
+      "errOn:err?err.classList.contains('on'):false,err:err?(err.textContent||''):''," +
+      "toast:t?(t.textContent||''):'',hash:location.hash," +
+      "unlocked:sessionStorage.getItem('gz.unlocked')==='1'})"));
+    trace.push({ d, ...s });
+  }
+  return trace;
+}
+
 async function main() {
   /* 连接 CDP */
   const list = await httpJSON('/json');
   const page = (list || []).find(t => t.type === 'page' && /index\.html/.test(t.url));
   if (!page) throw new Error('没有可调试的页面，先启动 App 并 adb forward');
-  const WebSocketImpl = typeof WebSocket !== 'undefined' ? WebSocket : null;
-  if (!WebSocketImpl) throw new Error('需要 Node 18+（内置 WebSocket）');
   ws = new WebSocketImpl(page.webSocketDebuggerUrl);
   await new Promise((res, rej) => {
     ws.addEventListener('open', res);
@@ -161,7 +217,8 @@ async function main() {
   {
     await go('unlock?state=password', 600);
     const dots = await ev("return document.querySelectorAll('#pin-dots i').length");
-    ok(dots === 8, 'L4.1 密码点支持 4–8 位', 'dots=' + dots);
+    /* GZ-RB-027 修复项：点数按已设密码长度渲染（L2 设的是 6 位 '246810'） */
+    ok(dots === 6, 'L4.1 密码点位数 = 已设密码长度', 'dots=' + dots);
     /* 用 store 校验模拟：直接调 verifyAppPin 验证逻辑正确性 */
     const v = await ev("return GZ.store.verifyAppPin('246810').then(function(x){return x})");
     ok(v === true, 'L4.2 正确密码可通过校验');
@@ -261,6 +318,122 @@ async function main() {
     await sleep(400);
     const allowed = await ev("return location.hash.indexOf('export')>=0");
     ok(allowed === true, 'L10.2 已解锁时导出页可达');
+  }
+
+  console.log('\n== L12 长密码输入与提交时机（GZ-RB-027 修复项） ==');
+  {
+    /* ── L12.1 已设密码的位数被持久化 ── */
+    await ev("return GZ.store.setAppPin('135790')");
+    const len = await ev("return GZ.store.appPinLength()");
+    ok(len === 6, 'L12.1 appPinLength() 返回已设密码位数', 'appLen=' + len);
+    const rawLen = await ev("var a=GZ.store.lockAuth();return JSON.stringify({appLen:a.appLen,enabled:a.appEnabled})");
+    ok(JSON.parse(rawLen).appLen === 6, 'L12.2 lockAuth.appLen 已写入库', rawLen);
+
+    /* ── L12.3 冷启动后长度仍在（跨进程持久化） ── */
+    await ev("GZ.store.get().settings.lock=true;GZ.store.save();return 1");
+    const pid = await coldStart();
+    ok(!!pid, 'L12.3 冷启动完成（进程已重建）', 'PID=' + pid);
+    const lenAfter = await ev("return GZ.store.appPinLength()");
+    ok(lenAfter === 6, 'L12.4 冷启动后 appPinLength() 仍为 6', 'appLen=' + lenAfter);
+
+    /* ── L12.5 密码点位数按已设长度渲染 ── */
+    await ev("GZ.go('unlock?state=password');GZ.render();return 1");
+    await sleep(800);
+    const dots = await ev("return document.querySelectorAll('#pin-dots i').length");
+    ok(dots === 6, 'L12.5 密码点位数 = 已设密码长度', 'dots=' + dots);
+    const sub = await ev("var e=document.querySelector('.lock--pwd .lk-s');return e?e.textContent:''");
+    ok(/6\s*位/.test(sub), 'L12.6 副标题标明密码位数', sub);
+
+    /* ── L12.7 逐位输入：第 4 位不提前报错，第 6 位自动提交并解锁 ── */
+    const trace = await typePin(['1', '3', '5', '7', '9', '0']);
+    const at4 = trace[3], at5 = trace[4], at6 = trace[5];
+    ok(at4.filled === 4, 'L12.7 输入到第 4 位时输入未被中断', 'filled=' + at4.filled);
+    ok(at4.errOn === false, 'L12.8 输入到第 4 位不出现错误提示', 'err="' + at4.err + '"');
+    ok(at5.filled === 5, 'L12.9 输入到第 5 位仍可继续输入', 'filled=' + at5.filled);
+    ok(at5.errOn === false, 'L12.10 输入到第 5 位不出现错误提示', 'err="' + at5.err + '"');
+    await sleep(700);
+    const final = JSON.parse(await ev(
+      "return JSON.stringify({unlocked:sessionStorage.getItem('gz.unlocked')==='1',hash:location.hash})"));
+    ok(final.unlocked === true && /#\/home/.test(final.hash), 'L12.11 第 6 位自动提交并解锁', JSON.stringify(final));
+    await shot('L12-6位密码自动提交');
+
+    /* ── L12.12 4 位密码不回退 ── */
+    await ev("try{sessionStorage.clear()}catch(e){};return GZ.store.setAppPin('1234')");
+    await ev("GZ.go('unlock?state=password');GZ.render();return 1");
+    await sleep(700);
+    const dots4 = await ev("return document.querySelectorAll('#pin-dots i').length");
+    ok(dots4 === 4, 'L12.12 4 位密码的点数为 4', 'dots=' + dots4);
+    const t4 = await typePin(['1', '2', '3', '4']);
+    ok(t4[3].errOn === false, 'L12.13 4 位密码第 4 位不报错', 'err="' + t4[3].err + '"');
+    await sleep(700);
+    const fin4 = JSON.parse(await ev(
+      "return JSON.stringify({unlocked:sessionStorage.getItem('gz.unlocked')==='1',hash:location.hash})"));
+    ok(fin4.unlocked === true, 'L12.14 4 位密码第 4 位自动提交并解锁', JSON.stringify(fin4));
+
+    /* ── L12.15 8 位密码走满 8 位才提交 ── */
+    await ev("try{sessionStorage.clear()}catch(e){};return GZ.store.setAppPin('13579024')");
+    await ev("GZ.go('unlock?state=password');GZ.render();return 1");
+    await sleep(700);
+    const dots8 = await ev("return document.querySelectorAll('#pin-dots i').length");
+    ok(dots8 === 8, 'L12.15 8 位密码的点数为 8', 'dots=' + dots8);
+    const t8 = await typePin(['1', '3', '5', '7', '9', '0', '2', '4']);
+    ok(t8[3].errOn === false && t8[3].filled === 4, 'L12.16 8 位密码第 4 位输入不中断', JSON.stringify(t8[3]));
+    ok(t8[6].errOn === false && t8[6].filled === 7, 'L12.17 8 位密码第 7 位仍未提交', JSON.stringify(t8[6]));
+    await sleep(700);
+    const fin8 = JSON.parse(await ev(
+      "return JSON.stringify({unlocked:sessionStorage.getItem('gz.unlocked')==='1',hash:location.hash})"));
+    ok(fin8.unlocked === true, 'L12.18 8 位密码第 8 位自动提交并解锁', JSON.stringify(fin8));
+
+    /* ── L12.19 未输满时点「确定」：给出提示且不计入失败次数 ── */
+    await ev("try{sessionStorage.clear()}catch(e){};try{localStorage.removeItem('gz.lock.v1')}catch(e){};return 1");
+    await ev("GZ.go('unlock?state=password');GZ.render();return 1");
+    await sleep(700);
+    await ev("var b=document.querySelector('[data-act=\"pin-key\"][data-arg=\"1\"]');if(b)b.click();return 1");
+    await ev("var b=document.querySelector('[data-act=\"pin-key\"][data-arg=\"3\"]');if(b)b.click();return 1");
+    await sleep(250);
+    await ev("var b=document.querySelector('[data-act=\"pin-ok\"]');if(b)b.click();return 1");
+    await sleep(400);
+    const okState = JSON.parse(await ev(
+      "var t=document.getElementById('gz-toast');var lock=JSON.parse(localStorage.getItem('gz.lock.v1')||'{}');" +
+      "return JSON.stringify({toast:t?(t.textContent||''):'',fails:lock.fails||0," +
+      "unlocked:sessionStorage.getItem('gz.unlocked')==='1',hash:location.hash})"));
+    ok(/位/.test(okState.toast), 'L12.19 未输满点「确定」给出位数提示', 'toast="' + okState.toast + '"');
+    ok(okState.fails === 0, 'L12.20 未输满点「确定」不计入失败次数', 'fails=' + okState.fails);
+    ok(okState.unlocked === false, 'L12.21 未输满点「确定」不解锁');
+
+    /* ── L12.22 降级路径：appLen 未知时点「确定」可提交 ── */
+    /* 模拟历史库（跑过 v7、无 appLen 线索）：密码是 6 位，但库里没有长度记录 */
+    await ev("return GZ.store.setAppPin('135790')");
+    await ev("var la=GZ.store.lockAuth();la.appLen=null;GZ.store.save();return 1");
+    await ev("GZ.go('unlock?state=password');GZ.render();return 1");
+    await sleep(700);
+    const unk = JSON.parse(await ev(
+      "var e=document.querySelector('.lock--pwd .lk-s');" +
+      "return JSON.stringify({len:GZ.store.appPinLength(),dots:document.querySelectorAll('#pin-dots i').length," +
+      "sub:e?e.textContent:'',hasOk:!!document.querySelector('[data-act=\"pin-ok\"]')})"));
+    ok(unk.len === null, 'L12.22 appLen 未知时 appPinLength() 返回 null', 'len=' + unk.len);
+    ok(unk.dots === 8, 'L12.23 长度未知时点数用上限 8', 'dots=' + unk.dots);
+    ok(unk.hasOk === true, 'L12.24 长度未知时提供「确定」显式提交入口');
+    await ev("var b=document.querySelector('[data-act=\"pin-key\"][data-arg=\"1\"]');if(b)b.click();return 1");
+    await ev("var b=document.querySelector('[data-act=\"pin-key\"][data-arg=\"3\"]');if(b)b.click();return 1");
+    await ev("var b=document.querySelector('[data-act=\"pin-key\"][data-arg=\"5\"]');if(b)b.click();return 1");
+    await ev("var b=document.querySelector('[data-act=\"pin-key\"][data-arg=\"7\"]');if(b)b.click();return 1");
+    await ev("var b=document.querySelector('[data-act=\"pin-key\"][data-arg=\"9\"]');if(b)b.click();return 1");
+    await ev("var b=document.querySelector('[data-act=\"pin-key\"][data-arg=\"0\"]');if(b)b.click();return 1");
+    await sleep(400);
+    const preSubmit = JSON.parse(await ev(
+      "return JSON.stringify({hash:location.hash,unlocked:sessionStorage.getItem('gz.unlocked')==='1'," +
+      "filled:document.querySelectorAll('#pin-dots i.on').length})"));
+    ok(preSubmit.unlocked === false && /unlock/.test(preSubmit.hash),
+      'L12.25 长度未知时输入满 6 位不自动提交', JSON.stringify(preSubmit));
+    await ev("var b=document.querySelector('[data-act=\"pin-ok\"]');if(b)b.click();return 1");
+    await sleep(1200);
+    const finUnk = JSON.parse(await ev(
+      "return JSON.stringify({unlocked:sessionStorage.getItem('gz.unlocked')==='1',hash:location.hash})"));
+    ok(finUnk.unlocked === true, 'L12.26 长度未知时点「确定」可提交并解锁', JSON.stringify(finUnk));
+    await shot('L12-确定键提交');
+    /* 恢复常规状态（appLen 重新写回），避免污染后续运行 */
+    await ev("return GZ.store.setAppPin('246810')");
   }
 
   console.log('\n== L11 崩溃与 JS 错误扫描 ==');

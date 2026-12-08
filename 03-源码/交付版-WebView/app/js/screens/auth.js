@@ -281,7 +281,7 @@
         GZ.store.setAppPin(pwd).then(function () {
           noteOk();
           auditLock('lock_set', 'app_pin');
-          U.toast('账本密码已设置');
+          U.toast('账本密码已设置（' + pwd.length + ' 位）');
           GZ.go('unlock', true);
         });
       });
@@ -359,20 +359,27 @@
         unlockPin = '';
         var err = ctx.query.err === '1';
         var left = lockLeft();
+        /* GZ-RB-027：位数点按已设密码长度显示（长度未知时用上限 8）。
+           自动提交阈值 = 已设长度；长度未知时不做自动提交，改由「确定」键显式提交。 */
+        var wantLen = GZ.store.appPinLength ? GZ.store.appPinLength() : null;
+        var maxLen = wantLen || 8;
         var keys = '';
         [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(function (n) {
           keys += '<button type="button" data-act="pin-key" data-arg="' + n + '">' + n + '</button>';
         });
         var dots = '';
-        for (var di = 0; di < 8; di++) dots += '<i></i>';
+        for (var di = 0; di < maxLen; di++) dots += '<i></i>';
         var html = '<div class="lock lock--pwd">' + top +
           '<img class="lk-mark lk-mark--sm" src="assets/brand/gz-logo-icon-reverse.svg" alt="工账" width="56" height="56">' +
           '<div class="lk-t">输入账本密码</div><div class="lk-s">' +
-          (a.mode === 'APP' ? '仅工账密码可用，用于打开工账' : '用于打开工账，与系统锁屏任选其一') + '</div>' +
+          (a.mode === 'APP' ? '仅工账密码可用，用于打开工账' : '用于打开工账，与系统锁屏任选其一') +
+          (wantLen ? '（' + wantLen + ' 位）' : '') + '</div>' +
           '<div class="pin-dots" id="pin-dots">' + dots + '</div>' +
           '<div class="pin-err' + (err || left > 0 ? ' on' : '') + '" id="pin-err">' +
           (left > 0 ? '尝试次数过多，已锁定 ' + lockText(left) : '密码错误，请重试') + '</div>' +
-          '<div class="pinpad">' + keys + '<span></span><button type="button" data-act="pin-key" data-arg="0">0</button>' +
+          '<div class="pinpad">' + keys +
+          '<button type="button" data-act="pin-ok" class="pinpad--ok">确定</button>' +
+          '<button type="button" data-act="pin-key" data-arg="0">0</button>' +
           '<button type="button" data-act="pin-del" aria-label="删除">⌫</button></div>' +
           (a.mode === 'BOTH' && deviceSecure()
             ? '<button class="alt" type="button" data-act="pin-system">改用系统锁屏</button>'
@@ -469,6 +476,16 @@
     var err = document.getElementById('pin-err');
     if (err) err.classList.toggle('on', false);
   }
+  /* GZ-RB-027：提交前的长度校验。
+     返回 null 表示可提交；否则返回提示文案。
+     长度已知 → 必须输满才可提交；长度未知 → 至少 4 位（防空提交）。 */
+  function pinSubmitBlock() {
+    var wantLen = GZ.store.appPinLength ? GZ.store.appPinLength() : null;
+    if (!unlockPin.length) return '请输入密码';
+    if (wantLen && unlockPin.length < wantLen) return '密码为 ' + wantLen + ' 位，请输完';
+    if (!wantLen && unlockPin.length < 4) return '请至少输入 4 位';
+    return null;
+  }
   function verifyPin() {
     var a = la();
     if (!a.appEnabled) {
@@ -491,11 +508,23 @@
   GZ.action('pin-key', function (el) {
     var left = lockLeft();
     if (left > 0) { U.toast('已锁定，请 ' + lockText(left) + '后再试', 'err'); return; }
-    if (unlockPin.length >= 8) return;
+    var wantLen = GZ.store.appPinLength ? GZ.store.appPinLength() : null;
+    var maxLen = wantLen || 8;
+    if (unlockPin.length >= maxLen) return;
     unlockPin += el.getAttribute('data-arg');
     paintPin();
-    /* 至少 4 位即自动校验：兼容旧 4 位密码，也允许 6–8 位新密码 */
-    if (unlockPin.length >= 4) setTimeout(verifyPin, 120);
+    /* 自动提交：仅当输入长度达到**已设密码长度**时触发。
+       长度未知（历史库无 appLen）时不自动提交，改由「确定」键显式提交。
+       修复：原先固定 4 位即提交，导致 5–8 位密码在第 4 位被提前判错并中断输入。 */
+    if (wantLen && unlockPin.length >= wantLen) setTimeout(verifyPin, 120);
+  });
+  /* 显式确认入口：无论是否达到已设长度都可主动提交（长度未知时的唯一提交方式） */
+  GZ.action('pin-ok', function () {
+    var left = lockLeft();
+    if (left > 0) { U.toast('已锁定，请 ' + lockText(left) + '后再试', 'err'); return; }
+    var block = pinSubmitBlock();
+    if (block) { U.toast(block, 'err'); return; }
+    verifyPin();
   });
   GZ.action('pin-del', function () {
     unlockPin = unlockPin.slice(0, -1);

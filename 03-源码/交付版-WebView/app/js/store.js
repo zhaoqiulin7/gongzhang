@@ -167,6 +167,22 @@
       db.meta.schema_version = 7;
       changed = true;
     }
+    /* GZ-RB-027 账本锁屏：持久化密码长度
+       v8：补 settings.lockAuth.appLen（已设密码的位数）。
+       输入端据此判断「密码已输完」并自动提交；长度未知时退化为显式确认提交。
+       v6→v7 迁移暂存的 _legacyPin 必为 4 位，故可据此回填；
+       已跑过 v7 的库（开发期版本）无此线索，回填 null 走显式确认。
+       回滚：删除本段并把 meta.schema_version 降回 7。 */
+    if (ver < 8) {
+      var la8 = db.settings && db.settings.lockAuth;
+      if (la8 && typeof la8 === 'object') {
+        if (typeof la8.appLen !== 'number' || la8.appLen < 4 || la8.appLen > 8) {
+          la8.appLen = (la8._legacyPin && /^[0-9]{4}$/.test(la8._legacyPin)) ? 4 : null;
+        }
+      }
+      db.meta.schema_version = 8;
+      changed = true;
+    }
     return changed;
   }
 
@@ -197,17 +213,26 @@
     nowStamp: function () { return new Date().toISOString(); },
 
     /* ── GZ-RB-027 账本锁屏凭据 ──────────────────────────
-       lockAuth = { mode:'SYSTEM'|'APP'|'BOTH', appEnabled, appSalt, appHash, appHint, updatedAt }
-       专属密码只存 PBKDF2 派生值 + 独立随机盐；系统凭据不经工账存储。 */
+       lockAuth = { mode:'SYSTEM'|'APP'|'BOTH', appEnabled, appSalt, appHash,
+                    appLen（已设密码位数 4–8，null 表示未知）, appHint, updatedAt }
+       专属密码只存 PBKDF2 派生值 + 独立随机盐；系统凭据不经工账存储。
+       appLen 供输入端判断「密码已输完」，长度未知时退化为显式确认提交。 */
     lockAuth: function () {
       var st = db.settings = db.settings || {};
       var la = st.lockAuth;
       if (!la || typeof la !== 'object') {
-        la = st.lockAuth = { mode: 'SYSTEM', appEnabled: false, appSalt: null, appHash: null, appHint: '', updatedAt: null };
+        la = st.lockAuth = { mode: 'SYSTEM', appEnabled: false, appSalt: null, appHash: null, appLen: null, appHint: '', updatedAt: null };
       }
       if (['SYSTEM', 'APP', 'BOTH'].indexOf(la.mode) < 0) la.mode = 'SYSTEM';
       if (typeof la.appEnabled !== 'boolean') la.appEnabled = false;
+      if (typeof la.appLen !== 'number' || la.appLen < 4 || la.appLen > 8) la.appLen = null;
       return la;
+    },
+    /* 已设密码的位数（未设置或未知时返回 null） */
+    appPinLength: function () {
+      var la = S.lockAuth();
+      if (!la.appEnabled) return null;
+      return (typeof la.appLen === 'number' && la.appLen >= 4 && la.appLen <= 8) ? la.appLen : null;
     },
     /* 异步补算旧明文 PIN 的哈希（迁移 v7 遗留任务）。幂等：成功后清 _needsHash/_legacyPin。
        失败时保留 _legacyPin，下次启动重试；不阻断启动。 */
@@ -223,6 +248,7 @@
         cur.appHash = h;
         cur.appEnabled = true;
         cur.mode = 'BOTH';
+        cur.appLen = pin.length;   /* 旧 PIN 固定 4 位 */
         cur.updatedAt = GZ.nowISO();
         delete cur._legacyPin;
         cur._needsHash = false;
@@ -233,12 +259,14 @@
     /* 设置/修改专属密码（异步：生成盐 + 派生哈希） */
     setAppPin: function (pin) {
       var la = S.lockAuth();
+      var pwd = String(pin == null ? '' : pin);
       la.appSalt = GZ.hashSalt();
-      return GZ.deriveHash(String(pin), la.appSalt).then(function (h) {
+      return GZ.deriveHash(pwd, la.appSalt).then(function (h) {
         var cur = S.lockAuth();
         cur.appSalt = la.appSalt;
         cur.appHash = h;
         cur.appEnabled = true;
+        cur.appLen = pwd.length;   /* 记录位数：输入端据此判断何时自动提交 */
         cur.updatedAt = GZ.nowISO();
         delete cur._legacyPin;
         cur._needsHash = false;
@@ -253,6 +281,7 @@
       la.appEnabled = false;
       la.appHash = null;
       la.appSalt = null;
+      la.appLen = null;
       la.appHint = '';
       la.updatedAt = GZ.nowISO();
       delete la._legacyPin;

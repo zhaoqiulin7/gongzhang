@@ -795,6 +795,10 @@ html[data-native] .lk-top{padding-top:12px}
 .pinpad button,.pinpad span{height:54px;border-radius:12px}
 .pinpad button{border:1px solid rgba(253,250,243,.2);background:rgba(253,250,243,.07);color:var(--on-green);font:inherit;font-size:20px;font-weight:600}
 .pinpad button:active{background:rgba(253,250,243,.16)}
+/* GZ-RB-027：显式「确定」键。密码长度未知时是唯一的提交方式，
+   长度已知时也可主动提前提交。视觉上区别于数字键。 */
+.pinpad .pinpad--ok{font-size:var(--t-14);font-weight:700;background:rgba(253,250,243,.14);border-color:rgba(253,250,243,.3)}
+.pinpad .pinpad--ok:active{background:rgba(253,250,243,.22)}
 .lock--pwd .alt{margin-top:14px}
 
 /* GZ-RB-027 找回密码页 */
