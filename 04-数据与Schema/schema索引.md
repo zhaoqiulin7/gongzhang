@@ -89,6 +89,8 @@ python 01-文档/架构文档/schema/verify_demo_data.py
 | 成本类型 | 1.21.0 | `category.cost_type`（LABOR / MATERIAL / MACHINE / SUBCONTRACT / OTHER） |
 | 预算明细集合 | 1.21.0 | `budgets[]`（项目 / 工序 / 工程量三维拆分） |
 | 预警配置 | 1.21.0 | `settings.marginAlert` |
+| 工序类别库 | 1.21.1 | `processes[]`（基础业务档案，预算按它分组） |
+| 标准成本项库 | 1.21.1 | `costTemplates[]`（挂在工序下，可一键套用到预算） |
 
 > 原生线若要读取这些数据，必须先补 `Migration` 基建（当前仓库无任何 Migration 实现）再按三处同步流程加列，
 > 并同步 `check_schema.py` 的列数与 `05-测试与工具/CI/ci.yml` 的实体数断言。登记见 `00-总览/1.0-后续开发清单.md` 第二十二节。

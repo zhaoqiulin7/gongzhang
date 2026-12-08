@@ -7,8 +7,9 @@
   var KEY = 'gongzhang.db.v3';
   var memory = null;
   /* 集合型数据表：读库后必须存在（可为空），否则页面直接读 .length 会崩
-     （与 seed 的 22 个顶层键口径一致：17 个数组集合 + 5 个单对象） */
-  var COLLECTIONS = ['txns', 'projects', 'nodes', 'budgets', 'parties', 'categories', 'accounts', 'trades',
+     （与 seed 的 24 个顶层键口径一致：19 个数组集合 + 5 个单对象） */
+  var COLLECTIONS = ['txns', 'projects', 'nodes', 'budgets', 'processes', 'costTemplates',
+    'parties', 'categories', 'accounts', 'trades',
     'settlements', 'settlementLines', 'priceBooks', 'priceItems', 'snapshots', 'trash',
     'exports', 'templates', 'audit'];
 
@@ -222,6 +223,41 @@
       }
       if (!Array.isArray(db.budgets)) db.budgets = [];
       db.meta.schema_version = 9;
+      changed = true;
+    }
+    /* GZ-RB-028b 工序类别库与标准成本项库（基础业务档案，跨项目复用）
+       v10：① 建立 processes（工序类别）与 costTemplates（标准成本项）；
+            ② 预算明细补 process_id：按原 node_id 找到节点名 → 匹配工序库同名项，
+               项目级成本归入「项目级公共成本」；匹配不到时按标准项同名兜底。
+       幂等：集合已存在、行已有合法 process_id 一律保留（用户删空工序库也不会被重置）。
+       回滚：删除本段并把 meta.schema_version 降回 9。 */
+    if (ver < 10) {
+      /* 注意：read() 的 ensureCollections 会把缺失集合补成空数组，
+         所以这里必须判「空」而不是只判「非数组」，否则老库永远拿不到出厂工序库。 */
+      if (!Array.isArray(db.processes) || !db.processes.length) {
+        db.processes = (GZ.seed && GZ.seed.processSeed) ? GZ.seed.processSeed() : [];
+      }
+      if (!Array.isArray(db.costTemplates) || !db.costTemplates.length) {
+        db.costTemplates = (GZ.seed && GZ.seed.costTemplateSeed) ? GZ.seed.costTemplateSeed() : [];
+      }
+      var procByName = {}, procById = {};
+      db.processes.forEach(function (p) {
+        if (p && p.id) { procByName[p.name] = p.id; procById[p.id] = 1; }
+      });
+      var nodeById = {};
+      (db.nodes || []).forEach(function (n) { if (n && n.id) nodeById[n.id] = n; });
+      var tplByName = {};
+      db.costTemplates.forEach(function (t) { if (t && t.name && t.process_id) tplByName[t.name] = t.process_id; });
+      var defaultProc = procByName['项目级公共成本'] || (db.processes[0] && db.processes[0].id) || '';
+      (db.budgets || []).forEach(function (b) {
+        if (!b) return;
+        if (b.process_id && procById[b.process_id]) return;
+        var n = b.node_id ? nodeById[b.node_id] : null;
+        var pid = n ? procByName[n.name] : null;
+        if (!pid) pid = tplByName[b.name];
+        b.process_id = pid || defaultProc;
+      });
+      db.meta.schema_version = 10;
       changed = true;
     }
     return changed;

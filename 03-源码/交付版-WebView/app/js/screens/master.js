@@ -16,6 +16,8 @@
         accounts: db.accounts.filter(function (a) { return !a.deleted_at && !a.closed_at; }).length,
         priceItems: db.priceItems.filter(function (i) { return !i.deleted_at; }).length,
         priceBooks: db.priceBooks.filter(function (b) { return !b.deleted_at; }).length,
+        processes: (db.processes || []).filter(function (p) { return p && !p.deleted_at; }).length,
+        costTemplates: (db.costTemplates || []).filter(function (t) { return t && !t.deleted_at; }).length,
         snapshots: (db.snapshots || []).length,
         trash: (db.trash || []).length
       };
@@ -71,6 +73,7 @@
         row('#/parties', 'contacts', '往来对象与项目负责人', '工人、项目负责人、供应商、业主，含未结与关联流水', '4 类') +
         row('#/categories', 'tags', '常用收支分类库', '工人工费、泥工辅材、工程进度款等 ' + data.categories + ' 项', data.categories + ' 项') +
         row('#/accounts', 'wallet', '常用资金结算账户', '微信零钱、建设银行卡、招商银行卡、现金', data.accounts + ' 账户') +
+        row('#/processes', 'snaps', '工序类别与标准成本项', '拆除、水电、泥瓦等 ' + data.processes + ' 类共 ' + data.costTemplates + ' 项标准成本，预算按工序归类', data.processes + ' 类') +
         row('#/pricebook', 'e-book', '单价体系与结算标准', data.priceBooks + ' 套体系 · ' + data.priceItems + ' 项，结算单按对象自动带价', data.priceItems + ' 项') +
         '</div></section>';
 

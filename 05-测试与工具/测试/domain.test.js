@@ -315,6 +315,23 @@ console.log('\nGZ-RB-028 全局汇总');
   eq(Math.round(t.budgetMargin * 10000), 2004, '全局预算毛利率 20.0%');
 }
 
+console.log('\nGZ-RB-028b 工序类别库与标准成本项');
+{
+  const procs = D.processList();
+  eq(procs.length, 6, '6 类启用工序');
+  eq(procs[0].name, '拆除与墙体砌筑', '工序按 sort 排序');
+  eq(D.processName('pr3'), '泥瓦铺贴与木作吊顶', '工序名称可取');
+  eq(D.costTemplatesOf('pr1').length, 2, '拆除工序有 2 项标准成本');
+  eq(D.costTemplatesOf('pr1')[0].name, '拆除人工', '标准项按 sort 排序');
+  eq(D.costTemplateCount('pr3'), 3, '泥瓦工序 3 项标准成本');
+  const b = D.budgetOf('pj1');
+  eq(b.byProcess.pr1, 690000, 'pj1 按工序汇总：拆除与墙体砌筑 6,900');
+  eq(b.byProcess.pr6, 2300000, 'pj1 按工序汇总：项目级公共成本 23,000');
+  const sumProc = Object.keys(b.byProcess).reduce((s, k) => s + b.byProcess[k], 0);
+  eq(sumProc, b.total, '按工序合计等于预算总额');
+  eq(S.get().budgets.every(x => !!x.process_id), true, '所有预算行都挂到了工序');
+}
+
 console.log('\n全部通过：' + pass + ' 项');
 
 

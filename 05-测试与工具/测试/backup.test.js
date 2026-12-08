@@ -131,6 +131,8 @@ async function main() {
   /* GZ-RB-028：预算集合必须进备份清单与导入归一化，否则换机会丢预算 */
   ok(built.manifest.row_counts.budgets === db.budgets.length, '备份清单含预算行数');
   ok(built.manifest.row_counts.budgets === 30, '新装库 30 条预算进入清单');
+  ok(built.manifest.row_counts.processes === db.processes.length, '备份清单含工序类别数');
+  ok(built.manifest.row_counts.cost_templates === db.costTemplates.length, '备份清单含标准成本项数');
   const parsedBk = JSON.parse(built.payload);
   ok(Array.isArray(parsedBk.budgets) && parsedBk.budgets.length === db.budgets.length, '预算明细进入备份 payload');
   const emptyNorm = GZ.backup.normalize({});

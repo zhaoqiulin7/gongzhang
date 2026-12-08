@@ -268,11 +268,13 @@
     var lines = (GZ.store.get().budgets || []).filter(function (b) {
       return b && b.project_id === pjId && !b.deleted_at;
     }).sort(function (a, b) {
+      var ap = a.process_id || '', bp = b.process_id || '';
+      if (ap !== bp) return ap < bp ? -1 : 1;
       var an = a.node_id || '', bn = b.node_id || '';
       if (an !== bn) return an < bn ? -1 : 1;
       return (a.name || '') < (b.name || '') ? -1 : 1;
     });
-    var total = 0, byType = {}, byNode = {};
+    var total = 0, byType = {}, byNode = {}, byProcess = {};
     lines.forEach(function (b) {
       var amt = Math.round(b.amount_cents || 0);
       total += amt;
@@ -280,8 +282,34 @@
       byType[t] = (byType[t] || 0) + amt;
       var k = b.node_id || '';
       byNode[k] = (byNode[k] || 0) + amt;
+      var pk = b.process_id || '';
+      byProcess[pk] = (byProcess[pk] || 0) + amt;
     });
-    return { total: total, byType: byType, byNode: byNode, lines: lines };
+    return { total: total, byType: byType, byNode: byNode, byProcess: byProcess, lines: lines };
+  };
+
+  /* ── GZ-RB-028b 工序类别库与标准成本项（基础业务档案，跨项目复用） ── */
+  D.processList = function (includeInactive) {
+    return (GZ.store.get().processes || []).filter(function (p) {
+      return p && !p.deleted_at && (includeInactive || p.active !== 0);
+    }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
+  };
+
+  D.costTemplatesOf = function (processId, includeInactive) {
+    return (GZ.store.get().costTemplates || []).filter(function (t) {
+      return t && !t.deleted_at && t.process_id === processId &&
+        (includeInactive || t.active !== 0);
+    }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
+  };
+
+  D.processName = function (id) {
+    var p = (GZ.store.get().processes || []).filter(function (x) { return x && x.id === id; })[0];
+    return p ? p.name : '未分类';
+  };
+
+  /* 标准成本项数量（档案页与预算页提示用） */
+  D.costTemplateCount = function (processId) {
+    return D.costTemplatesOf(processId, true).length;
   };
 
   /* 执行成本：现金 / 未结清 / 未付结算单 三段 */

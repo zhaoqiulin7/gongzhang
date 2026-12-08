@@ -14,7 +14,8 @@ const routes = [
   'pricebook-item/pi1', 'parties', 'party-form/p6', 'accounts', 'account-form/a1',
   'categories', 'trades', 'pickers/project', 'project-nodes/pj1', 'cloud', 'cloud-restore',
   'export', 'snapshots', 'trash', 'diagnostics', 'settings/display', 'login', 'unlock',
-  'about', 'search?q=保利', 'project-margin/pj1', 'project-budget/pj1'
+  'about', 'search?q=保利', 'project-margin/pj1', 'project-budget/pj1',
+  'processes', 'process-items/pr1'
 ];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));

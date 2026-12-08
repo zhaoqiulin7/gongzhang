@@ -8,7 +8,8 @@
 
   /* 备份白名单：必须与 store.js 的 COLLECTIONS 一一对应（历史上漏过 trades，
      GZ-RB-028 一并补齐并加 budgets；backup.test 有完整性断言防再次分叉）。 */
-  var LISTS = ['txns', 'projects', 'nodes', 'budgets', 'parties', 'categories', 'accounts', 'trades',
+  var LISTS = ['txns', 'projects', 'nodes', 'budgets', 'processes', 'costTemplates',
+    'parties', 'categories', 'accounts', 'trades',
     'settlements', 'settlementLines', 'priceBooks', 'priceItems', 'snapshots', 'trash',
     'exports', 'templates', 'audit'];
   var REQUIRED = ['txns', 'projects', 'accounts', 'parties', 'categories'];
@@ -30,7 +31,9 @@
       settlements: (db.settlements || []).length,
       settlement_lines: (db.settlementLines || []).length,
       price_items: (db.priceItems || []).length,
-      budgets: (db.budgets || []).length
+      budgets: (db.budgets || []).length,
+      processes: (db.processes || []).length,
+      cost_templates: (db.costTemplates || []).length
     };
   };
 

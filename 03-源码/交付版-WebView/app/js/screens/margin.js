@@ -278,7 +278,6 @@
       var m = GZ.domain.projectMargin(p.id);
       var v = GZ.domain.quoteVerdict(p.id);
       var bud = GZ.domain.budgetOf(p.id);
-      var nodes = GZ.domain.projectNodes(p.id);
 
       var html = U.top({ title: '预算明细', back: true });
 
@@ -318,19 +317,25 @@
         '" type="button" data-act="set-quote-state" data-arg="' + p.id + '" data-state="REJECTED">标记不可行</button>' +
         '</div></div></section>';
 
-      /* 分组：项目级 + 各工序 */
-      var groups = [{ id: '', name: '项目级成本（不分工序）' }].concat(nodes.map(function (n) {
-        return { id: n.id, name: n.seq + '. ' + n.name };
-      }));
+      /* 分组：来自基础业务档案的工序类别（名称与标准成本项都在「我的 → 基础业务档案」维护）。
+         档案为空时给一个「未分类」兜底，保证仍能录预算。 */
+      var procs = GZ.domain.processList();
+      var groups = procs.map(function (pr) { return { id: pr.id, name: pr.name, note: pr.note || '' }; });
+      if (!groups.length) groups = [{ id: '', name: '未分类（去档案添加工序类别）', note: '' }];
 
       html += groups.map(function (g) {
-        var lines = bud.lines.filter(function (b) { return (b.node_id || '') === g.id; });
+        var lines = bud.lines.filter(function (b) { return (b.process_id || '') === g.id; });
         var sum = lines.reduce(function (s, b) { return s + b.amount_cents; }, 0);
+        var tpls = g.id ? GZ.domain.costTemplatesOf(g.id) : [];
+        var existName = {};
+        lines.forEach(function (b) { existName[b.name] = 1; });
+        var pending = tpls.filter(function (t) { return !existName[t.name]; }).length;
         return '<section class="card" style="margin-top:var(--s3)"><div class="card-hd">' +
           '<div class="sec-t" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
           GZ.esc(g.name) + '</div>' +
           '<span class="sec-meta num">' + GZ.yuan(sum) + '</span></div>' +
           '<div class="card-bd" style="padding-top:0">' +
+          (g.note ? '<p class="t11 muted" style="margin:0 0 6px">' + GZ.esc(g.note) + '</p>' : '') +
           (lines.length
             ? lines.map(function (b) {
               return '<div class="kv" style="padding:9px 0;border-bottom:1px solid var(--line-soft)">' +
@@ -342,9 +347,15 @@
                 'data-act="budget-edit" data-arg="' + b.id + '">改</button></b></div>';
             }).join('')
             : '<p class="t12 muted" style="padding:8px 0">还没有预算项</p>') +
-          '<button class="btn btn--sm btn--ghost" type="button" style="margin-top:var(--s2)" ' +
-          'data-act="budget-new" data-arg="' + p.id + '" data-node="' + g.id + '">+ 添加成本项</button>' +
-          '</div></section>';
+          '<div class="btns" style="margin-top:var(--s2)">' +
+          (tpls.length
+            ? '<button class="btn btn--sm btn--ghost" type="button" ' +
+              'data-act="budget-apply-tpl" data-arg="' + p.id + '" data-process="' + g.id + '">' +
+              '套用标准项' + (pending ? '（' + pending + '）' : '') + '</button>'
+            : '') +
+          '<button class="btn btn--sm btn--ghost" type="button" ' +
+          'data-act="budget-new" data-arg="' + p.id + '" data-process="' + g.id + '">+ 添加成本项</button>' +
+          '</div></div></section>';
       }).join('');
 
       html += '</main>';
@@ -353,23 +364,24 @@
   });
 
   /* ── 预算项编辑弹层 ── */
-  function budgetForm(pjId, b, nodeId) {
-    var nodes = GZ.domain.projectNodes(pjId);
+  /* ── 预算项编辑弹层：工序类别来自基础业务档案 ── */
+  function budgetForm(pjId, b, processId) {
+    var procs = GZ.domain.processList();
     var typeOpts = GZ.domain.COST_TYPES.map(function (t) {
       return '<option value="' + t + '"' + ((b ? b.cost_type : 'LABOR') === t ? ' selected' : '') + '>' +
         GZ.domain.costTypeLabel(t) + '</option>';
     }).join('');
-    var nodeOpts = '<option value="">项目级（不分工序）</option>' + nodes.map(function (n) {
-      var cur = b ? (b.node_id || '') : (nodeId || '');
-      return '<option value="' + n.id + '"' + (cur === n.id ? ' selected' : '') + '>' + n.seq + '. ' + GZ.esc(n.name) + '</option>';
-    }).join('');
+    var curProc = b ? (b.process_id || '') : (processId || '');
+    var procOpts = procs.map(function (p) {
+      return '<option value="' + p.id + '"' + (curProc === p.id ? ' selected' : '') + '>' + GZ.esc(p.name) + '</option>';
+    }).join('') || '<option value="">（档案里还没有工序类别）</option>';
     return '<div class="field"><label class="field-lb">成本项名称</label>' +
       '<div class="field-in"><input class="inp" id="bz-name" placeholder="如：水电开槽人工" value="' +
       GZ.esc(b ? b.name : '') + '"></div></div>' +
       '<div class="two"><div class="field"><label class="field-lb">成本类型</label>' +
       '<div class="field-in"><select class="inp" id="bz-type">' + typeOpts + '</select></div></div>' +
-      '<div class="field"><label class="field-lb">工序</label>' +
-      '<div class="field-in"><select class="inp" id="bz-node">' + nodeOpts + '</select></div></div></div>' +
+      '<div class="field"><label class="field-lb">工序类别</label>' +
+      '<div class="field-in"><select class="inp" id="bz-process">' + procOpts + '</select></div></div></div>' +
       '<div class="two"><div class="field"><label class="field-lb">数量</label>' +
       '<div class="field-in"><input class="inp num" id="bz-qty" inputmode="decimal" placeholder="1" value="' +
       (b ? String(b.qty_milli / 1000) : '1') + '"></div></div>' +
@@ -379,13 +391,14 @@
       '<div class="field" style="margin-bottom:0"><label class="field-lb">单价（元）</label>' +
       '<div class="field-in"><input class="inp num" id="bz-price" inputmode="decimal" placeholder="0.00" value="' +
       (b ? GZ.centsToInput(b.unit_cost_cents) : '') + '"></div></div>' +
-      '<p class="t11 muted" style="margin-top:8px">金额 = 数量 × 单价，四舍五入到分，与结算单同口径。</p>';
+      '<p class="t11 muted" style="margin-top:8px">金额 = 数量 × 单价，四舍五入到分，与结算单同口径。' +
+      '工序类别与标准成本项可在「我的 → 基础业务档案」里维护。</p>';
   }
 
   function readBudgetForm() {
     var name = (document.getElementById('bz-name') || {}).value || '';
     var type = (document.getElementById('bz-type') || {}).value || 'LABOR';
-    var node = (document.getElementById('bz-node') || {}).value || '';
+    var proc = (document.getElementById('bz-process') || {}).value || '';
     var unit = (document.getElementById('bz-unit') || {}).value || '';
     var qtyRaw = (document.getElementById('bz-qty') || {}).value || '1';
     var priceRaw = (document.getElementById('bz-price') || {}).value || '0';
@@ -397,7 +410,7 @@
     return {
       ok: true,
       patch: {
-        name: String(name).trim(), cost_type: type, node_id: node || null,
+        name: String(name).trim(), cost_type: type, process_id: proc || '',
         unit: String(unit).trim() || '项',
         qty_milli: qtyMilli, unit_cost_cents: unitCents,
         amount_cents: GZ.domain.lineAmount(qtyMilli, unitCents)
@@ -405,12 +418,40 @@
     };
   }
 
+  /* 从基础业务档案套用该工序的标准成本项：同名已存在则跳过，不覆盖用户改过的金额 */
+  GZ.action('budget-apply-tpl', function (el) {
+    var pjId = el.getAttribute('data-arg');
+    var prId = el.getAttribute('data-process');
+    var tpls = GZ.domain.costTemplatesOf(prId);
+    if (!tpls.length) { U.toast('这个工序还没有标准成本项', 'err'); return; }
+    var db = GZ.store.get();
+    db.budgets = db.budgets || [];
+    var exist = {};
+    db.budgets.filter(function (b) { return b.project_id === pjId; })
+      .forEach(function (b) { exist[b.name] = 1; });
+    var added = 0;
+    tpls.forEach(function (t) {
+      if (exist[t.name]) return;
+      db.budgets.push({
+        id: 'bz' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        project_id: pjId, node_id: null, process_id: prId,
+        name: t.name, cost_type: t.cost_type,
+        qty_milli: t.qty_milli, unit: t.unit, unit_cost_cents: t.unit_cost_cents,
+        amount_cents: GZ.domain.lineAmount(t.qty_milli, t.unit_cost_cents), note: ''
+      });
+      added++;
+    });
+    GZ.store.save();
+    U.toast(added ? '已套用 ' + added + ' 项标准成本' : '标准项都已在预算里了');
+    GZ.reload();
+  });
+
   GZ.action('budget-new', function (el) {
     var pjId = el.getAttribute('data-arg');
-    var nodeId = el.getAttribute('data-node') || '';
+    var procId = el.getAttribute('data-process') || '';
     U.sheet({
       title: '新增成本项',
-      body: budgetForm(pjId, null, nodeId),
+      body: budgetForm(pjId, null, procId),
       actions: [
         { key: 'cancel', label: '取消', cls: 'btn--ghost' },
         {
@@ -420,7 +461,7 @@
             var db = GZ.store.get();
             db.budgets = db.budgets || [];
             var id = 'bz' + Date.now().toString(36);
-            db.budgets.push(Object.assign({ id: id, project_id: pjId, note: '' }, r.patch));
+            db.budgets.push(Object.assign({ id: id, project_id: pjId, node_id: null, note: '' }, r.patch));
             GZ.store.save();
             U.toast('已添加成本项');
             GZ.reload();
@@ -437,7 +478,7 @@
     if (!b) { U.toast('这项预算不存在了', 'err'); return; }
     U.sheet({
       title: '修改成本项',
-      body: budgetForm(b.project_id, b, b.node_id),
+      body: budgetForm(b.project_id, b, b.process_id),
       actions: [
         {
           key: 'del', label: '删除', cls: 'btn--ghost', run: function () {

@@ -85,12 +85,20 @@
 
   /* GZ-RB-028 v9：预算毛利明细（按项目 / 工序 / 工程量拆分）。
      node_id 为空 = 项目级公共成本；node_id 非空 = 挂到该工序节点。
+     process_id（v10）指向工序类别库，预算页按它分组、可从档案套用标准成本项。
      amount_cents 与 domain.lineAmount 同公式（floor((qty_milli*unit_cost+500)/1000)），保证预算与结算口径一致。 */
+  var PROCESS_BY_NODE = {
+    n1: 'pr1', n2: 'pr2', n3: 'pr3', n4: 'pr4', n5: 'pr5',
+    n6: 'pr2', n7: 'pr3', n8: 'pr3', n9: 'pr5',
+    n10: 'pr1', n11: 'pr3', n12: 'pr4', n13: 'pr1', n14: 'pr3'
+  };
   function budget(id, pj, nodeId, name, costType, qty, unit, unitPrice, note) {
     var qm = Math.round(qty * 1000);
     var up = C(unitPrice);
     return {
-      id: id, project_id: pj, node_id: nodeId || null, name: name, cost_type: costType,
+      id: id, project_id: pj, node_id: nodeId || null,
+      process_id: PROCESS_BY_NODE[nodeId] || 'pr6',
+      name: name, cost_type: costType,
       qty_milli: qm, unit: unit, unit_cost_cents: up,
       amount_cents: Math.floor((qm * up + 500) / 1000), note: note || ''
     };
@@ -133,6 +141,42 @@
     budget('b28', 'pj4', 'n13', '拆改水电人工', 'LABOR', 1, '项', 24000),
     budget('b29', 'pj4', 'n13', '拆改材料', 'MATERIAL', 1, '批', 16000),
     budget('b30', 'pj4', 'n14', '泥瓦油漆分包', 'SUBCONTRACT', 1, '项', 21200)
+  ];
+
+  /* GZ-RB-028b v10：工序类别库 + 标准成本项库（基础业务档案，跨项目复用）。
+     预算明细按工序分组、成本项可从档案一键套用，用户可在「我的 → 基础业务档案」里改名称与标准成本项。
+     回滚：删除两个集合与 store 的 ver < 10 分支，预算页回到按项目节点分组。 */
+  var processes = [
+    { id: 'pr1', name: '拆除与墙体砌筑', short: '拆除', sort: 1, active: 1, builtin: 1, note: '' },
+    { id: 'pr2', name: '水电开槽排管完工', short: '水电', sort: 2, active: 1, builtin: 1, note: '' },
+    { id: 'pr3', name: '泥瓦铺贴与木作吊顶', short: '泥瓦铺贴', sort: 3, active: 1, builtin: 1, note: '' },
+    { id: 'pr4', name: '油漆乳胶漆涂刷', short: '油漆', sort: 4, active: 1, builtin: 1, note: '' },
+    { id: 'pr5', name: '设备安装与竣工验收', short: '安装验收', sort: 5, active: 1, builtin: 1, note: '' },
+    { id: 'pr6', name: '项目级公共成本', short: '项目级', sort: 6, active: 1, builtin: 1, note: '不分工序的管理费、机械台班等' }
+  ];
+
+  /* 标准成本项：挂在工序下，套用到项目预算时按项目实际情况改数量与单价 */
+  function costTpl(id, pr, name, type, qty, unit, price, sort) {
+    return {
+      id: id, process_id: pr, name: name, cost_type: type,
+      qty_milli: Math.round(qty * 1000), unit: unit, unit_cost_cents: C(price),
+      note: '', sort: sort, active: 1
+    };
+  }
+  var costTemplates = [
+    costTpl('ct01', 'pr1', '拆除人工', 'LABOR', 120, '㎡', 45, 1),
+    costTpl('ct02', 'pr1', '垃圾清运', 'OTHER', 1, '项', 1500, 2),
+    costTpl('ct03', 'pr2', '水电人工', 'LABOR', 1, '项', 28000, 1),
+    costTpl('ct04', 'pr2', 'PPR 管材与辅料', 'MATERIAL', 1, '批', 16000, 2),
+    costTpl('ct05', 'pr3', '泥工分包', 'SUBCONTRACT', 1, '项', 95000, 1),
+    costTpl('ct06', 'pr3', '木作人工', 'LABOR', 1, '项', 38000, 2),
+    costTpl('ct07', 'pr3', '瓷砖与辅材', 'MATERIAL', 1, '批', 32000, 3),
+    costTpl('ct08', 'pr4', '油漆材料', 'MATERIAL', 1, '批', 22000, 1),
+    costTpl('ct09', 'pr4', '油漆人工', 'LABOR', 1, '项', 18000, 2),
+    costTpl('ct10', 'pr5', '安装人工', 'LABOR', 1, '项', 12000, 1),
+    costTpl('ct11', 'pr5', '设备辅材', 'MATERIAL', 1, '批', 6000, 2),
+    costTpl('ct12', 'pr6', '项目管理与杂费', 'OTHER', 1, '项', 15000, 1),
+    costTpl('ct13', 'pr6', '机械台班', 'MACHINE', 1, '台班', 8000, 2)
   ];
 
   function txn(o) {
@@ -259,7 +303,10 @@
   ];
 
   GZ.seed = {
-    version: 1,
+    version: 2,
+    /* GZ-RB-028b：工序库与标准成本项库的出厂内容（store 的 v10 迁移直接复用，避免两处各写一份） */
+    processSeed: function () { return GZ.clone(processes); },
+    costTemplateSeed: function () { return GZ.clone(costTemplates); },
     /* 演示账本锚定在 2025-05-18 的样本；首次生成时整体平移到 anchor（默认设备今天），
        保证示例数据落在本月且相对关系、单号日期一致。 */
     build: function (anchor) {
@@ -268,7 +315,7 @@
       var now = new Date().toISOString();
       var db = {
         meta: {
-          schema_version: 9, seed_version: 1, demo: true,
+          schema_version: 10, seed_version: 1, demo: true,
           business_date: a, ledger_start: '2025-01-01',
           first_open_at: now, last_check_at: now
         },
@@ -281,6 +328,8 @@
         projects: GZ.clone(projects),
         nodes: GZ.clone(nodes),
         budgets: GZ.clone(budgets),
+        processes: GZ.clone(processes),
+        costTemplates: GZ.clone(costTemplates),
         txns: GZ.clone(txns),
         settlements: GZ.clone(settlements),
         settlementLines: GZ.clone(settlementLines),
