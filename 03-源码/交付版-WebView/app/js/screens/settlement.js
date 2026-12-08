@@ -126,26 +126,75 @@
      Excel / CSV 走文件桥保存，三条出口都有可见反馈。 */
   var exportCtx = null;
 
-  function receiptHTML(c) {
-    var v = c.v, p = c.p, party = c.party, serial = c.serial;
-    return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>' + GZ.esc(serial) + '</title>' +
-      '<style>@page{size:A4;margin:14mm}body{font-family:"Microsoft YaHei",sans-serif;max-width:720px;margin:0 auto;color:#23302A}' +
-      'h1{font-size:20px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}' +
-      'th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left}td:nth-child(n+2),th:nth-child(n+2){text-align:right}' +
-      '.t{display:flex;justify-content:space-between;margin-top:10px;font-weight:700}' +
-      '.hd{font-size:12px;color:#555;margin:2px 0}.ft{margin-top:28px;font-size:11px;color:#666}</style></head><body>' +
-      '<h1>' + GZ.esc(party ? party.name : '') + ' 结算单</h1>' +
-      '<div class="hd">单据号：' + GZ.esc(serial) + '</div>' +
-      '<div class="hd">' + GZ.esc(p ? p.name : '') + ' · 建单 ' + v.issued_on + ' · 共 ' + v.lineCount + ' 项</div>' +
-      '<table><thead><tr><th>施工项目</th><th>数量</th><th>单价</th><th>小计</th></tr></thead><tbody>' +
-      v.lines.map(function (l) {
-        return '<tr><td>' + GZ.esc(l.name) + '（' + l.unit + '）</td><td>' + (l.qty_milli / 1000) + '</td><td>' +
-          (l.unit_price_cents / 100) + '</td><td>' + GZ.money(l.amount_cents) + '</td></tr>';
-      }).join('') + '</tbody></table>' +
-      '<div class="t"><span>合计</span><span>¥' + GZ.money(v.total_cents) + '</span></div>' +
-      '<div class="t"><span>已付</span><span>¥' + GZ.money(v.paid) + '</span></div>' +
-      '<div class="t"><span>待付</span><span>¥' + GZ.money(v.unpaid) + '</span></div>' +
-      '<p class="ft">工账 GONGZHANG · 单价写入时已存快照</p></body></html>';
+  function pdfVersion() {
+    try {
+      if (window.AndroidBridge && AndroidBridge.appVersion) return AndroidBridge.appVersion();
+    } catch (e) {}
+    return '1.19.0';
+  }
+  function nowStamp() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  /* GZ-RB-042：A4 分页，每页都带页眉（左上导出时间 / 居中 工账APP + 版本 / 右上页码），
+     最后一页在页脚区显示签名栏。整页高度固定，避免 WebView 分页把表格切断。 */
+  var ROWS_PER_PAGE = 28;
+  function receiptPages(c) {
+    var v = c.v, p = c.p, party = c.party;
+    var ver = pdfVersion(), stamp = nowStamp();
+    var rows = v.lines.slice();
+    var chunks = [];
+    for (var i = 0; i < rows.length; i += ROWS_PER_PAGE) chunks.push(rows.slice(i, i + ROWS_PER_PAGE));
+    if (!chunks.length) chunks.push([]);
+    var total = chunks.length;
+    var head = function (idx) {
+      return '<div class="ph"><span class="l">导出时间 ' + GZ.esc(stamp) + '</span>' +
+        '<span class="c">工账APP <small>v' + GZ.esc(ver) + '</small></span>' +
+        '<span class="r">第 ' + idx + ' / ' + total + ' 页</span></div>' +
+        '<h1>' + GZ.esc(party ? party.name : '') + ' 结算单</h1>' +
+        '<div class="hd">单据号：' + GZ.esc(c.serial) + '</div>' +
+        '<div class="hd">' + GZ.esc(p ? p.name : '') + ' · 建单 ' + v.issued_on + ' · 共 ' + v.lineCount + ' 项</div>';
+    };
+    var tableHead = '<table><thead><tr><th>施工项目</th><th>数量</th><th>单价</th><th>小计</th></tr></thead><tbody>';
+    var css = 'html,body{margin:0;padding:0;background:#fff}' +
+      '.pg{width:794px;height:1123px;box-sizing:border-box;padding:34px 48px 30px;position:relative;' +
+      'overflow:hidden;font:12px/1.5 "Microsoft YaHei",sans-serif;color:#23302A}' +
+      '.ph{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:10px;color:#555;' +
+      'border-bottom:1px solid #cfd8d2;padding-bottom:7px;margin-bottom:12px}' +
+      '.ph .c{font-weight:700;font-size:12px;color:#1E4A38;text-align:center;white-space:nowrap}' +
+      '.ph .c small{font-weight:600;font-size:10px;color:#555}' +
+      '.ph .l{text-align:left}.ph .r{text-align:right}' +
+      'h1{font-size:19px;margin:0 0 2px}.hd{font-size:10.5px;color:#555;margin:1px 0}' +
+      'table{width:100%;border-collapse:collapse;margin-top:10px;font-size:10.5px}' +
+      'th,td{border-bottom:1px solid #dfe5e1;padding:5px 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      'td:nth-child(n+2),th:nth-child(n+2){text-align:right}' +
+      '.t{display:flex;justify-content:space-between;margin-top:8px;font-weight:700;font-size:11px}' +
+      '.sign{position:absolute;left:48px;right:48px;bottom:44px;border-top:1px solid #cfd8d2;padding-top:10px;font-size:10.5px;color:#444}' +
+      '.sign div{margin:18px 0 0;display:flex;justify-content:space-between}' +
+      '.ft{position:absolute;left:48px;right:48px;bottom:20px;font-size:9px;color:#888;display:flex;justify-content:space-between}' +
+      '.ft .c{text-align:center}';
+    return chunks.map(function (chunk, pi) {
+      var last = pi === total - 1;
+      var body = '<section class="pg">' + head(pi + 1) + tableHead +
+        chunk.map(function (l) {
+          return '<tr><td>' + GZ.esc(l.name) + '（' + l.unit + '）</td><td>' + (l.qty_milli / 1000) + '</td><td>' +
+            (l.unit_price_cents / 100) + '</td><td>' + GZ.money(l.amount_cents) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      if (last) {
+        body += '<div class="t"><span>合计</span><span>¥' + GZ.money(v.total_cents) + '</span></div>' +
+          '<div class="t"><span>已付</span><span>¥' + GZ.money(v.paid) + '</span></div>' +
+          '<div class="t"><span>待付</span><span>¥' + GZ.money(v.unpaid) + '</span></div>' +
+          '<div class="sign"><div><span>施工方签字：____________________</span><span>日期：______年____月____日</span></div>' +
+          '<div><span>业主/负责人签字：________________</span><span>日期：______年____月____日</span></div></div>';
+      }
+      body += '<div class="ft"><span>工账 GONGZHANG · 单价写入时已存快照</span>' +
+        '<span class="c">' + GZ.esc(party ? party.name : '') + '</span>' +
+        '<span>第 ' + (pi + 1) + ' / ' + total + ' 页</span></div></section>';
+      return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=794"><title>' + GZ.esc(c.serial) + '</title>' +
+        '<style>' + css + '</style></head><body>' + body + '</body></html>';
+    });
   }
 
   function exportRows(c) {
@@ -194,19 +243,25 @@
 
   function printReceipt() {
     if (!exportCtx) return;
-    var html = receiptHTML(exportCtx);
-    if (window.AndroidBridge && window.AndroidBridge.printHtml) {
+    var docs = receiptPages(exportCtx);
+    var name = fileBase(exportCtx) + '.pdf';
+    if (window.AndroidBridge && window.AndroidBridge.savePdf) {
       try {
-        var ok = window.AndroidBridge.printHtml(html, fileBase(exportCtx));
-        if (ok) U.toast('已调起系统打印，可选择打印机或「另存为 PDF」');
-        else U.toast('打印服务不可用，请改用 Excel / CSV 导出', 'err');
-      } catch (e) { U.toast('打印失败：' + e.message, 'err'); }
+        U.toast('正在生成 PDF…');
+        var ok = window.AndroidBridge.savePdf(docs.join('\u0001'), name, docs.length);
+        if (!ok) U.toast('PDF 服务不可用，请改用 Excel / CSV 导出', 'err');
+      } catch (e) { U.toast('PDF 导出失败：' + e.message, 'err'); }
       return;
     }
-    /* 浏览器预览环境：保留 window.print 回退（WebView 里不会走到这里） */
+    /* 浏览器预览环境：无原生桥时退回打印对话框 */
     var w = window.open('', '_blank');
-    if (!w) { U.toast('当前环境不支持打印，请改用 Excel / CSV 导出', 'err'); return; }
-    w.document.write(html); w.document.close();
+    if (!w) { U.toast('当前环境不支持 PDF 导出，请改用 Excel / CSV', 'err'); return; }
+    var merged = docs.map(function (h) {
+      return h.replace(/^[\s\S]*<body>/, '').replace(/<\/body>[\s\S]*$/, '');
+    }).join('');
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><style>' +
+      '.pg{page-break-after:always}.pg:last-child{page-break-after:auto}</style></head><body>' + merged + '</body></html>');
+    w.document.close();
     setTimeout(function () { try { w.print(); } catch (e) {} }, 300);
   }
 
@@ -232,7 +287,8 @@
     } catch (e) { U.toast('CSV 导出失败：' + e.message, 'err'); }
   }
 
-  GZ.onPrintFail = function () { U.toast('打印服务不可用，请改用 Excel / CSV 导出', 'err'); };
+  GZ.onPdfSaved = function (path) { U.toast('PDF 已保存到 ' + path); };
+  GZ.onPdfFail = function (msg) { U.toast('PDF 导出失败：' + msg, 'err'); };
 
   GZ.action('print-settlement', function (el) {
     var st = GZ.store.stl(el.getAttribute('data-arg'));
@@ -246,9 +302,9 @@
     };
     U.sheet({
       title: '导出结算单',
-      desc: 'PDF 走系统打印（可另存为 PDF）；Excel / CSV 直接保存到下载目录。',
+      desc: '文件固定保存到系统「下载」目录，不询问保存位置；PDF 含页眉、页码与末页签名栏。',
       body: '<div style="display:grid;gap:8px;margin-top:14px">' +
-        opt('pdf', '打印 / 另存为 PDF', 'A4 排版，含明细、合计与已付/待付') +
+        opt('pdf', '导出 PDF', 'A4 分页，每页页眉，最后一页带签名栏') +
         opt('xlsx', '导出 Excel', '.xlsx，一行一项，可直接对账') +
         opt('csv', '导出 CSV', 'UTF-8，Excel / WPS 可直接打开') +
         '</div>',

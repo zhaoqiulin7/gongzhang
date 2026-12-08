@@ -9,8 +9,14 @@ import android.content.ContentValues;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.pdf.PdfDocument;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -23,9 +29,16 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.WindowInsets;
+import android.print.PageRange;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
 import android.print.PrintManager;
+import android.os.CancellationSignal;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.ParcelFileDescriptor;
+import android.app.DownloadManager;
 import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -38,6 +51,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 
@@ -52,7 +66,6 @@ public class MainActivity extends Activity {
     private static final int REQ_CREDENTIAL = 1002;
     private boolean pendingCredential = false;
     private boolean pickingFile = false;
-    private boolean printing = false;
     private long lastBackAt = 0;
 
     void setPendingCredential(boolean v) { pendingCredential = v; }
@@ -239,8 +252,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (filePathCallback == null) pickingFile = false;
-        /* 系统打印对话框返回不算离开应用（GZ-RB-041） */
-        if (printing) { printing = false; return; }
         if (!pickingFile && web != null) {
             web.evaluateJavascript(
                 "(function(){try{if(window.GZ&&GZ.onAppResume)GZ.onAppResume()}catch(e){}})()", null);
@@ -447,52 +458,141 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return 0; }
         }
 
-        /* GZ-RB-041：WebView 不实现 window.print()。用离屏 WebView 加载结算单 HTML，
-           再交给系统 PrintManager（打印对话框可「另存为 PDF」或选择打印机）。 */
+        /* GZ-RB-042：每页一份独立 HTML（JS 用 \u0001 连接），逐页加载后直接绘制到
+           PdfDocument，不依赖 WebView 滚动与系统打印对话框，保存路径固定。 */
         @JavascriptInterface
-        public boolean printHtml(final String html, final String jobName) {
-            try {
-                final String job = (jobName == null || jobName.isEmpty()) ? "结算单" : jobName;
-                runOnUiThread(new Runnable() {
-                    @Override public void run() {
-                        try {
-                            if (printWeb == null) {
-                                printWeb = new WebView(MainActivity.this);
-                                printWeb.setBackgroundColor(0xFFFFFFFF);
-                                WebSettings ps = printWeb.getSettings();
-                                ps.setJavaScriptEnabled(false);
-                                ps.setLoadWithOverviewMode(true);
-                                ps.setUseWideViewPort(true);
-                                printWeb.setVisibility(View.INVISIBLE);
-                                FrameLayout content = (FrameLayout) findViewById(android.R.id.content);
-                                content.addView(printWeb, new FrameLayout.LayoutParams(
-                                        FrameLayout.LayoutParams.MATCH_PARENT,
-                                        FrameLayout.LayoutParams.MATCH_PARENT));
-                            }
-                            printWeb.setWebViewClient(new WebViewClient() {
-                                @Override public void onPageFinished(WebView view, String url) {
-                                    try {
-                                        PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-                                        if (pm == null) { evaluate("GZ.onPrintFail&&GZ.onPrintFail()"); return; }
-                                        PrintAttributes attrs = new PrintAttributes.Builder()
-                                                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                                                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
-                                                .build();
-                                        PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(job);
-                                        printing = true;
-                                        pm.print(job, adapter, attrs);
-                                    } catch (Exception e) {
-                                        evaluate("GZ.onPrintFail&&GZ.onPrintFail()");
-                                    }
-                                }
-                            });
-                            printWeb.loadDataWithBaseURL("file:///android_asset/app/",
-                                    html == null ? "" : html, "text/html", "utf-8", null);
-                        } catch (Exception e) {
-                            evaluate("GZ.onPrintFail&&GZ.onPrintFail()");
-                        }
+        public boolean savePdf(final String pagesHtml, final String fileName, final int pageCount) {
+            final String name = (fileName == null || fileName.isEmpty()) ? "结算单.pdf" : fileName;
+            final int pages = Math.max(1, pageCount);
+            final String[] docs = (pagesHtml == null ? "" : pagesHtml).split("\u0001", -1);
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        ensurePrintWeb();
+                        File tmp = new File(getCacheDir(), "gzpdf-" + System.currentTimeMillis() + ".pdf");
+                        renderPage(docs, name, 0, pages, new PdfDocument(), tmp,
+                                new Handler(Looper.getMainLooper()));
+                    } catch (Exception e) {
+                        evaluate("GZ.onPdfFail&&GZ.onPdfFail('PDF 服务不可用')");
                     }
-                });
+                }
+            });
+            return true;
+        }
+
+        private void ensurePrintWeb() {
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            int w = Math.round(794f * dm.density);
+            int h = Math.round(1123f * dm.density);
+            if (printWeb == null) {
+                printWeb = new WebView(MainActivity.this);
+                printWeb.setBackgroundColor(0xFFFFFFFF);
+                WebSettings ps = printWeb.getSettings();
+                ps.setJavaScriptEnabled(false);
+                ps.setUseWideViewPort(true);
+                ps.setLoadWithOverviewMode(false);
+                ps.setSupportZoom(false);
+                /* 软件层保证 draw(Canvas) 能稳定取到内容（硬件层在离屏视图上可能为空） */
+                printWeb.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                printWeb.setVisibility(View.INVISIBLE);
+                ((FrameLayout) findViewById(android.R.id.content)).addView(printWeb,
+                        new FrameLayout.LayoutParams(w, h));
+            } else {
+                printWeb.setLayoutParams(new FrameLayout.LayoutParams(w, h));
+            }
+        }
+
+        private void renderPage(final String[] docs, final String name, final int pageIndex,
+                                final int pages, final PdfDocument doc, final File tmp,
+                                final Handler handler) {
+            if (pageIndex >= pages) {
+                try {
+                    FileOutputStream os = new FileOutputStream(tmp);
+                    doc.writeTo(os);
+                    os.close();
+                    doc.close();
+                    publishPdf(tmp, name);
+                } catch (Exception e) {
+                    try { doc.close(); } catch (Exception ignored) {}
+                    tmp.delete();
+                    evaluate("GZ.onPdfFail&&GZ.onPdfFail('PDF 写入失败')");
+                }
+                return;
+            }
+            final String pageHtml = docs.length > 0 ? docs[Math.min(pageIndex, docs.length - 1)] : "";
+            printWeb.setWebViewClient(new WebViewClient() {
+                @Override public void onPageFinished(WebView view, String url) {
+                    handler.postDelayed(new Runnable() {
+                        @Override public void run() {
+                            try {
+                                Bitmap bmp = Bitmap.createBitmap(printWeb.getWidth(), printWeb.getHeight(),
+                                        Bitmap.Config.ARGB_8888);
+                                Canvas c = new Canvas(bmp);
+                                printWeb.draw(c);
+                                PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(595, 842, pageIndex + 1).create();
+                                PdfDocument.Page pg = doc.startPage(info);
+                                pg.getCanvas().drawBitmap(bmp, null, new Rect(0, 0, 595, 842),
+                                        new Paint(Paint.FILTER_BITMAP_FLAG));
+                                doc.finishPage(pg);
+                                bmp.recycle();
+                            } catch (Exception e) {
+                                /* 单页绘制失败不阻断后续页 */
+                            }
+                            renderPage(docs, name, pageIndex + 1, pages, doc, tmp, handler);
+                        }
+                    }, 280);
+                }
+            });
+            printWeb.loadDataWithBaseURL("file:///android_asset/app/", pageHtml, "text/html", "utf-8", null);
+        }
+
+        private void publishPdf(File tmp, String name) {
+            try {
+                byte[] data = new byte[(int) tmp.length()];
+                FileInputStream in = new FileInputStream(tmp);
+                int off = 0, n;
+                while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+                in.close();
+                String path;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    cv.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+                    cv.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    if (uri == null) throw new Exception("无法创建下载文件");
+                    java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                    os.write(data);
+                    os.close();
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    getContentResolver().update(uri, done, null, null);
+                    path = "下载/" + name;
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (dir == null) dir = getFilesDir();
+                    File f = new File(dir, name);
+                    FileOutputStream os = new FileOutputStream(f);
+                    os.write(data);
+                    os.close();
+                    path = f.getAbsolutePath();
+                }
+                tmp.delete();
+                toast("PDF 已保存到「下载」：" + name);
+                evaluate("GZ.onPdfSaved&&GZ.onPdfSaved('" + path.replace("\\", "\\\\").replace("'", "\\'") + "')");
+            } catch (Exception e) {
+                tmp.delete();
+                evaluate("GZ.onPdfFail&&GZ.onPdfFail('" + String.valueOf(e.getMessage()).replace("'", " ") + "')");
+            }
+        }
+
+        /* GZ-RB-042：「我的 · 导出文件位置」一键打开系统下载目录；不支持的设备返回 false */
+        @JavascriptInterface
+        public boolean openDownloads() {
+            try {
+                Intent i = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
                 return true;
             } catch (Exception e) { return false; }
         }

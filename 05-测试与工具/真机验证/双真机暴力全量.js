@@ -111,7 +111,9 @@ let currentWsUrl = '';
 
 async function attach() {
   const list = await httpJSON('/json');
-  const page = list.find(x => x.type === 'page');
+  /* GZ-RB-042：PDF 离屏 WebView 也会出现在目标列表里，必须选真正的 index.html 页面 */
+  const page = list.find(x => x.type === 'page' && /index\.html/.test(x.url || '')) ||
+               list.find(x => x.type === 'page' && !/^JS-/.test(x.title || ''));
   if (!page) throw new Error('未找到页面');
   currentWsUrl = page.webSocketDebuggerUrl;
   return currentWsUrl;

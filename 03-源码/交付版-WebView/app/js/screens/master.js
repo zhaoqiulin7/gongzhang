@@ -108,6 +108,19 @@
         toggleRow('gear', '', '触觉反馈', '结清、保存、长按多选时轻振一下（真机生效）', 'toggle-haptic', db.settings.haptic !== false) +
         '</div></section>';
 
+      html += '<section><div class="sec-hd"><div class="sec-t">导出文件位置</div>' +
+        '<span class="sec-meta">固定保存 · 不询问路径</span></div><div class="card">' +
+        infoRow('export', '结算单 PDF / Excel / CSV', '结算单_对象_单据号.后缀，保存在「下载」目录') +
+        infoRow('export', '账表 Excel / CSV', '工账账表_年-月.xlsx、工账流水_年-月.csv') +
+        infoRow('e-snaps', '账本备份 .gzj / .gzjx', '工账备份_日期.gzj；加密备份为 .gzjx') +
+        infoRow('check-circle', '诊断包', '工账诊断包.json（脱敏日志，仅排障用）') +
+        '<div class="prow" data-act="open-downloads"><span class="pi pi--warn">' + U.ic('export', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">打开「下载」文件夹</div><div class="pr-s">系统文件管理器支持时直接跳转；不支持则按下方路径手动查找</div></div>' +
+        U.ic('chr-s', 'ic--16') + '</div>' +
+        '<p class="t11 muted" style="padding:0 var(--s4) var(--s3);line-height:1.7">Android 10 及以上：文件管理 → 下载。<br>' +
+        'Android 9 及以下：文件管理 → Android/data/com.gongzhang.app/files/Download。</p>' +
+        '</div></section>';
+
       html += '<section><details class="card" open><summary style="display:flex;align-items:center;gap:var(--s2);padding:13px var(--s4);min-height:48px;list-style:none;cursor:pointer">' +
         '<span class="pi" style="background:var(--surface-2)">' + U.ic('gear', 'ic--18') + '</span>' +
         '<span class="t14 b7" style="white-space:nowrap">演示工具区</span>' +
@@ -145,11 +158,24 @@
       (chip ? '<span class="u-chip num">' + chip + '</span>' : '') + U.ic('chr-s', 'ic--16') + '</a>';
   }
 
+  function infoRow(icon, title, sub) {
+    return '<div class="prow"><span class="pi">' + U.ic(icon, 'ic--18') + '</span>' +
+      '<div class="grow"><div class="pr-t">' + title + '</div><div class="pr-s">' + sub + '</div></div></div>';
+  }
+
   function toggleRow(icon, tone, title, sub, act, on) {
     return '<div class="switchrow"><span class="pi ' + (tone || '') + '">' + U.ic(icon, 'ic--18') + '</span>' +
       '<div class="grow"><div class="pr-t">' + title + '</div><div class="pr-s">' + sub + '</div></div>' +
       '<button type="button" class="switch' + (on ? ' switch--on' : '') + '" role="switch" aria-checked="' + !!on + '" data-act="' + act + '"></button></div>';
   }
+
+  /* GZ-RB-042：一键打开下载目录；部分厂商不支持该 Intent 时给出路径提示 */
+  GZ.action('open-downloads', function () {
+    try {
+      if (window.AndroidBridge && AndroidBridge.openDownloads && AndroidBridge.openDownloads()) return;
+    } catch (e) {}
+    U.toast('当前文件管理器不支持直接跳转，请到「文件管理 → 下载」查看', 'err');
+  });
 
   GZ.action('toggle-theme', function (el) {
     var db = GZ.store.get();
