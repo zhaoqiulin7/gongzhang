@@ -64,6 +64,60 @@
       });
   };
 
+  /* ---------- GZ-RB-029 流水视图：全年 / 月度 / 日期范围 ---------- */
+  /* 按日期范围取流水：口径与月度视图一致（含未结清与转账，转账由界面标注不计损益）。
+     from / to 为 YYYY-MM-DD，任一为空表示该端不限。 */
+  D.rangeTxns = function (from, to) {
+    var f = String(from || ''), t = String(to || '');
+    return GZ.store.live().filter(function (x) {
+      if (!x || !x.occurred_on) return false;
+      if (f && x.occurred_on < f) return false;
+      if (t && x.occurred_on > t) return false;
+      return true;
+    }).sort(function (a, b) {
+      if (a.occurred_on !== b.occurred_on) return a.occurred_on < b.occurred_on ? 1 : -1;
+      if ((a.created_at || '') !== (b.created_at || '')) return (a.created_at || '') < (b.created_at || '') ? 1 : -1;
+      return 0;
+    });
+  };
+
+  /* 单月汇总：不指定项目 → 现金口径（与首页本月收支一致）；
+     指定项目 → 项目口径（counted，含未结清，沿用 GZ-RB-010 的项目流水汇总规则）。 */
+  D.monthAgg = function (ym, projId) {
+    if (!projId) return D.monthSummary(ym);
+    var income = 0, expense = 0, count = 0;
+    GZ.store.live().forEach(function (t) {
+      if (t.project_id !== projId || !t.occurred_on || t.occurred_on.slice(0, 7) !== ym) return;
+      if (t.type === 'TRANSFER' || t.counted_in_balance === 0) return;
+      if (t.type === 'INCOME') income += t.amount_cents;
+      else if (t.type === 'EXPENSE') expense += t.amount_cents;
+      count++;
+    });
+    return { ym: ym, income: income, expense: expense, net: income - expense, count: count };
+  };
+
+  /* 按日期范围的收支汇总，口径规则同 monthAgg（不指定项目走现金口径） */
+  D.rangeSummary = function (from, to, projId) {
+    var f = String(from || ''), t2 = String(to || '');
+    var income = 0, expense = 0, count = 0;
+    GZ.store.live().forEach(function (t) {
+      if (!t || !t.occurred_on) return;
+      if (f && t.occurred_on < f) return;
+      if (t2 && t.occurred_on > t2) return;
+      if (projId) {
+        if (t.project_id !== projId) return;
+        if (t.type === 'TRANSFER' || t.counted_in_balance === 0) return;
+        if (t.type === 'INCOME') { income += t.amount_cents; count++; }
+        else if (t.type === 'EXPENSE') { expense += t.amount_cents; count++; }
+        return;
+      }
+      if (!cash(t)) return;
+      if (t.type === 'INCOME') { income += t.amount_cents; count++; }
+      else if (t.type === 'EXPENSE') { expense += t.amount_cents; count++; }
+    });
+    return { income: income, expense: expense, net: income - expense, count: count };
+  };
+
   D.daySummary = function (iso) {
     var income = 0, expense = 0;
     GZ.store.live().forEach(function (t) {

@@ -332,6 +332,37 @@ console.log('\nGZ-RB-028b 工序类别库与标准成本项');
   eq(S.get().budgets.every(x => !!x.process_id), true, '所有预算行都挂到了工序');
 }
 
+console.log('\nGZ-RB-029 流水三视图取数（全年 / 月 / 日期范围）');
+{
+  const may = D.rangeTxns('2025-05-01', '2025-05-31');
+  eq(may.length, 10, '5 月范围取到 10 笔（含转账与未结清）');
+  eq(may[0].occurred_on >= may[may.length - 1].occurred_on, true, '范围流水按日期倒序');
+  const rs = D.rangeSummary('2025-05-01', '2025-05-31');
+  const ms = D.monthSummary('2025-05');
+  eq(rs.income, ms.income, '范围汇总收入与月度汇总一致');
+  eq(rs.expense, ms.expense, '范围汇总支出与月度汇总一致');
+  eq(rs.net, ms.net, '范围汇总结余与月度汇总一致');
+  eq(D.rangeTxns('2025-05-15', '2025-05-18').length, 7, '5/15–5/18 取到 7 笔');
+  eq(D.rangeTxns('2025-05-19', '2025-05-31').length, 0, '无流水的区间返回空');
+  eq(D.rangeTxns('2025-01-01', '2025-12-31').length, 20, '全年范围取到 20 笔');
+
+  const pj1May = D.monthAgg('2025-05', 'pj1');
+  eq(pj1May.income, 4200000, '项目口径 5 月收入 42,000');
+  eq(pj1May.expense, 2667755, '项目口径 5 月支出 26,677.55（含未结清）');
+  eq(pj1May.count, 6, '项目口径 5 月 6 笔');
+  eq(D.monthAgg('2025-05').expense, ms.expense, '不指定项目时退回现金口径');
+
+  /* 全年 12 个月：只有 1–5 月有记录，6–12 月为 0 */
+  let activeMonths = 0, yearCount = 0;
+  for (let m = 1; m <= 12; m++) {
+    const agg = D.monthAgg('2025-' + String(m).padStart(2, '0'));
+    if (agg.count) activeMonths++;
+    yearCount += agg.count;
+  }
+  eq(activeMonths, 5, '2025 年 1–5 月有流水');
+  eq(yearCount, 16, '全年现金口径共 16 笔收支');
+}
+
 console.log('\n全部通过：' + pass + ' 项');
 
 

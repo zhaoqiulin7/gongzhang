@@ -924,3 +924,23 @@ html[data-native] .lk-top{padding-top:12px}
 .chart-gauge-hd b{color:var(--ink);font-variant-numeric:tabular-nums}
 .chart-gauge-track{height:6px;border-radius:var(--r-pill);background:var(--surface-3);overflow:hidden;margin-top:5px}
 .chart-gauge-track i{display:block;height:100%;border-radius:var(--r-pill);background:var(--world-800)}
+
+/* GZ-RB-029 流水三视图：范围切换条与月份汇总行。回滚：删除本段与 ledger.js 的三视图分支 */
+.lgrange{display:flex;align-items:center;justify-content:center;gap:var(--s3);margin:var(--s3) 0}
+.lgrange .lbl{font-size:var(--t-14);font-weight:700;letter-spacing:-.01em;text-align:center}
+.lgrange .swbtn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:var(--surface-2);border:1px solid var(--line);flex-shrink:0}
+.lgrange .swbtn.off{opacity:.35}
+.lgrange .swbtn:active{transform:scale(.96)}
+
+.monthrow{display:block;padding:11px var(--s4);border-bottom:1px solid var(--line-soft)}
+.monthrow:last-child{border-bottom:0}
+.monthrow.is-empty{opacity:.55}
+.monthrow.is-cur{background:var(--ok-50)}
+.monthrow:active{background:var(--surface-3)}
+.mr-hd{display:flex;align-items:center;gap:6px;min-width:0}
+.mr-hd b{font-size:var(--t-14);font-weight:700}
+.mr-c{font-size:var(--t-11);color:var(--muted)}
+.mr-net{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mr-bd{display:flex;gap:14px;margin-top:3px;font-size:var(--t-11);color:var(--ink-2);
+  font-variant-numeric:tabular-nums}
