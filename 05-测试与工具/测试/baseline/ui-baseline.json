@@ -22,7 +22,9 @@
     "profile",
     "profile-edit",
     "project",
+    "project-budget",
     "project-form",
+    "project-margin",
     "project-nodes",
     "projects",
     "recon",
@@ -36,15 +38,15 @@
     "txn",
     "unlock"
   ],
-  "previews": 34,
+  "previews": 36,
   "hashes": {
-    "index.html": "2a2705f2240c6df5bf04fc1b4d17988a24dd9aa83c77556ad842b52209bddc64",
+    "index.html": "bf76b3042907d9e3c9f16a17b22ceebb20a7197febb4245aaa75e8f9216cff1b",
     "tokens.css": "c54aac494c6589121cbbe770c6b4d6eb3ba81aabbca6a791e13b5cf26e41a8a5",
     "app.css": "bd7f07090cda073f497f33da80fde92180a54e0b67a587cb64f4356cbe3d156f",
-    "screens.css": "63b984c30632ede22786fba69954f71b3ecc361ab3f12c6778acd4d0ff2db615",
-    "js/domain.js": "2db3294f80ee467b1f2fab9c16a5ad434d75004c08b3f432cac843bbfad9a448",
+    "screens.css": "eb8e621a53458dd0f2cc06d9527e638b8102275623949e1a10f99187ecbd8f6b",
+    "js/domain.js": "da48022553996a2a0a82351f44d79120cf5841cda3b77226fd7e41bb5d987731",
     "js/router.js": "8516460a765898ee41606344bd10f25c671b64c2ac5fd1081cd3bda51873284e",
-    "js/store.js": "99aa0acdb6b76b31675c717d91fb92be4c826e6e797a833febfde06ffefdd220",
+    "js/store.js": "e318b9eeb0756d4f748c664126bb2241a816d2a7e899a5c2d720466ae095d14a",
     "js/db.js": "715135796ff33d26ed21f89d3180dc200adf346912ec86eb06278666e25caf01"
   }
 }

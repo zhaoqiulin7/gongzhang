@@ -6,8 +6,11 @@
   var GZ = root.GZ = root.GZ || {};
   var B = GZ.backup = GZ.backup || {};
 
-  var LISTS = ['txns', 'projects', 'nodes', 'parties', 'categories', 'accounts', 'settlements',
-    'settlementLines', 'priceBooks', 'priceItems', 'snapshots', 'trash', 'exports', 'templates', 'audit'];
+  /* 备份白名单：必须与 store.js 的 COLLECTIONS 一一对应（历史上漏过 trades，
+     GZ-RB-028 一并补齐并加 budgets；backup.test 有完整性断言防再次分叉）。 */
+  var LISTS = ['txns', 'projects', 'nodes', 'budgets', 'parties', 'categories', 'accounts', 'trades',
+    'settlements', 'settlementLines', 'priceBooks', 'priceItems', 'snapshots', 'trash',
+    'exports', 'templates', 'audit'];
   var REQUIRED = ['txns', 'projects', 'accounts', 'parties', 'categories'];
 
   function utf8Bytes(s) {
@@ -26,7 +29,8 @@
       accounts: (db.accounts || []).length,
       settlements: (db.settlements || []).length,
       settlement_lines: (db.settlementLines || []).length,
-      price_items: (db.priceItems || []).length
+      price_items: (db.priceItems || []).length,
+      budgets: (db.budgets || []).length
     };
   };
 
@@ -148,6 +152,8 @@
     ['meta', 'settings', 'cloud', 'profile', 'team'].forEach(function (k) {
       if (!data[k] || typeof data[k] !== 'object') data[k] = base[k] || {};
     });
+    /* 兜底 5（而不是当前 9）：缺 schema_version 说明是很老的备份，
+       应让 store.migrate 的 v5→v9 迁移链完整跑一遍补齐字段，不能直接跳过。 */
     if (data.meta && !data.meta.schema_version) data.meta.schema_version = 5;
     return data;
   };

@@ -15,6 +15,8 @@
       var lastEnd = GZ.domain.lastMonthEnd(ym);
       var todos = GZ.domain.todos();
       var projects = GZ.domain.projectList();
+      /* GZ-RB-028：毛利预警（规则开启且命中时才有内容） */
+      var marginAlerts = GZ.domain.marginAlerts();
       var recent = recentFlows(ym);
       var realToday = GZ.iso(new Date());
       var d = GZ.parseISO(realToday);
@@ -48,6 +50,32 @@
         }).join('') +
         (todos.length > 3 ? '<button class="todo-more" type="button" data-act="todo-more"><span>展开另外 ' + (todos.length - 3) + ' 项</span><i class="ic ic--14 ic-chd chev"></i></button>' : '') +
         '</section>';
+
+      /* 毛利预警（GZ-RB-028）：规则在「我的 → 显示与提醒 → 更多设置」里开启 */
+      if (marginAlerts.length) {
+        html += '<section class="card card--todo only-data">' +
+          '<div class="card-hd"><h2>' + U.ic('bell', 'ic--16') + '毛利预警' +
+          '<span class="badge b-accent">' + marginAlerts.length + ' 项</span></h2>' +
+          '<a class="r" href="#/projects">项目列表' + U.ic('chr-s', 'ic--14') + '</a></div>' +
+          marginAlerts.slice(0, 3).map(function (a) {
+            var name = a.project ? (a.project.short || a.project.name) : '全局';
+            var href = a.projectId ? '#/project-margin/' + a.projectId : '#/projects';
+            var val = a.unit === '%' ? a.actual.toFixed(1) + '% / ' + a.threshold + '%'
+              : a.unit === 'pp' ? a.actual.toFixed(1) + 'pp / ' + a.threshold + 'pp'
+                : GZ.yuan(a.actual) + ' / ' + GZ.yuan(a.threshold);
+            return '<a class="todo" href="' + href + '">' +
+              '<div class="todo-top"><span class="badge ' + (a.level === 'bad' ? 'b-accent' : 'b-warn') + '">' +
+              GZ.esc(a.label) + '</span>' +
+              '<span class="todo-t">' + GZ.esc(name) + '</span>' +
+              '<span class="todo-amt num">' + val + '</span></div>' +
+              '<div class="todo-bot"><span class="todo-meta">已达阈值 · 点开看毛利看板</span>' +
+              '<span class="btn btn--sm btn--ghost">查看</span></div></a>';
+          }).join('') +
+          (marginAlerts.length > 3
+            ? '<p class="t11 muted" style="padding:8px var(--s4) 12px">还有 ' + (marginAlerts.length - 3) + ' 项，去项目列表逐个看</p>'
+            : '') +
+          '</section>';
+      }
 
       /* 空账本 */
       html += '<section class="only-empty"><div class="card" style="margin-top:var(--s6)">' +

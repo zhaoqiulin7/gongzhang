@@ -8,6 +8,9 @@
       var p = GZ.store.proj(ctx.seg[1]);
       if (!p) return notFound();
       var x = GZ.domain.projectPnl(p.id);
+      /* GZ-RB-028：损益看板并列展示发生成本口径，并给出毛利虚高金额 */
+      var mg = GZ.domain.projectMargin(p.id);
+      var qv = GZ.domain.quoteVerdict(p.id);
       var nodes = GZ.domain.projectNodeViews(p.id);
       var done = nodes.filter(function (n) { return n.state === 'DONE'; }).length;
       var progress = nodes.length ? done / nodes.length : 0;
@@ -52,8 +55,10 @@
         '<div class="stat stat--out"><div class="k">实际支出 </div><div class="v num">' + GZ.yuan(x.expense) + '</div></div>' +
         '<div class="stat stat--in"><div class="k">已收进度款 </div><div class="v num">' + GZ.yuan(x.income) + '</div></div>' +
         '<div class="stat"><div class="k">毛利润 </div><div class="v num">' + GZ.yuan(x.gross) + '</div></div>' +
+        '<div class="stat stat--out"><div class="k">发生成本 <span class="tag">含未结</span></div><div class="v num">' + GZ.yuan(mg.incurredCost) + '</div></div>' +
+        '<div class="stat stat--key"><div class="k">执行毛利率</div><div class="v num">' + (mg.actualMargin == null ? '—' : GZ.pct(mg.actualMargin)) + '</div></div>' +
         '</div>' +
-        '<div class="row" style="margin-top:var(--s4)"><span class="t12 muted">预计毛利率 </span>' +
+        '<div class="row" style="margin-top:var(--s4)"><span class="t12 muted">预计毛利率（现金口径）</span>' +
         '<b class="t12 num" style="margin-left:auto">' + (x.margin == null ? '—' : GZ.pct(x.margin)) + '</b></div>' +
         '<div class="bar mt2"><i style="width:' + (x.margin == null ? 0 : Math.min(x.margin * 100, 100)) + '%"></i></div>' +
         '<div class="row mt2" style="justify-content:space-between">' +
@@ -62,7 +67,14 @@
         '<span class="t12 muted" style="text-align:right">现场现金净结余<b class="num plus" style="display:block;font-size:var(--t-14)">' +
         GZ.yuan(x.cashNet) + '</b></span></div>' +
         '<div class="notice mt3"><i class="ic ic--16 ic-bell"></i>' +
-        '<span><b>毛利算法：</b>合同额 − 实际支出；已收、已付按已确认的流水计算。</span></div>' +
+        '<span><b>两个毛利率：</b>现金口径 ' + (x.margin == null ? '—' : GZ.pct(x.margin)) +
+        '（只算已付），发生成本口径 ' + (mg.actualMargin == null ? '—' : GZ.pct(mg.actualMargin)) +
+        '（含未结清与未付结算单）。' +
+        (mg.overstateCents > 0
+          ? '差额即毛利虚高 ' + GZ.yuan(mg.overstateCents) + '。'
+          : '当前两者一致。') + '</span></div>' +
+        '<a class="btn btn--block btn--ghost" href="#/project-margin/' + p.id + '" style="margin-top:var(--s3)">' +
+        U.ic('snaps', 'ic--16') + ' 查看毛利看板（预算 / 执行 / 结项）</a>' +
         '</div></section>';
 
       /* 2 工程进度 · GZ-RB-021 节点完工确认入口统一在此，名称与两处时间可直接编辑 */

@@ -245,6 +245,235 @@
       .map(D.settlementView);
   };
 
+  /* ---------- GZ-RB-028 毛利管控：预算毛利 / 执行毛利 / 结项毛利 ----------
+     成本口径（唯一入口，界面只格式化，不自行求和）：
+       cash       已付现金成本：只算 SETTLED / PENDING（与 projectPnl 一致）
+       unsettled  未结清应付：counted 但未结清；人工最容易落在这里
+       billUnpaid 未付结算单：已确认但未付完的分包/工人结算
+       incurred   发生成本（主口径）= cash + unsettled + billUnpaid
+     为什么必须用 incurred：只用 cash 会把「干了活、还没结账」的人工成本漏掉，
+     毛利率被系统性高估。种子 pj1 实测：现金 96.1% / 发生成本 92.6% / 含未付结算单 87.6%。
+     回滚：删除本段，界面回退到 projectPnl（现金口径）。 */
+  var COST_TYPE_LABEL = { LABOR: '人工', MATERIAL: '材料', MACHINE: '机械', SUBCONTRACT: '分包', OTHER: '其他' };
+  D.costTypeLabel = function (t) { return COST_TYPE_LABEL[t] || '其他'; };
+  D.COST_TYPES = ['LABOR', 'MATERIAL', 'MACHINE', 'SUBCONTRACT', 'OTHER'];
+
+  function categoryCostType(t) {
+    var c = GZ.store.cat(t.category_id);
+    return (c && c.cost_type) || 'OTHER';
+  }
+
+  /* 预算：项目维度汇总，同时给出成本类型/工序两个拆分（供图表使用） */
+  D.budgetOf = function (pjId) {
+    var lines = (GZ.store.get().budgets || []).filter(function (b) {
+      return b && b.project_id === pjId && !b.deleted_at;
+    }).sort(function (a, b) {
+      var an = a.node_id || '', bn = b.node_id || '';
+      if (an !== bn) return an < bn ? -1 : 1;
+      return (a.name || '') < (b.name || '') ? -1 : 1;
+    });
+    var total = 0, byType = {}, byNode = {};
+    lines.forEach(function (b) {
+      var amt = Math.round(b.amount_cents || 0);
+      total += amt;
+      var t = b.cost_type || 'OTHER';
+      byType[t] = (byType[t] || 0) + amt;
+      var k = b.node_id || '';
+      byNode[k] = (byNode[k] || 0) + amt;
+    });
+    return { total: total, byType: byType, byNode: byNode, lines: lines };
+  };
+
+  /* 执行成本：现金 / 未结清 / 未付结算单 三段 */
+  D.costOf = function (pjId) {
+    var cashCost = 0, unsettled = 0, byType = {}, byParty = {};
+    GZ.store.live().forEach(function (t) {
+      if (t.type !== 'EXPENSE' || t.project_id !== pjId || !counted(t)) return;
+      var ct = categoryCostType(t);
+      var isCash = (t.settle_state === 'SETTLED' || t.review_state === 'PENDING');
+      if (isCash) {
+        cashCost += t.amount_cents;
+        byType[ct] = (byType[ct] || 0) + t.amount_cents;
+        var pk = t.party_id || '';
+        byParty[pk] = (byParty[pk] || 0) + t.amount_cents;
+      } else {
+        unsettled += t.amount_cents;
+        byType[ct] = (byType[ct] || 0) + t.amount_cents;
+        var pk2 = t.party_id || '';
+        byParty[pk2] = (byParty[pk2] || 0) + t.amount_cents;
+      }
+    });
+    /* 未付结算单视为已承诺的分包成本（结算单文档口径即「分包结算」） */
+    var billUnpaid = 0;
+    D.settlementList(pjId).forEach(function (s) {
+      if (s.status2 === 'CONFIRMED' && s.unpaid > 0) billUnpaid += s.unpaid;
+    });
+    if (billUnpaid) byType.SUBCONTRACT = (byType.SUBCONTRACT || 0) + billUnpaid;
+    return {
+      cash: cashCost, unsettled: unsettled, billUnpaid: billUnpaid,
+      incurred: cashCost + unsettled + billUnpaid,
+      byType: byType, byParty: byParty
+    };
+  };
+
+  /* 节点维度成本：流水没有 project_node_id（只有收入会挂节点），
+     P0 按「该工序预算占项目总预算的比例」分摊已发生成本，并标注为分摊口径；
+     P1 支持在流水上直接选工序后改为直接归集。
+     回滚：删除本函数，节点卡片不显示成本。 */
+  D.costByNode = function (pjId) {
+    var nodes = D.projectNodes(pjId);
+    var bud = D.budgetOf(pjId);
+    var cost = D.costOf(pjId);
+    var totalBudget = bud.total || 0;
+    return nodes.map(function (n) {
+      var b = bud.byNode[n.id] || 0;
+      var ratio = totalBudget ? b / totalBudget : 0;
+      var incurred = Math.round(cost.incurred * ratio);
+      return {
+        nodeId: n.id, nodeName: n.name, seq: n.seq, state: n.state,
+        completedOn: n.completed_on || null, contractCents: n.amount_cents,
+        budgetCents: b, incurredCents: incurred, cashCents: Math.round(cost.cash * ratio),
+        varianceCents: incurred - b, ratio: ratio, allocated: true
+      };
+    }).concat([{
+      nodeId: '', nodeName: '项目级公共成本', seq: 0, state: null,
+      completedOn: null, contractCents: 0, budgetCents: bud.byNode[''] || 0,
+      incurredCents: Math.round(cost.incurred * (totalBudget ? (bud.byNode[''] || 0) / totalBudget : 0)),
+      cashCents: Math.round(cost.cash * (totalBudget ? (bud.byNode[''] || 0) / totalBudget : 0)),
+      varianceCents: 0, ratio: totalBudget ? (bud.byNode[''] || 0) / totalBudget : 0, allocated: true
+    }]).filter(function (x) { return x.budgetCents > 0 || x.nodeId; });
+  };
+
+  /* 三层毛利汇总 */
+  D.projectMargin = function (pjId) {
+    var p = GZ.store.proj(pjId);
+    if (!p) return null;
+    var contract = p.contract_cents || 0;
+    var bud = D.budgetOf(pjId);
+    var cost = D.costOf(pjId);
+    var budgetGross = contract - bud.total;
+    var actualGross = contract - cost.incurred;
+    var cashGross = contract - cost.cash;
+    var overstate = cost.incurred - cost.cash;
+    return {
+      id: p.id, contract: contract,
+      /* 预算层 */
+      budgetCost: bud.total, budgetGross: budgetGross,
+      budgetMargin: contract ? budgetGross / contract : null,
+      /* 执行层 */
+      cashCost: cost.cash, unsettledCost: cost.unsettled, billUnpaidCost: cost.billUnpaid,
+      incurredCost: cost.incurred, committedCost: cost.unsettled + cost.billUnpaid,
+      actualGross: actualGross, actualMargin: contract ? actualGross / contract : null,
+      cashGross: cashGross, cashMargin: contract ? cashGross / contract : null,
+      costOver: Math.max(cost.incurred - bud.total, 0),
+      /* 毛利虚高：现金口径与发生成本口径的差额 */
+      overstateCents: overstate,
+      overstatePp: contract ? overstate / contract * 100 : 0,
+      byType: cost.byType, byParty: cost.byParty, budgetByType: bud.byType, budgetByNode: bud.byNode,
+      quoteState: p.quote_state || 'DRAFT',
+      targetMarginPct: (p.target_margin_bp || 0) / 100,
+      quoteNote: p.quote_note || ''
+    };
+  };
+
+  /* 报价可行性：预算毛利率 vs 目标毛利率（缺口 ≤3pp 判偏紧） */
+  D.quoteVerdict = function (pjId) {
+    var m = D.projectMargin(pjId);
+    if (!m) return null;
+    var bm = m.budgetMargin == null ? null : m.budgetMargin * 100;
+    var target = m.targetMarginPct;
+    var verdict;
+    if (!m.budgetCost) verdict = 'NO_BUDGET';
+    else if (m.quoteState === 'REJECTED') verdict = 'INFEASIBLE';
+    else if (!target) verdict = 'TIGHT';
+    else if (bm >= target) verdict = 'FEASIBLE';
+    else if (bm >= target - 3) verdict = 'TIGHT';
+    else verdict = 'INFEASIBLE';
+    return { verdict: verdict, budgetMargin: bm, target: target, gap: bm == null ? null : bm - target };
+  };
+
+  D.quoteVerdictText = function (v) {
+    return v === 'FEASIBLE' ? '可行' : v === 'TIGHT' ? '偏紧' : v === 'INFEASIBLE' ? '不可行' : '未编预算';
+  };
+
+  /* 人工未结账：LABOR 分类的未结清支出 + 未付结算单。
+     这是「毛利虚高」的主要来源，单独暴露供界面提示。 */
+  D.laborUnsettled = function (pjId) {
+    var labor = 0;
+    GZ.store.live().forEach(function (t) {
+      if (t.type !== 'EXPENSE' || !counted(t)) return;
+      if (pjId && t.project_id !== pjId) return;
+      if (t.settle_state !== 'UNSETTLED' || t.review_state === 'PENDING') return;
+      if (categoryCostType(t) !== 'LABOR') return;
+      var party = t.party_id ? GZ.store.party(t.party_id) : null;
+      /* 人工类但对象明确是供应商时不并入人工 */
+      if (party && party.type !== 'WORKER' && party.type !== 'CREW') return;
+      labor += t.amount_cents;
+    });
+    D.settlementList(pjId).forEach(function (s) {
+      if (s.status2 === 'CONFIRMED' && s.unpaid > 0) labor += s.unpaid;
+    });
+    return labor;
+  };
+
+  /* 毛利预警：规则一律读 settings.marginAlert，不硬编码（现有 todos 硬编码 ±7 天是反面教材）。
+     返回 [{ projectId, project, rule, level, label, actual, threshold, unit }]；
+     全局现金安全垫规则 projectId 为 null。 */
+  D.marginAlerts = function () {
+    var s = (GZ.store.get().settings || {}).marginAlert;
+    if (!s || !s.enabled) return [];
+    var out = [];
+    GZ.store.liveProjects().forEach(function (p) {
+      var m = D.projectMargin(p.id);
+      if (!m || !m.contract) return;
+      var actualPct = m.actualMargin == null ? null : m.actualMargin * 100;
+      var costRatio = m.incurredCost / m.contract * 100;
+      if (actualPct != null && actualPct < (s.minMarginPct || 0)) {
+        out.push({
+          projectId: p.id, project: p, rule: 'minMargin', level: 'bad',
+          label: '毛利率低于下限', actual: actualPct, threshold: s.minMarginPct || 0, unit: '%'
+        });
+      }
+      if (costRatio > (s.maxCostRatioPct || 100)) {
+        out.push({
+          projectId: p.id, project: p, rule: 'costRatio', level: 'warn',
+          label: '成本占合同比超限', actual: costRatio, threshold: s.maxCostRatioPct || 100, unit: '%'
+        });
+      }
+      if (m.overstatePp > (s.overstatePct == null ? 5 : s.overstatePct)) {
+        out.push({
+          projectId: p.id, project: p, rule: 'overstate', level: 'warn',
+          label: '人工未结账致毛利虚高', actual: m.overstatePp,
+          threshold: s.overstatePct == null ? 5 : s.overstatePct, unit: 'pp'
+        });
+      }
+    });
+    var avail = D.available();
+    if (s.cashFloorCents && avail < s.cashFloorCents) {
+      out.push({
+        projectId: null, project: null, rule: 'cashFloor', level: 'warn',
+        label: '可用现金低于安全垫', actual: avail, threshold: s.cashFloorCents, unit: '元'
+      });
+    }
+    return out;
+  };
+
+  /* 全局毛利汇总（报表/看板顶部四指标用） */
+  D.marginTotals = function () {
+    var t = { contract: 0, budgetCost: 0, budgetGross: 0, cashCost: 0, incurredCost: 0, actualGross: 0, overstate: 0, count: 0 };
+    GZ.store.liveProjects().forEach(function (p) {
+      var m = D.projectMargin(p.id);
+      if (!m) return;
+      t.contract += m.contract; t.budgetCost += m.budgetCost; t.budgetGross += m.budgetGross;
+      t.cashCost += m.cashCost; t.incurredCost += m.incurredCost; t.actualGross += m.actualGross;
+      t.overstate += m.overstateCents; t.count++;
+    });
+    t.budgetMargin = t.contract ? t.budgetGross / t.contract : null;
+    t.actualMargin = t.contract ? t.actualGross / t.contract : null;
+    t.cashMargin = t.contract ? (t.contract - t.cashCost) / t.contract : null;
+    return t;
+  };
+
   /* ---------- 单价体系与结算标准（价格目录） ----------
      GZ-RB-020 结算建单按「结算对象 → 默认体系 → 结算项目」自动带价；
      回滚：删除本段并把结算建单页改回手填单价。 */

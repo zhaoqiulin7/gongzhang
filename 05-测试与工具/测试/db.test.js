@@ -156,7 +156,7 @@ console.log('7. 迁移保真：全字段往返');
     }
     return JSON.stringify(o);
   };
-  eq(canon(GZ.store.get()), canon(seed), '21 个顶层集合与全部字段一致');
+  eq(canon(GZ.store.get()), canon(seed), '22 个顶层集合与全部字段一致');
 }
 
 console.log('8. 空库首次启动写入桥');
@@ -179,7 +179,7 @@ console.log('9. v4 → v7 迁移：结算单价体系联动 + 合同编号 + 锁
   seed.projects.forEach(p => { delete p.contract_no; });
   const { GZ } = load(null, JSON.stringify(seed));
   const db = GZ.store.get();
-  eq(db.meta.schema_version, 8, 'schema_version 升到 8');
+  eq(db.meta.schema_version, 9, 'schema_version 升到 9');
   ok(db.priceItems.every(i => i.active === 1), '条目补默认启用状态');
   ok(db.parties.every(p => db.priceBooks.some(b => b.party_id === p.id && b.is_default === 1)), '每个对象有默认体系');
   ok(db.priceBooks.filter(b => b.party_id === 'p6').filter(b => b.is_default).length === 1, '同一对象只有一套默认体系');
@@ -201,7 +201,7 @@ console.log('10. v5 → v7 迁移：只补合同编号，不动其它数据');
   const before = JSON.stringify(seed.txns) + seed.settlements.length + seed.nodes.length;
   const { GZ } = load(null, JSON.stringify(seed));
   const db = GZ.store.get();
-  eq(db.meta.schema_version, 8, 'schema_version 升到 8');
+  eq(db.meta.schema_version, 9, 'schema_version 升到 9');
   ok(db.projects.every(p => !!p.contract_no), '补齐合同编号');
   eq(JSON.stringify(db.txns) + db.settlements.length + db.nodes.length, before, '流水与单据节点未受影响');
 }
@@ -215,7 +215,7 @@ console.log('11. v6 → v7 迁移：明文 lockPin 剥离为哈希凭据');
   seed.settings.lockPin = '5678';
   const { GZ } = load(null, JSON.stringify(seed));
   const db = GZ.store.get();
-  eq(db.meta.schema_version, 8, 'schema_version 升到 8');
+  eq(db.meta.schema_version, 9, 'schema_version 升到 9');
   ok(!('lockPin' in db.settings), '明文 lockPin 已从库中剥离');
   eq(db.settings.lockAuth.appEnabled, true, '识别为已设专属密码');
   eq(db.settings.lockAuth.mode, 'BOTH', '模式为 BOTH（系统 + 专属）');
@@ -230,14 +230,14 @@ console.log('12. v6 → v7 迁移：默认弱 PIN "1234" 不迁为已设密码')
   seed.settings.lockPin = '1234';
   const { GZ } = load(null, JSON.stringify(seed));
   const db = GZ.store.get();
-  eq(db.meta.schema_version, 8, 'schema_version 升到 8');
+  eq(db.meta.schema_version, 9, 'schema_version 升到 9');
   ok(!('lockPin' in db.settings), '明文 lockPin 已剥离');
   eq(db.settings.lockAuth.appEnabled, false, '默认值不视为用户已设密码');
   eq(db.settings.lockAuth.mode, 'SYSTEM', '模式保持 SYSTEM');
   ok(!db.settings.lockAuth._needsHash, '无需补算哈希');
 }
 
-console.log('13. v8 新装库：无 lockPin，lockAuth 为默认 SYSTEM');
+console.log('13. v9 新装库：无 lockPin，lockAuth 为默认 SYSTEM');
 {
   const { GZ } = load(null, null);
   const db = GZ.store.get();
@@ -249,7 +249,7 @@ console.log('13. v8 新装库：无 lockPin，lockAuth 为默认 SYSTEM');
   eq(GZ.store.appPinLength(), null, '未设密码时长度为 null');
 }
 
-console.log('14. v7 → v8 迁移：补 appLen（长度未知时置 null）');
+console.log('14. v7 → v9 迁移：补 appLen（长度未知时置 null）');
 {
   const seed = load(null, null).GZ.seed.build('2025-05-18');
   seed.meta.schema_version = 7;
@@ -259,11 +259,11 @@ console.log('14. v7 → v8 迁移：补 appLen（长度未知时置 null）');
   seed.settings.lockAuth.appSalt = 'y';
   const { GZ } = load(null, JSON.stringify(seed));
   const db = GZ.store.get();
-  eq(db.meta.schema_version, 8, 'schema_version 升到 8');
+  eq(db.meta.schema_version, 9, 'schema_version 升到 9');
   eq(db.settings.lockAuth.appLen, null, '无长度线索时 appLen 为 null（走显式提交）');
 }
 
-console.log('15. v6 → v8 迁移：旧 4 位 PIN 回填 appLen=4');
+console.log('15. v6 → v9 迁移：旧 4 位 PIN 回填 appLen=4');
 {
   const seed = load(null, null).GZ.seed.build('2025-05-18');
   seed.meta.schema_version = 6;
@@ -271,8 +271,42 @@ console.log('15. v6 → v8 迁移：旧 4 位 PIN 回填 appLen=4');
   seed.settings.lockPin = '5678';
   const { GZ } = load(null, JSON.stringify(seed));
   const db = GZ.store.get();
-  eq(db.meta.schema_version, 8, 'schema_version 升到 8');
+  eq(db.meta.schema_version, 9, 'schema_version 升到 9');
   eq(db.settings.lockAuth.appLen, 4, '旧 4 位 PIN 回填 appLen=4');
+}
+
+console.log('16. v8 → v9 迁移：毛利管控字段（报价 / 成本类型 / 预警 / 预算集合）');
+{
+  const seed = load(null, null).GZ.seed.build('2025-05-18');
+  seed.meta.schema_version = 8;
+  seed.projects.forEach(p => { delete p.quote_state; delete p.target_margin_bp; delete p.quote_note; });
+  seed.categories.forEach(c => { delete c.cost_type; });
+  delete seed.settings.marginAlert;
+  delete seed.budgets;
+  const { GZ } = load(null, JSON.stringify(seed));
+  const db = GZ.store.get();
+  eq(db.meta.schema_version, 9, 'schema_version 升到 9');
+  ok(db.projects.every(p => p.quote_state === 'DRAFT'), '项目补报价状态默认 DRAFT');
+  ok(db.projects.every(p => p.target_margin_bp === 0), '项目补目标毛利率默认 0');
+  ok(db.projects.every(p => p.quote_note === ''), '项目补报价备注默认空串');
+  eq(GZ.store.cat('co1').cost_type, 'LABOR', '人工支出分类回填 LABOR');
+  eq(GZ.store.cat('co3').cost_type, 'MATERIAL', '五金电料分类回填 MATERIAL');
+  eq(GZ.store.cat('ci1').cost_type, null, '收入分类 cost_type 为 null');
+  eq(db.settings.marginAlert.enabled, false, '预警默认关闭');
+  eq(db.settings.marginAlert.minMarginPct, 10, '最低毛利率默认 10%');
+  eq(db.settings.marginAlert.overstatePct, 5, '虚高容忍默认 5pp');
+  ok(Array.isArray(db.budgets), 'budgets 集合存在且为数组');
+}
+
+console.log('17. v9 新装库：预算明细与成本类型齐备');
+{
+  const { GZ } = load(null, null);
+  const db = GZ.store.get();
+  eq(db.meta.schema_version, 9, '新装库版本 9');
+  eq(db.budgets.length, 30, '新装库 30 条预算明细');
+  ok(db.categories.filter(c => c.direction === 'OUT').every(c => !!c.cost_type), '支出分类都有成本类型');
+  eq(db.projects.filter(p => p.quote_state === 'REJECTED').length, 1, '有 1 个不可行报价样本');
+  ok(db.budgets.every(b => b.project_id && b.amount_cents >= 0), '预算项都挂在项目下且金额合法');
 }
 
 console.log('\n全部通过：' + pass + ' 项');

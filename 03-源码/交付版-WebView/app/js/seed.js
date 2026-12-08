@@ -6,21 +6,24 @@
   var GZ = root.GZ = root.GZ || {};
   function C(y) { return Math.round(y * 100); }
 
+  /* GZ-RB-028 毛利管控 v9：支出分类补 cost_type（LABOR/MATERIAL/MACHINE/SUBCONTRACT/OTHER），
+     流水通过 category_id 继承成本类型，不给 txns 加字段（避免原生 24 列变 25 列）。
+     收入/转账分类不属于成本，cost_type 置 null。 */
   var categories = [
-    { id: 'co1', direction: 'OUT', name: '工人工费', icon_key: 'labor', sort: 1, builtin: 1, active: 1 },
-    { id: 'co2', direction: 'OUT', name: '泥工辅材', icon_key: 'material', sort: 2, builtin: 1, active: 1 },
-    { id: 'co3', direction: 'OUT', name: '五金电料', icon_key: 'hardware', sort: 3, builtin: 1, active: 1 },
-    { id: 'co4', direction: 'OUT', name: '油漆涂料', icon_key: 'paint', sort: 4, builtin: 1, active: 1 },
-    { id: 'co5', direction: 'OUT', name: '木工材料', icon_key: 'wood', sort: 5, builtin: 1, active: 0 },
-    { id: 'co6', direction: 'OUT', name: '运输杂费', icon_key: 'car', sort: 6, builtin: 1, active: 1 },
-    { id: 'co7', direction: 'OUT', name: '现场水电', icon_key: 'power', sort: 7, builtin: 1, active: 1 },
-    { id: 'co8', direction: 'OUT', name: '其他支出', icon_key: 'tag', sort: 8, builtin: 1, active: 1 },
-    { id: 'ci1', direction: 'IN', name: '工程进度款', icon_key: 'in', sort: 1, builtin: 1, active: 1 },
-    { id: 'ci2', direction: 'IN', name: '预付材料款', icon_key: 'in', sort: 2, builtin: 1, active: 1 },
-    { id: 'ci3', direction: 'IN', name: '结算尾款', icon_key: 'in', sort: 3, builtin: 1, active: 1 },
-    { id: 'ci4', direction: 'IN', name: '其他收入', icon_key: 'in', sort: 4, builtin: 1, active: 1 },
-    { id: 'ct1', direction: 'TRANSFER', name: '账户互转', icon_key: 'swap', sort: 1, builtin: 1, active: 1 },
-    { id: 'ct2', direction: 'TRANSFER', name: '提备用金', icon_key: 'swap', sort: 2, builtin: 1, active: 1 }
+    { id: 'co1', direction: 'OUT', name: '工人工费', icon_key: 'labor', sort: 1, builtin: 1, active: 1, cost_type: 'LABOR' },
+    { id: 'co2', direction: 'OUT', name: '泥工辅材', icon_key: 'material', sort: 2, builtin: 1, active: 1, cost_type: 'MATERIAL' },
+    { id: 'co3', direction: 'OUT', name: '五金电料', icon_key: 'hardware', sort: 3, builtin: 1, active: 1, cost_type: 'MATERIAL' },
+    { id: 'co4', direction: 'OUT', name: '油漆涂料', icon_key: 'paint', sort: 4, builtin: 1, active: 1, cost_type: 'MATERIAL' },
+    { id: 'co5', direction: 'OUT', name: '木工材料', icon_key: 'wood', sort: 5, builtin: 1, active: 0, cost_type: 'MATERIAL' },
+    { id: 'co6', direction: 'OUT', name: '运输杂费', icon_key: 'car', sort: 6, builtin: 1, active: 1, cost_type: 'OTHER' },
+    { id: 'co7', direction: 'OUT', name: '现场水电', icon_key: 'power', sort: 7, builtin: 1, active: 1, cost_type: 'OTHER' },
+    { id: 'co8', direction: 'OUT', name: '其他支出', icon_key: 'tag', sort: 8, builtin: 1, active: 1, cost_type: 'OTHER' },
+    { id: 'ci1', direction: 'IN', name: '工程进度款', icon_key: 'in', sort: 1, builtin: 1, active: 1, cost_type: null },
+    { id: 'ci2', direction: 'IN', name: '预付材料款', icon_key: 'in', sort: 2, builtin: 1, active: 1, cost_type: null },
+    { id: 'ci3', direction: 'IN', name: '结算尾款', icon_key: 'in', sort: 3, builtin: 1, active: 1, cost_type: null },
+    { id: 'ci4', direction: 'IN', name: '其他收入', icon_key: 'in', sort: 4, builtin: 1, active: 1, cost_type: null },
+    { id: 'ct1', direction: 'TRANSFER', name: '账户互转', icon_key: 'swap', sort: 1, builtin: 1, active: 1, cost_type: null },
+    { id: 'ct2', direction: 'TRANSFER', name: '提备用金', icon_key: 'swap', sort: 2, builtin: 1, active: 1, cost_type: null }
   ];
 
   var trades = [
@@ -50,11 +53,14 @@
     { id: 'p7', type: 'OWNER', name: '业主王先生', phone: '138 1122 3344', trade_id: null, note: '保利天悦 12-201', active: 1 }
   ];
 
+  /* GZ-RB-028 v9：项目补报价字段（预算毛利阶段的接单判断依据）。
+     quote_state: DRAFT 草稿 / QUOTED 已报价 / ACCEPTED 已接单 / REJECTED 标记不可行报价
+     target_margin_bp: 报价目标毛利率（基点，2000 = 20%） */
   var projects = [
-    { id: 'pj1', code: 'GZ-2025-01', name: '保利天悦 12-201 雅苑全案', short: '雅苑全案', owner_name: '王先生', owner_phone: '138 1122 3344', address: '滨江区闻涛路保利天悦 12 幢 201 室', manager: '陈工长', contract_cents: C(380000), start_on: '2025-04-10', duration_days: 75, workday_mode: 1, planned_end_on: '2025-07-15', status: 'ACTIVE', archived_at: null, note: '雅苑全案 · 全包' },
-    { id: 'pj2', code: 'GZ-2025-02', name: '绿城西溪诚园 5-802 现代极简', short: '现代极简', owner_name: '李女士', owner_phone: '139 0000 5566', address: '西湖区西溪诚园 5 幢 802 室', manager: '陈工长', contract_cents: C(260000), start_on: '2025-03-01', duration_days: 60, workday_mode: 1, planned_end_on: '2025-05-25', status: 'ACTIVE', archived_at: null, note: '现代极简' },
-    { id: 'pj3', code: 'GZ-2025-03', name: '万科星光耀 3-1401 旧房翻新', short: '旧房翻新', owner_name: '张总', owner_phone: '136 0000 7788', address: '拱墅区万科星光耀 3 幢 1401 室', manager: '陈工长', contract_cents: C(145000), start_on: '2025-02-15', duration_days: 45, workday_mode: 1, planned_end_on: '2025-04-15', status: 'DONE', archived_at: null, note: '旧房翻新' },
-    { id: 'pj4', code: 'GZ-2024-12', name: '金地翡翠城 8-301 精装局改', short: '精装局改', owner_name: '赵老师', owner_phone: '137 0000 9900', address: '余杭区金地翡翠城 8 幢 301 室', manager: '陈工长', contract_cents: C(68000), start_on: '2024-12-01', duration_days: 30, workday_mode: 1, planned_end_on: '2025-01-10', status: 'CLOSED', archived_at: null, note: '精装局改 · 已结清' }
+    { id: 'pj1', code: 'GZ-2025-01', name: '保利天悦 12-201 雅苑全案', short: '雅苑全案', owner_name: '王先生', owner_phone: '138 1122 3344', address: '滨江区闻涛路保利天悦 12 幢 201 室', manager: '陈工长', contract_cents: C(380000), start_on: '2025-04-10', duration_days: 75, workday_mode: 1, planned_end_on: '2025-07-15', status: 'ACTIVE', archived_at: null, note: '雅苑全案 · 全包', quote_state: 'ACCEPTED', target_margin_bp: 2000, quote_note: '' },
+    { id: 'pj2', code: 'GZ-2025-02', name: '绿城西溪诚园 5-802 现代极简', short: '现代极简', owner_name: '李女士', owner_phone: '139 0000 5566', address: '西湖区西溪诚园 5 幢 802 室', manager: '陈工长', contract_cents: C(260000), start_on: '2025-03-01', duration_days: 60, workday_mode: 1, planned_end_on: '2025-05-25', status: 'ACTIVE', archived_at: null, note: '现代极简', quote_state: 'ACCEPTED', target_margin_bp: 1800, quote_note: '' },
+    { id: 'pj3', code: 'GZ-2025-03', name: '万科星光耀 3-1401 旧房翻新', short: '旧房翻新', owner_name: '张总', owner_phone: '136 0000 7788', address: '拱墅区万科星光耀 3 幢 1401 室', manager: '陈工长', contract_cents: C(145000), start_on: '2025-02-15', duration_days: 45, workday_mode: 1, planned_end_on: '2025-04-15', status: 'DONE', archived_at: null, note: '旧房翻新', quote_state: 'ACCEPTED', target_margin_bp: 2000, quote_note: '' },
+    { id: 'pj4', code: 'GZ-2024-12', name: '金地翡翠城 8-301 精装局改', short: '精装局改', owner_name: '赵老师', owner_phone: '137 0000 9900', address: '余杭区金地翡翠城 8 幢 301 室', manager: '陈工长', contract_cents: C(68000), start_on: '2024-12-01', duration_days: 30, workday_mode: 1, planned_end_on: '2025-01-10', status: 'CLOSED', archived_at: null, note: '精装局改 · 已结清', quote_state: 'REJECTED', target_margin_bp: 1500, quote_note: '预算毛利率仅 10%，低于 15% 接单底线，已放弃' }
   ];
 
   function node(id, pj, seq, name, ratio, amount, due, state, completed, short) {
@@ -75,6 +81,58 @@
     node('n12', 'pj3', 3, '油漆与安装', 2000, 29000, '2025-04-15', 'DONE', '2025-04-14'),
     node('n13', 'pj4', 1, '拆改与水电', 6000, 40800, '2024-12-20', 'DONE', '2024-12-18'),
     node('n14', 'pj4', 2, '泥瓦油漆与安装', 4000, 27200, '2025-01-10', 'DONE', '2025-01-08')
+  ];
+
+  /* GZ-RB-028 v9：预算毛利明细（按项目 / 工序 / 工程量拆分）。
+     node_id 为空 = 项目级公共成本；node_id 非空 = 挂到该工序节点。
+     amount_cents 与 domain.lineAmount 同公式（floor((qty_milli*unit_cost+500)/1000)），保证预算与结算口径一致。 */
+  function budget(id, pj, nodeId, name, costType, qty, unit, unitPrice, note) {
+    var qm = Math.round(qty * 1000);
+    var up = C(unitPrice);
+    return {
+      id: id, project_id: pj, node_id: nodeId || null, name: name, cost_type: costType,
+      qty_milli: qm, unit: unit, unit_cost_cents: up,
+      amount_cents: Math.floor((qm * up + 500) / 1000), note: note || ''
+    };
+  }
+  var budgets = [
+    /* pj1 保利天悦：预算总成本 296,900，预算毛利 83,100 → 毛利率 21.9%（目标 20%） */
+    budget('b01', 'pj1', 'n1', '拆除人工', 'LABOR', 120, '㎡', 45),
+    budget('b02', 'pj1', 'n1', '垃圾清运', 'OTHER', 1, '项', 1500),
+    budget('b03', 'pj1', 'n2', '水电人工', 'LABOR', 1, '项', 28000),
+    budget('b04', 'pj1', 'n2', 'PPR 管材与辅料', 'MATERIAL', 1, '批', 16000),
+    budget('b05', 'pj1', 'n3', '泥工分包', 'SUBCONTRACT', 1, '项', 95000),
+    budget('b06', 'pj1', 'n3', '木作人工', 'LABOR', 1, '项', 38000),
+    budget('b07', 'pj1', 'n3', '瓷砖与辅材', 'MATERIAL', 1, '批', 32000),
+    budget('b08', 'pj1', 'n4', '油漆材料', 'MATERIAL', 1, '批', 22000),
+    budget('b09', 'pj1', 'n4', '油漆人工', 'LABOR', 1, '项', 18000),
+    budget('b10', 'pj1', 'n5', '安装人工', 'LABOR', 1, '项', 12000),
+    budget('b11', 'pj1', 'n5', '设备辅材', 'MATERIAL', 1, '批', 6000),
+    budget('b12', 'pj1', null, '项目管理与杂费', 'OTHER', 1, '项', 15000),
+    budget('b13', 'pj1', null, '机械台班', 'MACHINE', 1, '台班', 8000),
+
+    /* pj2 绿城：预算总成本 208,000，预算毛利 52,000 → 20.0%（目标 18%） */
+    budget('b14', 'pj2', 'n6', '拆改水电人工', 'LABOR', 1, '项', 32000),
+    budget('b15', 'pj2', 'n6', '拆改水电材料', 'MATERIAL', 1, '批', 20000),
+    budget('b16', 'pj2', 'n7', '泥瓦分包', 'SUBCONTRACT', 1, '项', 46000),
+    budget('b17', 'pj2', 'n7', '泥瓦材料', 'MATERIAL', 1, '批', 18000),
+    budget('b18', 'pj2', 'n8', '木作油漆人工', 'LABOR', 1, '项', 40000),
+    budget('b19', 'pj2', 'n8', '木作油漆材料', 'MATERIAL', 1, '批', 26000),
+    budget('b20', 'pj2', 'n9', '安装人工', 'LABOR', 1, '项', 14000),
+    budget('b21', 'pj2', null, '项目管理费', 'OTHER', 1, '项', 12000),
+
+    /* pj3 万科（已完工，作历史对标样本）：预算 116,000，毛利率 20.0% */
+    budget('b22', 'pj3', 'n10', '拆改水电人工', 'LABOR', 1, '项', 30000),
+    budget('b23', 'pj3', 'n10', '拆改材料', 'MATERIAL', 1, '批', 18000),
+    budget('b24', 'pj3', 'n11', '泥瓦木作分包', 'SUBCONTRACT', 1, '项', 34000),
+    budget('b25', 'pj3', 'n11', '泥瓦木作材料', 'MATERIAL', 1, '批', 14000),
+    budget('b26', 'pj3', 'n12', '油漆安装人工', 'LABOR', 1, '项', 12000),
+    budget('b27', 'pj3', 'n12', '油漆安装材料', 'MATERIAL', 1, '批', 8000),
+
+    /* pj4 金地（已结清）：预算 61,200，毛利率仅 10% → 低于 15% 底线，标记不可行报价 */
+    budget('b28', 'pj4', 'n13', '拆改水电人工', 'LABOR', 1, '项', 24000),
+    budget('b29', 'pj4', 'n13', '拆改材料', 'MATERIAL', 1, '批', 16000),
+    budget('b30', 'pj4', 'n14', '泥瓦油漆分包', 'SUBCONTRACT', 1, '项', 21200)
   ];
 
   function txn(o) {
@@ -160,7 +218,11 @@
     /* GZ-RB-027 锁屏凭据：默认走系统锁屏，专属密码未设置。
        旧版明文 lockPin 已在 store 迁移 v7 中剥离。
        appLen = 已设密码位数（未设置时为 null）。 */
-    lockAuth: { mode: 'SYSTEM', appEnabled: false, appSalt: null, appHash: null, appLen: null, appHint: '', updatedAt: null }
+    lockAuth: { mode: 'SYSTEM', appEnabled: false, appSalt: null, appHash: null, appLen: null, appHint: '', updatedAt: null },
+    /* GZ-RB-028 毛利预警规则（全局默认，默认关闭避免一开就满屏红条）。
+       minMarginPct 最低毛利率 / maxCostRatioPct 成本占合同比上限 /
+       cashFloorCents 可用现金安全垫 / overstatePct 虚高容忍（发生成本与现金口径毛利率差）。 */
+    marginAlert: { enabled: false, minMarginPct: 10, maxCostRatioPct: 90, cashFloorCents: 500000, overstatePct: 5, inApp: true }
   };
 
   var cloud = {
@@ -206,7 +268,7 @@
       var now = new Date().toISOString();
       var db = {
         meta: {
-          schema_version: 8, seed_version: 1, demo: true,
+          schema_version: 9, seed_version: 1, demo: true,
           business_date: a, ledger_start: '2025-01-01',
           first_open_at: now, last_check_at: now
         },
@@ -218,6 +280,7 @@
         accounts: GZ.clone(accounts),
         projects: GZ.clone(projects),
         nodes: GZ.clone(nodes),
+        budgets: GZ.clone(budgets),
         txns: GZ.clone(txns),
         settlements: GZ.clone(settlements),
         settlementLines: GZ.clone(settlementLines),

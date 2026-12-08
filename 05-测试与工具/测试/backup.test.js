@@ -128,6 +128,17 @@ async function main() {
   ok(mremap.restored === 2 && md.txns[0].attachments[1].ref.indexOf('REVG') > 0, '多附件逐个重映射');
   ok(md.txns[0].attachment === md.txns[0].attachments[0].ref, '首张同步到兼容字段');
 
+  /* GZ-RB-028：预算集合必须进备份清单与导入归一化，否则换机会丢预算 */
+  ok(built.manifest.row_counts.budgets === db.budgets.length, '备份清单含预算行数');
+  ok(built.manifest.row_counts.budgets === 30, '新装库 30 条预算进入清单');
+  const parsedBk = JSON.parse(built.payload);
+  ok(Array.isArray(parsedBk.budgets) && parsedBk.budgets.length === db.budgets.length, '预算明细进入备份 payload');
+  const emptyNorm = GZ.backup.normalize({});
+  ok(Array.isArray(emptyNorm.budgets), '导入归一化补齐 budgets 空数组');
+  ok(Array.isArray(emptyNorm.trades), '导入归一化补齐 trades（历史遗漏已补）');
+  const okRefs = GZ.backup.normalize(JSON.parse(JSON.stringify(parsedBk)));
+  ok(okRefs.budgets.length === db.budgets.length, '含预算的备份导入后条数不变');
+
   /* 快照校验和 */
   const snap = GZ.store.createSnapshot('手动', '单测');
   ok(!!snap.checksum && snap.checksum === GZ.hashStr(snap.payload), '快照写入校验和');

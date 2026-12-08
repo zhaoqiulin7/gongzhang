@@ -7,8 +7,8 @@
   var KEY = 'gongzhang.db.v3';
   var memory = null;
   /* 集合型数据表：读库后必须存在（可为空），否则页面直接读 .length 会崩
-     （与 seed 的 21 个顶层键口径一致：16 个数组集合 + 5 个单对象） */
-  var COLLECTIONS = ['txns', 'projects', 'nodes', 'parties', 'categories', 'accounts', 'trades',
+     （与 seed 的 22 个顶层键口径一致：17 个数组集合 + 5 个单对象） */
+  var COLLECTIONS = ['txns', 'projects', 'nodes', 'budgets', 'parties', 'categories', 'accounts', 'trades',
     'settlements', 'settlementLines', 'priceBooks', 'priceItems', 'snapshots', 'trash',
     'exports', 'templates', 'audit'];
 
@@ -183,6 +183,47 @@
       db.meta.schema_version = 8;
       changed = true;
     }
+    /* GZ-RB-028 毛利管控：预算毛利 / 执行毛利 / 结项毛利三层体系
+       v9：① 项目补报价字段（quote_state / target_margin_bp / quote_note）；
+           ② 支出分类补 cost_type（LABOR/MATERIAL/MACHINE/SUBCONTRACT/OTHER），
+              流水通过 category_id 继承成本类型，**不给 txns 加字段**（避免原生 24 列变 25 列）；
+           ③ settings.marginAlert 补默认阈值（默认关闭，避免一开就满屏红条）；
+           ④ 建立 budgets 预算明细集合（空数组，由界面录入）。
+       幂等：已有合法值一律保留，只补缺失项。
+       回滚：删除本段并把 meta.schema_version 降回 8。 */
+    if (ver < 9) {
+      var COST_BY_CAT = {
+        co1: 'LABOR', co2: 'MATERIAL', co3: 'MATERIAL', co4: 'MATERIAL', co5: 'MATERIAL',
+        co6: 'OTHER', co7: 'OTHER', co8: 'OTHER'
+      };
+      var COST_VALID = { LABOR: 1, MATERIAL: 1, MACHINE: 1, SUBCONTRACT: 1, OTHER: 1 };
+      (db.projects || []).forEach(function (p) {
+        if (!p) return;
+        if (['DRAFT', 'QUOTED', 'ACCEPTED', 'REJECTED'].indexOf(p.quote_state) < 0) p.quote_state = 'DRAFT';
+        if (typeof p.target_margin_bp !== 'number' || p.target_margin_bp < 0 || p.target_margin_bp > 10000) p.target_margin_bp = 0;
+        if (typeof p.quote_note !== 'string') p.quote_note = '';
+      });
+      (db.categories || []).forEach(function (c) {
+        if (!c) return;
+        if (c.direction !== 'OUT') { if (c.cost_type === undefined) c.cost_type = null; return; }
+        if (!COST_VALID[c.cost_type]) c.cost_type = COST_BY_CAT[c.id] || 'OTHER';
+      });
+      db.settings = db.settings || {};
+      var ma = db.settings.marginAlert;
+      if (!ma || typeof ma !== 'object') {
+        db.settings.marginAlert = { enabled: false, minMarginPct: 10, maxCostRatioPct: 90, cashFloorCents: 500000, overstatePct: 5, inApp: true };
+      } else {
+        if (typeof ma.enabled !== 'boolean') ma.enabled = false;
+        if (typeof ma.minMarginPct !== 'number') ma.minMarginPct = 10;
+        if (typeof ma.maxCostRatioPct !== 'number') ma.maxCostRatioPct = 90;
+        if (typeof ma.cashFloorCents !== 'number') ma.cashFloorCents = 500000;
+        if (typeof ma.overstatePct !== 'number') ma.overstatePct = 5;
+        if (typeof ma.inApp !== 'boolean') ma.inApp = true;
+      }
+      if (!Array.isArray(db.budgets)) db.budgets = [];
+      db.meta.schema_version = 9;
+      changed = true;
+    }
     return changed;
   }
 
@@ -201,7 +242,7 @@
     replace: function (next) { db = next; write(db); },
     clearAll: function () {
       var keep = GZ.seed.build();
-      keep.txns = []; keep.projects = []; keep.nodes = []; keep.settlements = []; keep.settlementLines = [];
+      keep.txns = []; keep.projects = []; keep.nodes = []; keep.budgets = []; keep.settlements = []; keep.settlementLines = [];
       keep.parties = []; keep.priceBooks = []; keep.priceItems = []; keep.snapshots = []; keep.trash = [];
       keep.cloud.backups = []; keep.cloud.enabled = false; keep.cloud.loggedIn = false; keep.cloud.lastBackupAt = ''; keep.cloud.used = '0 MB';
       keep.accounts.forEach(function (a) { a.opening_cents = 0; a.closed_at = null; });

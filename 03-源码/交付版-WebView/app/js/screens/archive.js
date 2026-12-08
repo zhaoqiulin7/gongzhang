@@ -394,22 +394,58 @@
     U.toast((c.active ? '已启用「' : '已停用「') + c.name + '」');
     GZ.reload();
   });
+  /* GZ-RB-028：支出分类新增时可选成本类型（人工/材料/机械/分包/其他），
+     毛利按成本类型拆分依赖这个字段；收入与调账分类不参与成本，不选。 */
   GZ.action('add-category', function (el) {
     var dir = el.getAttribute('data-arg');
-    U.prompt({ title: '新增分类', desc: '填写分类名称', placeholder: '例如：防水材料' }).then(function (v) {
-      if (v == null) return;
-      var name = String(v).trim();
-      if (!name) { U.toast('请填写分类名称', 'err'); return; }
-      var db = GZ.store.get();
-      if (db.categories.some(function (c) { return c.name === name && c.direction === (dir === 'in' ? 'IN' : dir === 'transfer' ? 'TRANSFER' : 'OUT'); })) {
-        U.toast('已有同名分类', 'err'); return;
-      }
-      db.categories.push({
-        id: GZ.uid('c'), direction: dir === 'in' ? 'IN' : dir === 'transfer' ? 'TRANSFER' : 'OUT',
-        name: name, icon_key: 'tag', sort: db.categories.length + 1, builtin: 0, active: 1
-      });
-      GZ.store.save(); U.toast('分类已创建'); GZ.reload();
+    var direction = dir === 'in' ? 'IN' : dir === 'transfer' ? 'TRANSFER' : 'OUT';
+    var isOut = direction === 'OUT';
+    var types = GZ.domain.COST_TYPES;
+    U.sheet({
+      title: '新增分类',
+      body: '<div class="field"><label class="field-lb" for="ct-name">分类名称</label>' +
+        '<div class="field-in"><input class="inp" id="ct-name" placeholder="例如：防水材料" autocomplete="off"></div></div>' +
+        (isOut
+          ? '<div class="field" style="margin-bottom:0"><label class="field-lb">成本类型</label>' +
+            '<div class="mini-seg" id="ct-types">' + types.map(function (t) {
+              return '<a href="javascript:void 0" data-act="pick-cost-type" data-val="' + t + '"' +
+                (t === 'MATERIAL' ? ' class="on"' : '') + '>' + GZ.domain.costTypeLabel(t) + '</a>';
+            }).join('') + '</div>' +
+            '<p class="t11 muted" style="margin-top:6px">用于毛利按成本类型拆分与预警。</p></div>'
+          : ''),
+      actions: [
+        { key: 'cancel', label: '取消', cls: 'btn--ghost' },
+        {
+          key: 'save', label: '创建', cls: 'ok', run: function () {
+            var nameEl = document.getElementById('ct-name');
+            var name = nameEl ? String(nameEl.value).trim() : '';
+            if (!name) { U.toast('请填写分类名称', 'err'); return; }
+            var db = GZ.store.get();
+            if (db.categories.some(function (c) { return c.name === name && c.direction === direction; })) {
+              U.toast('已有同名分类', 'err'); return;
+            }
+            var costType = null;
+            if (isOut) {
+              var on = document.querySelector('#ct-types a.on');
+              costType = on ? on.getAttribute('data-val') : 'OTHER';
+            }
+            db.categories.push({
+              id: GZ.uid('c'), direction: direction, name: name, icon_key: 'tag',
+              sort: db.categories.length + 1, builtin: 0, active: 1, cost_type: costType
+            });
+            GZ.store.save(); U.toast('分类已创建'); GZ.reload();
+          }
+        }
+      ]
     });
+  });
+
+  /* 弹层内的成本类型单选：只切选中态，保存时统一读取 */
+  GZ.action('pick-cost-type', function (el) {
+    var wrap = el.parentNode;
+    if (!wrap) return;
+    Array.prototype.forEach.call(wrap.children, function (a) { a.classList.remove('on'); });
+    el.classList.add('on');
   });
 
   /* ── 工种库 ─────────────────────────────── */

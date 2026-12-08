@@ -137,7 +137,7 @@ console.log('4. 迁移：明文剥离与弱默认值处理');
   seed.settings.lockPin = '5678';
   const { GZ } = load(JSON.stringify(seed));
   const db = GZ.store.get();
-  eq(db.meta.schema_version, 8, 'schema_version 升到 8');
+  eq(db.meta.schema_version, 9, 'schema_version 升到 9');
   ok(!('lockPin' in db.settings), '明文 lockPin 已剥离');
   eq(db.settings.lockAuth.appEnabled, true, '用户设置的密码被识别');
   eq(db.settings.lockAuth.mode, 'BOTH', '迁移为 BOTH');
