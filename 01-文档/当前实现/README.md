@@ -19,7 +19,7 @@
 
 ```powershell
 node tools/server.js 4173      # 浏览器打开 http://127.0.0.1:4173/index.html
-node tests/domain.test.js      # 51 项口径单测
+node tests/domain.test.js      # 89 项口径单测
 pwsh -File tools/build-apk.ps1 # 重新打包 APK（需手动放置签名密钥）
 ```
 

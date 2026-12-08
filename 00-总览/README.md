@@ -8,7 +8,7 @@
 
 ## 一、当前状态（一句话）
 
-界面上 30 屏已全部落地、51 项金额口径断言通过、已有签名可安装 APK **1.13.3**；但**存储层仍是 localStorage 演示级实现**，云备份、加密、附件、PDF 报表、上架合规未完成。
+界面上 30 屏已全部落地、89 项金额口径断言通过、已有签名可安装 APK **1.13.3**；但**存储层仍是 localStorage 演示级实现**，云备份、加密、附件、PDF 报表、上架合规未完成。
 
 - 交付形态：WebView 混合应用（HTML/CSS/原生 ES5 JS + Java 外壳）
 - 包名 `com.gongzhang.app`，minSdk 26 / targetSdk 36
@@ -38,7 +38,7 @@
 │   ├─ 原生内核-KMP/           shared/：口径引擎、Room 实体、DAO、导出（41 文件）
 │   └─ 原生外壳-Compose/       android/：Gradle 多模块 + 8 个 feature（135 文件）
 ├─ 04-数据与Schema/            Room 导出 schema + 逻辑 schema 索引 + 口径版本说明
-├─ 05-测试与工具/              51 项口径单测、构建脚本、质量门禁、CI
+├─ 05-测试与工具/              89 项口径单测、构建脚本、质量门禁、CI
 ├─ 06-发布产物/                当前 APK、原生 v1.0.0 release、31 屏实拍、图标
 └─ 07-配置/                    .gitignore、构建机初始化脚本
 ```
@@ -76,7 +76,7 @@ pwsh -File .\00-总览\assemble-worktree.ps1
 # 预览（浏览器打开 http://127.0.0.1:4173/index.html）
 node "$env:TEMP\gz-work\tools\server.js" 4173
 
-# 口径单测（51 项断言）
+# 口径单测（89 项断言）
 node "$env:TEMP\gz-work\tests\domain.test.js"
 
 # 重新打包 APK（需 JDK 17 + Android SDK）
@@ -103,7 +103,7 @@ pwsh -File .\00-总览\check-env.ps1
 | 项 | 状态 | 说明 |
 |---|---|---|
 | git 2.54 + git-lfs 3.7 | 已就绪 | 仓库已推送到 GitHub，`main` 分支 |
-| Node.js v24 | 已就绪 | 跑 51 项口径单测与本地预览 |
+| Node.js v24 | 已就绪 | 跑 89 项口径单测与本地预览 |
 | JDK 21 | 已就绪 | `javac -source 8` 可编译外壳；Gradle 亦可用 |
 | Android SDK | 已就绪 | build-tools 36.0.0、platform android-36、adb |
 | 模拟器 | 已就绪 | AVD `Pixel_10` |

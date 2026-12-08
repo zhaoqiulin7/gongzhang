@@ -1,0 +1,160 @@
+{
+  "device": "Mi 10",
+  "results": [
+    {
+      "id": "A1",
+      "name": "建单选结算对象后带出该对象默认体系的结算项目",
+      "pass": true,
+      "actual": "12 项 / 单价体系：泥工 2025 标准价（该对象共 2 套，默认用这套）主卫5 项60*",
+      "expected": "12 项且体系名为「泥工 2025 标准价」"
+    },
+    {
+      "id": "A2",
+      "name": "点结算项目自动加行并带出单价/单位/区域/条目引用",
+      "pass": true,
+      "actual": "{\"name\":\"60*120 地砖铺贴\",\"qty\":\"1\",\"price\":\"65\",\"pid\":\"pi1\",\"unit\":\"㎡\",\"zone\":\"主卫\"}",
+      "expected": "名称/单价 65/单位 ㎡/区域 主卫/引用 pi1"
+    },
+    {
+      "id": "A3",
+      "name": "手工输入项目名失焦后自动匹配带出单价",
+      "pass": true,
+      "actual": "{\"name\":\"碰角\",\"price\":\"25\",\"pid\":\"pi3\",\"unit\":\"m\"}",
+      "expected": "单价 25、引用 pi3、单位 m"
+    },
+    {
+      "id": "A4",
+      "name": "名称归一化：有无空格视为同一项目",
+      "pass": true,
+      "actual": "{\"name\":\"60*120地砖铺贴\",\"price\":\"65\",\"pid\":\"pi1\"}",
+      "expected": "无空格写法也能匹配 pi1 并带出 65"
+    },
+    {
+      "id": "A5",
+      "name": "体系里没有的项目不带价（单价留空，不误匹配）",
+      "pass": true,
+      "actual": "{\"name\":\"砸墙\",\"price\":\"\",\"pid\":\"\"}",
+      "expected": "无引用、单价为空"
+    },
+    {
+      "id": "A6",
+      "name": "切换结算对象：面板换体系，自动带价行清空单价与引用",
+      "pass": true,
+      "actual": "木工体系 3 项；碰角行={\"n\":\"碰角\",\"p\":\"\",\"pid\":\"\"}",
+      "expected": "面板切到木工 3 项；碰角行单价与引用被清空"
+    },
+    {
+      "id": "A7",
+      "name": "实时合计与保存后单据合计一致（行级四舍五入）",
+      "pass": true,
+      "actual": "界面合计 124.50 / 单据合计 12450 分（期望 12450）",
+      "expected": "两者均为 12450 分（124.50）"
+    },
+    {
+      "id": "A8",
+      "name": "结算单明细写入条目引用与快照（改名不影响历史）",
+      "pass": true,
+      "actual": "引用 pi3；改体系后明细仍为 碰角 / 2500 分 / 合计 12450",
+      "expected": "明细保留原名称与单价快照（2500 分），合计不变"
+    },
+    {
+      "id": "A9",
+      "name": "停用条目不参与自动带价（active=0）",
+      "pass": true,
+      "actual": "目录 [\"60*1\",\"60*1\",\"改名后的\",\"墙面归方\",\"防水二次\",\"地砖拼花\",\"地面找平\",\"楼梯踏步\",\"墙面砖铺\",\"地面 7\",\"地暖保护\",\"地脚线按\"]；手填碰角={\"price\":\"\",\"pid\":\"\"}",
+      "expected": "停用条目不在目录中，手填也不带价"
+    },
+    {
+      "id": "A10",
+      "name": "对象档案只列本对象的体系（不跨对象）",
+      "pass": true,
+      "actual": "[\"新建「泥工师傅」专属单价体系\",\"泥工 2025 标准价（默认） · 12 项\",\"泥工 2024 老价 · 0 项\"]",
+      "expected": "仅本对象 2 套体系 + 新建项，无 pb3（木工体系）"
+    },
+    {
+      "id": "B1",
+      "name": "结算单草稿→确认→付款→已付清",
+      "pass": true,
+      "actual": "{\"status\":\"CONFIRMED\",\"total\":65000,\"lines\":1}",
+      "expected": "状态 CONFIRMED，合计 65000 分（10 ㎡ × 65）"
+    },
+    {
+      "id": "B2",
+      "name": "已付款的结算单不可再改金额（兜底拦截）",
+      "pass": true,
+      "actual": "{\"paid\":65000,\"unpaid\":0,\"status2\":\"PAID\",\"before\":49,\"after\":49,\"toast\":\"已有付款，不能在原单上改金额；请作废后重开\"}",
+      "expected": "已付清且保存被拦截（明细条数不变 + 提示）"
+    },
+    {
+      "id": "C1",
+      "name": "记一笔后余额与明细同步更新",
+      "pass": true,
+      "actual": "可用余额 19887245 → 19874900（建设银行卡 16692145）",
+      "expected": "减少 12345 分"
+    },
+    {
+      "id": "C2",
+      "name": "未结清不进余额、只进对账待付",
+      "pass": true,
+      "actual": "{\"delta\":0,\"pay\":2060000,\"todos\":11}",
+      "expected": "余额不变、对账应付增加"
+    },
+    {
+      "id": "C3",
+      "name": "首页可用余额与上月末余额口径",
+      "pass": true,
+      "actual": "{\"avail\":19874900,\"last\":16780000,\"ym\":\"2026-12\",\"sum\":{\"ym\":\"2026-12\",\"income\":4200000,\"expense\":1105100,\"net\":3094900,\"count\":6},\"projects\":4}",
+      "expected": "可用/上月末/月结均有值"
+    },
+    {
+      "id": "D1",
+      "name": "明细缺数量时保存被拦截并提示",
+      "pass": true,
+      "actual": "{\"n\":3,\"toast\":\"第 2 行「60*120 地砖铺贴」还没填数量\"}",
+      "expected": "未建单、提示数量未填"
+    },
+    {
+      "id": "D2",
+      "name": "停用对象不再出现在结算对象选择器",
+      "pass": true,
+      "actual": "[\"\",\"p1\",\"p2\",\"p6\",\"p3\",\"p4\"]",
+      "expected": "p5（已停用）不出现在选择器"
+    },
+    {
+      "id": "D3",
+      "name": "业主不参与单价体系（结算对象与目录都排除）",
+      "pass": true,
+      "actual": "{\"books\":0,\"cat\":0} 选择器 [\"\",\"p1\",\"p2\",\"p6\",\"p3\",\"p4\",\"p5\"]",
+      "expected": "业主无体系、不在结算对象里"
+    },
+    {
+      "id": "D4",
+      "name": "备份导出→清空→导入往返（数据可恢复）",
+      "pass": true,
+      "actual": "{\"before\":{\"txns\":23,\"stl\":3,\"lines\":49,\"books\":7},\"mid\":{\"txns\":23},\"after\":{\"txns\":23,\"stl\":3,\"lines\":49,\"books\":7,\"snap\":2,\"trash\":4},\"ok\":true}",
+      "expected": "导入后行数与导出前一致"
+    },
+    {
+      "id": "D5",
+      "name": "真机 v4 老库升级到 v5（对象→体系→引用回填）",
+      "pass": true,
+      "actual": "升级前 {\"ver\":5,\"total\":2424865,\"refs\":24,\"defBooks\":true} → 升级后 {\"ver\":5,\"total\":2424865,\"refs\":19,\"active\":true,\"defBooks\":true}",
+      "expected": "升到 v5、金额不变、引用回填、默认体系唯一"
+    },
+    {
+      "id": "D6",
+      "name": "锁屏与隐私开关生效",
+      "pass": true,
+      "actual": "privacy 1→0, theme dark",
+      "expected": "隐私可开关、深色可切换"
+    },
+    {
+      "id": "E1",
+      "name": "杀进程冷启动后数据完整（SQLite 真值不被旧副本覆盖）",
+      "pass": true,
+      "actual": "重启前 {\"st\":3,\"stSum\":2424865,\"txns\":23,\"lines\":49,\"books\":11,\"ids\":\"st1:2347415:CONFIRMED|st-mxdle0fc-7aqnw:12450:DRAFT|st-mxdle3lb-kta66:65000:CONFIRMED\"} → 重启后 {\"st\":3,\"stSum\":2424865,\"txns\":23,\"lines\":49,\"books\":11,\"ids\":\"st1:2347415:CONFIRMED|st-mxdle0fc-7aqnw:12450:DRAFT|st-mxdle3lb-kta66:65000:CONFIRMED\",\"bridgeErr\":null,\"sqlite\":{\"accounts\":5,\"audit\":4,\"categories\":14,\"cloud\":1,\"exports\":2,\"meta\":1,\"nodes\":14,\"parties\":7,\"priceBooks\":11,\"priceItems\":15,\"profile\":1,\"projects\":4,\"settings\":1,\"settlementLines\":49,\"settlements\":3,\"snapshots\":2,\"team\":1,\"templates\":4,\"trades\":6,\"trash\":4,\"txns\":23}}",
+      "expected": "冷启动后结算单/流水/明细/体系行数与金额完全一致，桥无错误"
+    }
+  ],
+  "consoleErrors": []
+}
