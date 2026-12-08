@@ -121,7 +121,7 @@ async function main() {
   await sleep(700);
   {
     const st = JSON.parse(await ev("var d=GZ.store.get();return JSON.stringify({v:d.meta.schema_version,budgets:d.budgets.length,projects:d.projects.length})"));
-    ok(st.v === 9, 'P0.1 账本版本为 9', 'v=' + st.v);
+    ok(st.v === 10, 'P0.1 账本版本为 10', 'v=' + st.v);
     ok(st.budgets === 30, 'P0.2 预算明细 30 条', 'budgets=' + st.budgets);
     ok(st.projects === 4, 'P0.3 4 个项目', 'projects=' + st.projects);
   }
@@ -254,14 +254,14 @@ async function main() {
     await sleep(500);
     const form = JSON.parse(await ev(
       "return JSON.stringify({hasName:!!document.getElementById('bz-name')," +
-      "hasType:!!document.getElementById('bz-type'),hasNode:!!document.getElementById('bz-node')," +
+      "hasType:!!document.getElementById('bz-type'),hasProcess:!!document.getElementById('bz-process')," +
       "hasQty:!!document.getElementById('bz-qty'),hasPrice:!!document.getElementById('bz-price')})"));
-    ok(form.hasName && form.hasType && form.hasNode && form.hasQty && form.hasPrice, 'M6.1 新增弹层字段完整');
+    ok(form.hasName && form.hasType && form.hasProcess && form.hasQty && form.hasPrice, 'M6.1 新增弹层字段完整');
     await ev(
       "document.getElementById('bz-name').value='真机测试项';" +
       "document.getElementById('bz-qty').value='2';" +
       "document.getElementById('bz-price').value='1000';" +
-      "var n=document.getElementById('bz-node');if(n)n.selectedIndex=0;return 1");
+      "var n=document.getElementById('bz-process');if(n)n.selectedIndex=0;return 1");
     await ev("var b=document.querySelector('[data-sheet-act=\"save\"]');if(b)b.click();return 1");
     await sleep(900);
     const after = JSON.parse(await ev(
@@ -281,7 +281,7 @@ async function main() {
       "var d=GZ.store.get();var x=d.budgets.filter(function(b){return b.name==='真机测试项'})[0];" +
       "return JSON.stringify({v:d.meta.schema_version,n:d.budgets.length,found:!!x," +
       "amount:x?x.amount_cents:0,alert:!!d.settings.marginAlert})"));
-    ok(o.v === 9, 'M7.2 冷启动后版本仍为 9', o.v);
+    ok(o.v === 10, 'M7.2 冷启动后版本仍为 10', o.v);
     ok(o.found, 'M7.3 冷启动后预算项仍在');
     ok(o.amount === 200000, 'M7.4 冷启动后金额未变', o.amount);
     ok(o.alert === true, 'M7.5 冷启动后预警配置仍在');
@@ -291,7 +291,88 @@ async function main() {
     ok(cleaned === 30, 'M7.6 测试项已清理，恢复 30 条', cleaned);
   }
 
-  console.log('\n== M8 崩溃与 JS 错误扫描 ==');
+  console.log('\n== M8 工序类别与标准成本项（基础业务档案） ==');
+  {
+    const s = JSON.parse(await ev(
+      "var d=GZ.store.get();" +
+      "return JSON.stringify({v:d.meta.schema_version,procs:d.processes.length,tpls:d.costTemplates.length," +
+      "noProc:d.budgets.filter(function(b){return !b.process_id}).length})"));
+    ok(s.v === 10, 'M8.1 账本版本为 10', s.v);
+    ok(s.procs === 6, 'M8.2 出厂 6 类工序', s.procs);
+    ok(s.tpls === 13, 'M8.3 出厂 13 项标准成本', s.tpls);
+    ok(s.noProc === 0, 'M8.4 预算行都挂到了工序', s.noProc);
+
+    await go('processes', 900);
+    const o = JSON.parse(await ev(
+      "var t=document.body.innerText||'';" +
+      "return JSON.stringify({hasName:t.indexOf('拆除与墙体砌筑')>=0," +
+      "hasCount:t.indexOf('项标准成本')>=0," +
+      "switches:document.querySelectorAll('[data-act=\"toggle-process\"]').length})"));
+    ok(o.hasName, 'M8.5 档案页列出工序名称');
+    ok(o.hasCount, 'M8.6 显示每个工序的标准成本项数');
+    ok(o.switches === 6, 'M8.7 6 个工序各带启用开关', 'switches=' + o.switches);
+    await shot('M8-工序档案');
+
+    await go('process-items/pr1', 900);
+    const p = JSON.parse(await ev(
+      "var t=document.body.innerText||'';" +
+      "return JSON.stringify({hasLabor:t.indexOf('拆除人工')>=0,hasClear:t.indexOf('垃圾清运')>=0," +
+      "rows:document.querySelectorAll('[data-act=\"edit-cost-tpl\"]').length})"));
+    ok(p.hasLabor && p.hasClear, 'M8.8 拆除工序含拆除人工与垃圾清运');
+    ok(p.rows === 2, 'M8.9 拆除工序 2 项标准成本', 'rows=' + p.rows);
+    await shot('M8-标准成本项');
+  }
+
+  console.log('\n== M9 工序改名与预算套用 ==');
+  {
+    /* 改档案里的工序名 → 预算页分组名应同步 */
+    await ev("var d=GZ.store.get();d.processes.filter(function(p){return p.id==='pr1'})[0].name='拆除与墙面砌筑（改）';GZ.store.save();return 1");
+    await go('project-budget/pj1', 900);
+    const renamed = await ev("return (document.body.innerText||'').indexOf('拆除与墙面砌筑（改）')>=0");
+    ok(renamed, 'M9.1 档案改名后预算页分组同步');
+
+    const g = JSON.parse(await ev(
+      "var t=document.body.innerText||'';" +
+      "return JSON.stringify({apply:document.querySelectorAll('[data-act=\"budget-apply-tpl\"]').length," +
+      "hasProjectLevel:t.indexOf('项目级公共成本')>=0," +
+      "hasStdHint:(document.body.innerText||'').indexOf('套用标准项')>=0})"));
+    ok(g.hasProjectLevel, 'M9.2 含项目级公共成本分组');
+    ok(g.apply >= 5, 'M9.3 各工序都有套用标准项入口', 'apply=' + g.apply);
+    ok(g.hasStdHint, 'M9.4 按钮文案为「套用标准项」');
+
+    /* 删一条预算，套用应补回，总额回到 296,900 */
+    await ev("var d=GZ.store.get();d.budgets=d.budgets.filter(function(b){return !(b.project_id==='pj1'&&b.name==='垃圾清运')});GZ.store.save();GZ.reload();return 1");
+    await sleep(900);
+    const before = await ev("return GZ.store.get().budgets.filter(function(b){return b.project_id==='pj1'}).length");
+    await ev("var b=document.querySelector('[data-act=\"budget-apply-tpl\"][data-process=\"pr1\"]');if(b)b.click();return 1");
+    await sleep(1000);
+    const after = JSON.parse(await ev(
+      "var d=GZ.store.get();var x=d.budgets.filter(function(b){return b.project_id==='pj1'});" +
+      "return JSON.stringify({n:x.length,has:x.some(function(b){return b.name==='垃圾清运'})," +
+      "total:x.reduce(function(s,b){return s+b.amount_cents},0)})"));
+    ok(after.n === before + 1, 'M9.5 套用补回被删的标准项', before + ' → ' + after.n);
+    ok(after.has, 'M9.6 垃圾清运已重新加入');
+    ok(after.total === 29690000, 'M9.7 套用后预算总额回到 296,900', after.total);
+    await shot('M9-预算按工序分组');
+
+    /* 恢复工序名，避免污染后续运行 */
+    await ev("var d=GZ.store.get();d.processes.filter(function(p){return p.id==='pr1'})[0].name='拆除与墙体砌筑';GZ.store.save();return 1");
+
+    /* 冷启动：基础档案必须落库 */
+    const pid = await coldStart();
+    ok(!!pid, 'M9.8 冷启动完成', 'PID=' + pid);
+    const persisted = JSON.parse(await ev(
+      "var d=GZ.store.get();" +
+      "return JSON.stringify({procs:d.processes.length,tpls:d.costTemplates.length," +
+      "name:d.processes.filter(function(p){return p.id==='pr1'})[0].name," +
+      "v:d.meta.schema_version})"));
+    ok(persisted.procs === 6 && persisted.tpls === 13, 'M9.9 冷启动后工序库与标准项仍在',
+      persisted.procs + ' / ' + persisted.tpls);
+    ok(persisted.name === '拆除与墙体砌筑', 'M9.10 冷启动后工序名保持原值', persisted.name);
+    ok(persisted.v === 10, 'M9.11 冷启动后版本仍为 10', persisted.v);
+  }
+
+  console.log('\n== M10 崩溃与 JS 错误扫描 ==');
   {
     await go('home', 500);
     function countInLog(pattern, extraArgs) {
@@ -305,9 +386,9 @@ async function main() {
     }
     const fatal = countInLog('FATAL EXCEPTION');
     const anr = countInLog('ANR in com.gongzhang');
-    ok(fatal === 0, 'M8.1 无 FATAL EXCEPTION', fatal);
-    ok(anr === 0, 'M8.2 无 ANR', anr);
-    ok(consoleErrors.length === 0, 'M8.3 无 WebView JS 异常', consoleErrors.length);
+    ok(fatal === 0, 'M10.1 无 FATAL EXCEPTION', fatal);
+    ok(anr === 0, 'M10.2 无 ANR', anr);
+    ok(consoleErrors.length === 0, 'M10.3 无 WebView JS 异常', consoleErrors.length);
     if (consoleErrors.length) consoleErrors.slice(0, 3).forEach(e => console.log('    ' + e.slice(0, 200)));
   }
 
