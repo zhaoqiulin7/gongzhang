@@ -129,22 +129,17 @@
       sessionStorage.setItem(UNLOCK_AT, String(Date.now()));
     } catch (e) {}
   }
-  /* 解锁态是否有效（供路由守卫）：未解锁 → false；已解锁且未超时 → true */
+  /* GZ-RB-035：解锁态只看标记；超时重锁由前后台切换判定（router.js#onAppResume），
+     不再用「距解锁时刻」计时，避免用户正常使用时被踢回锁屏。 */
   function isUnlocked() {
-    try {
-      if (sessionStorage.getItem(UNLOCK_KEY) !== '1') return false;
-      var at = parseInt(sessionStorage.getItem(UNLOCK_AT) || '0', 10);
-      if (!at) return true;   /* 旧版本留下的解锁标记，无时间戳则放行 */
-      return (Date.now() - at) < RELOCK_MS;
-    } catch (e) { return false; }
+    try { return sessionStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { return false; }
   }
-  /* 解锁标记存在但已超时 → 需要重新锁 */
+  /* 离开应用超过窗口 → 需要重新验证（供需要主动判定的场景） */
   function lockExpired() {
     try {
       if (sessionStorage.getItem(UNLOCK_KEY) !== '1') return false;
-      var at = parseInt(sessionStorage.getItem(UNLOCK_AT) || '0', 10);
-      if (!at) return false;
-      return (Date.now() - at) >= RELOCK_MS;
+      var hid = parseInt(sessionStorage.getItem('gz.hiddenAt') || '0', 10);
+      return !!hid && (Date.now() - hid) >= RELOCK_MS;
     } catch (e) { return false; }
   }
   /* 系统凭据验证（原生桥发起，结果由原生回调 GZ.onDeviceCredential） */

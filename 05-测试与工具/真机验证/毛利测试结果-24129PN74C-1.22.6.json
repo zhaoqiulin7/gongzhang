@@ -1,0 +1,445 @@
+{
+  "device": {
+    "model": "24129PN74C",
+    "android": "17",
+    "sdk": "37",
+    "serial": "970c4e0a"
+  },
+  "total": 86,
+  "pass": 86,
+  "fail": 0,
+  "results": [
+    {
+      "label": "P0.1 账本版本为 10",
+      "pass": true,
+      "detail": "v=10"
+    },
+    {
+      "label": "P0.2 预算明细 30 条",
+      "pass": true,
+      "detail": "budgets=30"
+    },
+    {
+      "label": "P0.3 4 个项目",
+      "pass": true,
+      "detail": "projects=4"
+    },
+    {
+      "label": "M1.1 项目带报价状态",
+      "pass": true,
+      "detail": "ACCEPTED"
+    },
+    {
+      "label": "M1.2 目标毛利率 20%",
+      "pass": true,
+      "detail": "2000"
+    },
+    {
+      "label": "M1.3 人工分类 cost_type=LABOR",
+      "pass": true,
+      "detail": "LABOR"
+    },
+    {
+      "label": "M1.4 材料分类 cost_type=MATERIAL",
+      "pass": true,
+      "detail": "MATERIAL"
+    },
+    {
+      "label": "M1.5 收入分类 cost_type=null",
+      "pass": true,
+      "detail": "null"
+    },
+    {
+      "label": "M1.6 预警配置存在",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M1.7 预算项含金额与工序字段",
+      "pass": true,
+      "detail": "id,project_id,node_id,process_id,name,cost_type,qty_milli,unit,unit_cost_cents,amount_cents,note"
+    },
+    {
+      "label": "M2.1 合同额 380,000",
+      "pass": true,
+      "detail": "38000000"
+    },
+    {
+      "label": "M2.2 预算成本 296,900",
+      "pass": true,
+      "detail": "29690000"
+    },
+    {
+      "label": "M2.3 预算毛利率 21.87%",
+      "pass": true,
+      "detail": "21.87"
+    },
+    {
+      "label": "M2.4 已付现金 14,927.55",
+      "pass": true,
+      "detail": "1492755"
+    },
+    {
+      "label": "M2.5 未结清应付 13,100",
+      "pass": true,
+      "detail": "1310000"
+    },
+    {
+      "label": "M2.6 未付结算单 19,246.60",
+      "pass": true,
+      "detail": "1924660"
+    },
+    {
+      "label": "M2.7 发生成本 47,274.15",
+      "pass": true,
+      "detail": "4727415"
+    },
+    {
+      "label": "M2.8 执行毛利率 87.6%",
+      "pass": true,
+      "detail": "87.56"
+    },
+    {
+      "label": "M2.9 毛利虚高 32,346.60",
+      "pass": true,
+      "detail": "3234660"
+    },
+    {
+      "label": "M2.10 虚高 8.5pp",
+      "pass": true,
+      "detail": "8.51"
+    },
+    {
+      "label": "M2.11 pj1 报价可行",
+      "pass": true,
+      "detail": "FEASIBLE"
+    },
+    {
+      "label": "M2.12 pj4 标记不可行",
+      "pass": true,
+      "detail": "INFEASIBLE"
+    },
+    {
+      "label": "M2.13 人工未结账 24,546.60",
+      "pass": true,
+      "detail": "2454660"
+    },
+    {
+      "label": "M3.1 显示预算成本",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M3.2 显示预算毛利率",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M3.3 可设目标毛利率",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M3.4 pj1 渲染 13 条预算明细",
+      "pass": true,
+      "detail": "rows=13"
+    },
+    {
+      "label": "M3.5 有新增成本项入口",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M3.6 有标记不可行报价入口",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M4.1 预算层渲染环形图",
+      "pass": true,
+      "detail": "svg=1"
+    },
+    {
+      "label": "M4.2 环形图按成本类型分段",
+      "pass": true,
+      "detail": "circles=6"
+    },
+    {
+      "label": "M4.3 图例列出成本类型",
+      "pass": true,
+      "detail": "legend=5"
+    },
+    {
+      "label": "M4.4 显示报价判定",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M4.5 成本三段堆叠（已付/未结清/未付结算）",
+      "pass": true,
+      "detail": "segs=3"
+    },
+    {
+      "label": "M4.6 成本类型环形图",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M4.7 按对象（分包单位）贡献条形",
+      "pass": true,
+      "detail": "bars=6"
+    },
+    {
+      "label": "M4.8 显示按工序的成本",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M4.9 显示毛利虚高提示",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M4.10 结项层预算/实际柱状图",
+      "pass": true,
+      "detail": "rects=10"
+    },
+    {
+      "label": "M4.11 显示成本差异与差异率",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M5.1 关闭时不显示预警卡",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M5.2 开启后首页出现预警卡",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M5.3 预警项可点进毛利看板",
+      "pass": true,
+      "detail": "items=3"
+    },
+    {
+      "label": "M5.4 命中「毛利率低于下限」规则",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M6.1 新增弹层字段完整",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M6.2 预算项已新增",
+      "pass": true,
+      "detail": "30 → 31"
+    },
+    {
+      "label": "M6.3 新项已落库",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M6.4 金额 = 2 × 1000 = 2,000",
+      "pass": true,
+      "detail": "200000"
+    },
+    {
+      "label": "M7.1 冷启动完成",
+      "pass": true,
+      "detail": "PID=15048"
+    },
+    {
+      "label": "M7.2 冷启动后版本仍为 10",
+      "pass": true,
+      "detail": "10"
+    },
+    {
+      "label": "M7.3 冷启动后预算项仍在",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M7.4 冷启动后金额未变",
+      "pass": true,
+      "detail": "200000"
+    },
+    {
+      "label": "M7.5 冷启动后预警配置仍在",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M7.6 测试项已清理，恢复 30 条",
+      "pass": true,
+      "detail": "30"
+    },
+    {
+      "label": "M8.1 账本版本为 10",
+      "pass": true,
+      "detail": "10"
+    },
+    {
+      "label": "M8.2 出厂 6 类工序",
+      "pass": true,
+      "detail": "6"
+    },
+    {
+      "label": "M8.3 出厂 13 项标准成本",
+      "pass": true,
+      "detail": "13"
+    },
+    {
+      "label": "M8.4 预算行都挂到了工序",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "label": "M8.5 档案页列出工序名称",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M8.6 显示每个工序的标准成本项数",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M8.7 6 个工序各带启用开关",
+      "pass": true,
+      "detail": "switches=6"
+    },
+    {
+      "label": "M8.8 拆除工序含拆除人工与垃圾清运",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M8.9 拆除工序 2 项标准成本",
+      "pass": true,
+      "detail": "rows=2"
+    },
+    {
+      "label": "M9.1 档案改名后预算页分组同步",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M9.2 含项目级公共成本分组",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M9.3 各工序都有套用标准项入口",
+      "pass": true,
+      "detail": "apply=6"
+    },
+    {
+      "label": "M9.4 按钮文案为「套用标准项」",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M9.5 套用补回被删的标准项",
+      "pass": true,
+      "detail": "12 → 13"
+    },
+    {
+      "label": "M9.6 垃圾清运已重新加入",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M9.7 套用后预算总额回到 296,900",
+      "pass": true,
+      "detail": "29690000"
+    },
+    {
+      "label": "M9.8 冷启动完成",
+      "pass": true,
+      "detail": "PID=15805"
+    },
+    {
+      "label": "M9.9 冷启动后工序库与标准项仍在",
+      "pass": true,
+      "detail": "6 / 13"
+    },
+    {
+      "label": "M9.10 冷启动后工序名保持原值",
+      "pass": true,
+      "detail": "拆除与墙体砌筑"
+    },
+    {
+      "label": "M9.11 冷启动后版本仍为 10",
+      "pass": true,
+      "detail": "10"
+    },
+    {
+      "label": "M10.1 档案每行有「改」按钮",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M10.2 改名弹层含名称与备注",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M10.3 弹层预填当前名称",
+      "pass": true,
+      "detail": "油漆乳胶漆涂刷"
+    },
+    {
+      "label": "M10.4 工序名称已改",
+      "pass": true,
+      "detail": "油漆与乳胶漆"
+    },
+    {
+      "label": "M10.5 短名同步更新",
+      "pass": true,
+      "detail": "油漆与乳"
+    },
+    {
+      "label": "M10.6 预算页分组名同步",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M10.7 有预算在用时拒绝删除",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M10.8 删除确认框正常弹出（弹层机制修复）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M10.9 确认后工序已删除",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "M11.1 本应用无 FATAL EXCEPTION",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "label": "M11.2 无 ANR",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "label": "M11.3 无 WebView JS 异常",
+      "pass": true,
+      "detail": "0"
+    }
+  ],
+  "consoleErrors": [],
+  "at": "2026-12-08T14:10:50.140Z"
+}

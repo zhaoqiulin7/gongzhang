@@ -49,7 +49,9 @@ html[data-native] .gz-toast{top:calc(var(--appbar-h) + 8px + env(safe-area-inset
 .gz-sheet-wrap[hidden]{display:none}
 .gz-sheet{width:100%;max-width:min(var(--screen-w),100%);background:var(--surface);
   border-radius:var(--r-xl) var(--r-xl) 0 0;padding:var(--s5) var(--s4) calc(var(--s5) + var(--safe-bottom));
-  box-shadow:var(--shadow-sheet);animation:sheetUp .26s var(--ease-out)}
+  box-shadow:var(--shadow-sheet);animation:sheetUp .26s var(--ease-out);
+  /* GZ-RB-034：键盘弹出后视口变矮，弹层限制在可视区内并自身滚动，输入框始终可见 */
+  max-height:calc(100% - 12px);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .gz-sheet h3{font-size:var(--t-17);font-weight:800;text-align:center}
 .gz-sheet p{font-size:var(--t-12);color:var(--muted);text-align:center;margin-top:6px;line-height:1.6}
 .gz-sheet .gz-sheet-act{display:flex;gap:var(--s2);margin-top:var(--s4)}
@@ -223,9 +225,9 @@ html.no-anim .card .flow{animation:none !important}
 .tk-r{text-align:right;flex-shrink:0}
 .tk-r .v{font-size:var(--t-14);font-weight:700;white-space:nowrap}
 .tk-r .b{margin-top:5px;display:flex;justify-content:flex-end}
-.seg-rc{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+.seg-rc{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}
 [data-state="todo"] .seg-rc{background:transparent;color:var(--ink-2);box-shadow:none}
-[data-state="todo"] .seg-td{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+[data-state="todo"] .seg-td{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}
 [data-state="default"] .only-todo{display:none}
 [data-state="todo"] .only-default{display:none}
 [data-state="todo"] .only-todo{display:block}
@@ -302,19 +304,23 @@ html.no-anim .card .flow{animation:none !important}
 .f2 .k{font-size:var(--t-11);color:var(--muted)}
 .f2 .v{display:flex;align-items:center;gap:4px;font-size:var(--t-14);font-weight:600;margin-top:2px;line-height:1.3}
 .f2 .v i{margin-left:auto;color:var(--muted)}
-.notebar{display:flex;align-items:center;gap:var(--s2);margin:var(--s2) var(--pad) 0;padding:9px var(--s3);
-  border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line)}
-.notebar input{flex:1;min-width:0;min-height:44px;border:0;background:none;outline:none;font:inherit;font-size:var(--t-14);color:var(--ink)}
+/* GZ-RB-034：备注与凭据分两行，凭据换行而不是把页面撑宽；
+   GZ-RB-037：九宫格必须完全落在屏幕内，禁止横向溢出。 */
+.notebar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s2) var(--pad) 0;padding:9px var(--s3);
+  border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line);max-width:100%}
+.notebar input{flex:1 1 150px;min-width:0;min-height:44px;border:0;background:none;outline:none;font:inherit;font-size:var(--t-14);color:var(--ink)}
 .notebar input::placeholder{color:var(--muted-2)}
 .vouchbtn{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-11);font-weight:600;color:var(--link);
   background:var(--world-50);border:1px solid var(--line);border-radius:5px;min-height:44px;padding:0 9px;flex-shrink:0}
 .settle{display:flex;align-items:center;gap:6px;margin:var(--s1) var(--pad) 0;font-size:var(--t-12);color:var(--muted)}
 .settle b{font-weight:600;color:var(--ink-2)}
-.pad{position:fixed;bottom:0;left:0;right:0;margin:0;width:auto;max-width:none;z-index:40;background:var(--surface);
+.pad{position:fixed;bottom:0;left:0;right:0;margin:0;width:100%;max-width:100%;z-index:40;background:var(--surface);
   border-top:1px solid var(--line);padding:7px var(--pad) calc(7px + var(--safe-bottom));
-  display:grid;grid-template-columns:1fr 104px;gap:8px;box-shadow:0 -8px 24px -14px rgba(22,56,40,.18)}
-.pad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.pad .quick-amt{grid-column:1/-1;padding:0 0 6px;gap:6px}
+  display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px;box-shadow:0 -8px 24px -14px rgba(22,56,40,.18)}
+.pad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:0}
+.pad .quick-amt{grid-column:1/-1;min-width:0;padding:0 0 6px;gap:6px}
+/* GZ-RB-034：备注输入聚焦唤起系统键盘时，隐藏自定义数字键盘，避免键盘与键盘叠加 */
+html[data-ime="1"] .pad{display:none}
 .key{height:44px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line-soft);display:grid;place-items:center;
   font-size:var(--t-19);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
 .key:active{background:var(--surface-3)}
@@ -322,9 +328,9 @@ html.no-anim .card .flow{animation:none !important}
 .key .ic{background:var(--ink-2)}
 .pad-act{display:grid;grid-template-rows:1fr 1.35fr;gap:6px}
 .pad-act .btn{height:100%;min-height:0;font-size:var(--t-14);line-height:1.2;padding:0 4px;text-align:center;border-radius:var(--r-sm)}
-.seg-exp{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+.seg-exp{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}
 [data-state="income"] .seg-exp,[data-state="transfer"] .seg-exp{background:transparent;color:var(--ink-2);box-shadow:none}
-[data-state="income"] .seg-inc,[data-state="transfer"] .seg-tr{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+[data-state="income"] .seg-inc,[data-state="transfer"] .seg-tr{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}
 .not-transfer{display:block}
 [data-state="transfer"] .not-transfer{display:none}
 [data-state="income"] .only-expense,[data-state="transfer"] .only-expense{display:none}
@@ -728,7 +734,8 @@ body:has(.lock){background:var(--world-800)}
 }
 
 /* 凭证：上传缩略图 / 全屏查看 */
-.voucher-slot{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+/* GZ-RB-037：凭据区独占一行并按屏幕换行；旧实现 flex-shrink:0 会把页面撑宽导致横向溢出/缩放 */
+.voucher-slot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 100%;min-width:0;max-width:100%}
 .vouch-thumb{width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2);flex-shrink:0}
 .vouch-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .vouch-x{width:28px;height:28px;min-width:28px;border:0;background:var(--surface-2);color:var(--muted);border-radius:50%;font-size:16px;line-height:1}
@@ -880,7 +887,7 @@ html[data-native] .lk-top{padding-top:12px}
 .ratio-presets button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);font:inherit;font-size:var(--t-12);color:var(--ink)}
 
 /* GZ-RB-018 凭证九宫格（记一笔 / 详情）。回滚：删除本段 */
-.vouch-grid{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vouch-grid{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
 .vouch-cell{position:relative;display:inline-flex}
 .vouch-grid .vouch-btn,.vouch-grid .vouchbtn{width:64px;height:64px;display:grid;place-items:center;border-radius:10px;overflow:hidden}
 .vouch-grid .vouch-thumb{width:64px;height:64px;padding:0;border-radius:10px;overflow:hidden;border:1px solid var(--line)}

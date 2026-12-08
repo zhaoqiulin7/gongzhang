@@ -253,7 +253,16 @@
 
       /* 备注 */
       var note = document.getElementById('entry-note');
-      if (note) note.addEventListener('input', function () { draft.note = note.value; });
+      if (note) {
+        note.addEventListener('input', function () { draft.note = note.value; });
+        /* GZ-RB-034：备注用系统键盘输入时隐藏自定义金额键盘，避免两层键盘叠在一起遮挡内容 */
+        note.addEventListener('focus', function () { document.documentElement.setAttribute('data-ime', '1'); });
+        note.addEventListener('blur', function () {
+          setTimeout(function () {
+            if (document.activeElement !== note) document.documentElement.removeAttribute('data-ime');
+          }, 120);
+        });
+      }
 
       /* 凭证 */
       var file = document.getElementById('voucher-file');

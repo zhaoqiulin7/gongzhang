@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     /* GZ-RB-027 系统锁屏凭据确认（API 21–29 走 KeyguardManager 界面） */
     private static final int REQ_CREDENTIAL = 1002;
     private boolean pendingCredential = false;
+    private boolean pickingFile = false;
     private long lastBackAt = 0;
 
     void setPendingCredential(boolean v) { pendingCredential = v; }
@@ -63,15 +64,21 @@ public class MainActivity extends Activity {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             WebView.setWebContentsDebuggingEnabled(true);
         }
-        /* Android 15+ 强制 edge-to-edge：底部内边距交给原生，顶部由页面状态栏占位（--statusbar-h）预留 */
+        /* Android 15+ 强制 edge-to-edge：底部内边距交给原生，顶部由页面状态栏占位（--statusbar-h）预留。
+           GZ-RB-034：软键盘弹出时 windowSoftInputMode=adjustResize 在 edge-to-edge 下不生效，
+           必须把 IME 高度也计入底部内边距，WebView 视口才会收缩，输入框/弹层才不会被键盘盖住。 */
         if (Build.VERSION.SDK_INT >= 35) {
             getWindow().setDecorFitsSystemWindows(false);
             getWindow().setStatusBarColor(Color.TRANSPARENT);
             getWindow().getDecorView().setBackgroundColor(0xFF1E4A38);
-            web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            /* edge-to-edge 下 adjustResize 会吞掉 IME inset，改为自己处理 */
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED);
+            getWindow().getDecorView().setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                     Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-                    v.setPadding(0, 0, 0, bars.bottom);
+                    Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                    web.setPadding(0, 0, 0, Math.max(bars.bottom, ime.bottom));
                     return insets;
                 }
             });
@@ -107,6 +114,8 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = cb;
+                /* GZ-RB-035：选照片会触发 onPause/onResume，不能被当成「离开应用」而重新上锁 */
+                pickingFile = true;
                 try {
                     String[] accept = params == null ? null : params.getAcceptTypes();
                     boolean image = accept != null && accept.length > 0 && accept[0].indexOf("image") >= 0;
@@ -175,6 +184,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (requestCode == REQ_FILE && filePathCallback != null) {
+            pickingFile = false;
             Uri[] result = null;
             if (resultCode == RESULT_OK && data != null) {
                 /* GZ-RB-018b 多选结果逐个回传；回滚：恢复仅取 data.getData() */
@@ -193,12 +203,24 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
     }
 
-    /* GZ-RB-027 应用回前台：通知 JS 检查是否需要重新上锁（超过 60 秒需重新验证）。
-       回滚：删除本方法。 */
+    /* GZ-RB-027 / GZ-RB-035 前后台切换：离开时记录时刻，回前台由 JS 判断是否超时上锁。
+       选照片（pickingFile）会触发 onPause/onResume，不算「真正离开」，不参与上锁。
+       回滚：删除 onPause 与 pickingFile 判断，恢复只看 onResume 的旧实现。 */
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (!pickingFile && web != null) {
+            web.evaluateJavascript(
+                "(function(){try{if(window.GZ&&GZ.onAppPause)GZ.onAppPause()}catch(e){}})()", null);
+        }
+    }
+
+    /* GZ-RB-027 应用回前台：通知 JS 检查是否需要重新上锁（离开超过 60 秒需重新验证）。 */
     @Override
     protected void onResume() {
         super.onResume();
-        if (web != null) {
+        if (filePathCallback == null) pickingFile = false;
+        if (!pickingFile && web != null) {
             web.evaluateJavascript(
                 "(function(){try{if(window.GZ&&GZ.onAppResume)GZ.onAppResume()}catch(e){}})()", null);
         }

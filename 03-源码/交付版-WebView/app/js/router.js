@@ -80,16 +80,11 @@
   GZ.render = function () {
     var ctx = GZ.parse();
     var st0 = GZ.store.get().settings || {};
-    /* GZ-RB-027 解锁判定：解锁标记存在且未超过回前台重锁窗口（60 秒）才算已解锁。
-       超时后需要重新验证（原生 onResume 会触发一次重渲染）。 */
+    /* GZ-RB-035：渲染期只判断「是否解锁过」，不再用「距解锁时刻 60 秒」判定。
+       旧实现会让用户正常使用 60 秒后任意一次切屏就被踢回锁屏；
+       超时重锁改为只在离开应用后再次回到前台时判断（见 GZ.onAppResume）。 */
     var unlocked = false;
-    try {
-      unlocked = sessionStorage.getItem('gz.unlocked') === '1';
-      if (unlocked) {
-        var at = parseInt(sessionStorage.getItem('gz.unlockedAt') || '0', 10);
-        if (at && (Date.now() - at) >= 60000) { unlocked = false; sessionStorage.removeItem('gz.unlocked'); }
-      }
-    } catch (e) {}
+    try { unlocked = sessionStorage.getItem('gz.unlocked') === '1'; } catch (e) {}
     if (st0.lock && !unlocked && ctx.path !== 'unlock' && ctx.path !== 'login' && ctx.path !== 'forget') {
       location.replace('#/unlock');
       return;
@@ -209,22 +204,31 @@
     if (e.target.closest('.num') && document.documentElement.getAttribute('data-privacy') === '1') GZ.ui.peek();
   });
 
-  /* GZ-RB-027 原生 onResume 通知：应用回到前台时检查是否需要重新上锁。
-     原生侧在 onResume 中调用 GZ.onAppResume()；超时（>60 秒）则跳回解锁屏。
-     回滚：删除本函数与 MainActivity 里的 onResume 调用。 */
+  /* GZ-RB-027 / GZ-RB-035 前后台切换：只在「离开应用超过 60 秒后回到前台」时重新上锁。
+     离开时刻记在 sessionStorage.gz.hiddenAt；正常页面切换、键盘弹出、选照片都不会触发。 */
+  var RELOCK_MS = 60000;
+  GZ.onAppPause = function () {
+    try { sessionStorage.setItem('gz.hiddenAt', String(Date.now())); } catch (e) {}
+  };
   GZ.onAppResume = function () {
     try {
       var st = GZ.store.get().settings || {};
       if (!st.lock) return;
       if (sessionStorage.getItem('gz.unlocked') !== '1') { location.replace('#/unlock'); return; }
-      var at = parseInt(sessionStorage.getItem('gz.unlockedAt') || '0', 10);
-      if (at && (Date.now() - at) >= 60000) {
+      var hid = parseInt(sessionStorage.getItem('gz.hiddenAt') || '0', 10);
+      sessionStorage.removeItem('gz.hiddenAt');
+      if (hid && (Date.now() - hid) >= RELOCK_MS) {
         sessionStorage.removeItem('gz.unlocked');
         sessionStorage.removeItem('gz.unlockedAt');
         location.replace('#/unlock');
       }
     } catch (e) {}
   };
+  /* 原生桥之外的双保险：WebView 内直接监听页面可见性（原生 onPause/onResume 已覆盖时幂等） */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) GZ.onAppPause();
+    else GZ.onAppResume();
+  });
 
   /* 启动：恢复显示设置 */
   GZ.boot = function () {

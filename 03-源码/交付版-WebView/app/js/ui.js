@@ -251,5 +251,53 @@
     }, 80);
   };
 
+  /* GZ-RB-034：软键盘弹出后把聚焦输入框滚进可视区。
+     Android WebView 的 layout viewport 不随键盘缩小（innerHeight 不变），
+     但 visualViewport.height 会缩小；按两者差值上移页面，避免输入框被键盘压住。
+     说明：弹层内的输入框由 .gz-sheet 自身滚动与固定定位负责，这里只处理文档内表单。 */
+  (function () {
+    var last = null;
+    function syncKb() {
+      var vv = window.visualViewport;
+      var kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+      document.documentElement.style.setProperty('--kb', kb + 'px');
+      return kb;
+    }
+    function keepVisible() {
+      syncKb();
+      if (!last || !document.contains(last)) return;
+      var vv = window.visualViewport;
+      var limit = (vv ? vv.height : window.innerHeight) - 12;
+      var r = last.getBoundingClientRect();
+      if (r.bottom > limit) {
+        try { window.scrollBy(0, r.bottom - limit); } catch (e) {}
+        r = last.getBoundingClientRect();
+      }
+      if (r.top < 8) {
+        try { window.scrollBy(0, r.top - 8); } catch (e) {}
+      }
+    }
+    document.addEventListener('focusin', function (e) {
+      var t = e.target;
+      if (!t || !/^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+      if (t.type === 'file' || t.type === 'date') return;
+      last = t;
+      setTimeout(keepVisible, 320);
+      setTimeout(keepVisible, 650);
+    });
+    document.addEventListener('focusout', function () {
+      last = null;
+      setTimeout(function () {
+        var vv = window.visualViewport;
+        if (!vv || vv.height >= window.innerHeight - 20) {
+          document.documentElement.style.setProperty('--kb', '0px');
+        }
+      }, 200);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () { setTimeout(keepVisible, 60); });
+    }
+  })();
+
 })(window);
 
