@@ -173,6 +173,34 @@
     void app.offsetWidth;
     app.classList.add('page-in');
     lastPath = ctx.path;
+    GZ.scheduleTodoNotify();
+  };
+
+  /* GZ-RB-045：待办数量变化后（含新增流水/结清）延迟上报，原生按「日期+数量」去重 */
+  var _todoPushTimer = null;
+  GZ.pushTodoNotify = function () {
+    try {
+      if (!window.AndroidBridge || !AndroidBridge.todoNotifyPush) return;
+      if (!GZ.domain || !GZ.store) return;
+      var todos = GZ.domain.todos();
+      if (!todos.length) {
+        window.AndroidBridge.todoNotifyPush(JSON.stringify({ count: 0, title: '今日待办', summary: '' }));
+        return;
+      }
+      var by = {};
+      todos.forEach(function (t) { var k = t.badge || '待办'; by[k] = (by[k] || 0) + 1; });
+      var parts = Object.keys(by).map(function (k) { return k + ' ' + by[k]; });
+      var titles = todos.slice(0, 2).map(function (t) { return t.title; }).join('、');
+      window.AndroidBridge.todoNotifyPush(JSON.stringify({
+        count: todos.length,
+        title: '今日待办',
+        summary: parts.join(' · ') + (titles ? '；' + titles : '')
+      }));
+    } catch (e) {}
+  };
+  GZ.scheduleTodoNotify = function () {
+    clearTimeout(_todoPushTimer);
+    _todoPushTimer = setTimeout(GZ.pushTodoNotify, 1200);
   };
 
   window.addEventListener('hashchange', function () {

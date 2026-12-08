@@ -108,6 +108,20 @@
         toggleRow('gear', '', '触觉反馈', '结清、保存、长按多选时轻振一下（真机生效）', 'toggle-haptic', db.settings.haptic !== false) +
         '</div></section>';
 
+      var tn = db.settings.todoNotify || { enabled: false, minutes: 480 };
+      html += '<section><div class="sec-hd"><div class="sec-t">今日待办提醒</div>' +
+        '<span class="sec-meta">系统通知</span></div><div class="card">' +
+        toggleRow('bell', 'pi--warn', '每天提醒我处理待办',
+          '有今日待办时推送系统通知；同一天同一数量不重复提醒', 'toggle-todo-notify', !!tn.enabled) +
+        '<div class="switchrow"><span class="pi">' + U.ic('clock', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">提醒时间</div><div class="pr-s">免打扰 22:00–07:00 不推送</div></div>' +
+        '<div class="mini-seg">' + [8, 12, 18, 20].map(function (h) {
+          return '<a href="javascript:void 0" data-act="set-todo-hour" data-arg="' + (h * 60) + '" class="' +
+            (tn.minutes === h * 60 ? 'on' : '') + '">' + h + ':00</a>';
+        }).join('') + '</div></div>' +
+        '<p class="t11 muted" style="padding:2px var(--s4) var(--s3);line-height:1.7">Android 13 及以上首次开启会请求通知权限；拒绝后不会推送，可到系统设置中重新允许。小米 / 红米机型还需在「应用设置」里允许自启动并关闭省电限制，否则后台提醒可能被系统拦下。</p>' +
+        '</div></section>';
+
       html += '<section><details class="card" open><summary style="display:flex;align-items:center;gap:var(--s2);padding:13px var(--s4);min-height:48px;list-style:none;cursor:pointer">' +
         '<span class="pi" style="background:var(--surface-2)">' + U.ic('gear', 'ic--18') + '</span>' +
         '<span class="t14 b7" style="white-space:nowrap">演示工具区</span>' +
@@ -150,6 +164,49 @@
       '<div class="grow"><div class="pr-t">' + title + '</div><div class="pr-s">' + sub + '</div></div>' +
       '<button type="button" class="switch' + (on ? ' switch--on' : '') + '" role="switch" aria-checked="' + !!on + '" data-act="' + act + '"></button></div>';
   }
+
+  /* GZ-RB-045：待办通知开关 / 时间；权限被拒绝时给出降级提示 */
+  function syncTodoNotify(tn, askPermission) {
+    if (!window.AndroidBridge || !AndroidBridge.todoNotifyConfigure) return;
+    try {
+      AndroidBridge.todoNotifyConfigure(JSON.stringify({
+        enabled: !!tn.enabled,
+        minutes: tn.minutes || 480,
+        quietStart: 22 * 60,
+        quietEnd: 7 * 60
+      }));
+      if (askPermission && tn.enabled && AndroidBridge.todoNotifyRequestPermission) {
+        AndroidBridge.todoNotifyRequestPermission();
+      }
+    } catch (e) {}
+  }
+
+  GZ.action('toggle-todo-notify', function () {
+    var db = GZ.store.get();
+    var tn = db.settings.todoNotify || { enabled: false, minutes: 480 };
+    tn.enabled = !tn.enabled;
+    db.settings.todoNotify = tn;
+    GZ.store.save();
+    syncTodoNotify(tn, true);
+    GZ.reload();
+    U.toast(tn.enabled ? '已开启今日待办提醒' : '已关闭待办提醒');
+  });
+
+  GZ.action('set-todo-hour', function (el) {
+    var minutes = parseInt(el.getAttribute('data-arg'), 10) || 480;
+    var db = GZ.store.get();
+    var tn = db.settings.todoNotify || { enabled: false, minutes: 480 };
+    tn.minutes = minutes;
+    db.settings.todoNotify = tn;
+    GZ.store.save();
+    syncTodoNotify(tn, false);
+    GZ.reload();
+    U.toast('提醒时间已改为 ' + (minutes / 60) + ':00');
+  });
+
+  GZ.onNotifyPermission = function (ok) {
+    U.toast(ok ? '通知权限已开启' : '通知权限被拒绝，请在系统设置中允许「工账」通知', ok ? 'ok' : 'err');
+  };
 
   GZ.action('toggle-theme', function (el) {
     var db = GZ.store.get();

@@ -39,7 +39,7 @@ Copy-Item "$appDir" "$assets\app" -Recurse -Force
 @(Get-ChildItem "$assets\app" -Filter 'preview-*.html' -File -ErrorAction SilentlyContinue) | ForEach-Object { Remove-Item $_.FullName -Force }
 
 Write-Host '== 图标 / Manifest / 源码 =='
-Copy-Item "$srcProj\res\mipmap-xxxhdpi\ic_launcher.png" "$work\res\mipmap-xxxhdpi\ic_launcher.png" -Force
+Copy-Item "$srcProj\res\*" "$work\res\" -Recurse -Force
 Copy-Item "$srcProj\AndroidManifest.xml" "$work\AndroidManifest.xml" -Force
 Copy-Item "$srcProj\src" "$work\src" -Recurse -Force
 if ($Debuggable) {

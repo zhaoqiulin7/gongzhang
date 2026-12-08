@@ -39,6 +39,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -48,6 +49,8 @@ import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -66,6 +69,7 @@ public class MainActivity extends Activity {
     private boolean pendingCredential = false;
     private boolean pickingFile = false;
     private long lastBackAt = 0;
+    private static final int REQ_NOTIFY_PERM = 1003;
 
     void setPendingCredential(boolean v) { pendingCredential = v; }
 
@@ -77,7 +81,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(0xFF1E4A38);
 
         web = new WebView(this);
-        web.setBackgroundColor(0xFFF3EEE3);
+        web.setBackgroundColor(0xFFF5EFE3);
         /* 真机自动化测试用：仅当本包被标记为 debuggable 时开放 WebView 远程调试，
            正式包（含发布签名包）不开放，避免线上可通过 USB 读取账本数据。
            回滚：删除本段即可。 */
@@ -164,7 +168,35 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        setContentView(web);
+        /* GZ-RB-044：冷启动启动页。仅进程首次创建时展示 1.2s（等首页渲染，最多 3s），
+           自动淡出进入首页，无跳过按钮；温启动（onResume）不会重复展示。 */
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFFF5EFE3);
+        root.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        ImageView splash = new ImageView(this);
+        int splashRes = getResources().getIdentifier("splash_logo", "drawable", getPackageName());
+        if (splashRes > 0) splash.setImageResource(splashRes);
+        splash.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        splash.setBackgroundColor(0xFFF5EFE3);
+        int sidePad = Math.round(getResources().getDisplayMetrics().widthPixels * 0.10f);
+        splash.setPadding(sidePad, 0, sidePad, 0);
+        root.addView(splash, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        final long splashStart = System.currentTimeMillis();
+        root.postDelayed(new Runnable() {
+            @Override public void run() {
+                long elapsed = System.currentTimeMillis() - splashStart;
+                if (web != null && web.getProgress() < 100 && elapsed < 3000) {
+                    root.postDelayed(this, 150);
+                    return;
+                }
+                splash.animate().alpha(0f).setDuration(220).withEndAction(new Runnable() {
+                    @Override public void run() { root.removeView(splash); }
+                });
+            }
+        }, 1200);
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT,
@@ -173,6 +205,37 @@ public class MainActivity extends Activity {
                 });
         }
         web.loadUrl("file:///android_asset/app/index.html");
+        openRouteFromIntent(getIntent());
+    }
+
+    private void openRouteFromIntent(Intent intent) {
+        if (intent == null || web == null) return;
+        final String route = intent.getStringExtra("gz_route");
+        if (route == null || route.length() == 0) return;
+        final String safe = route.replace("\\", "\\\\").replace("'", "\\'");
+        web.postDelayed(new Runnable() {
+            @Override public void run() {
+                web.evaluateJavascript("(function(){try{location.hash='" + safe + "'}catch(e){}})()", null);
+            }
+        }, 900);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openRouteFromIntent(intent);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NOTIFY_PERM) {
+            boolean ok = grantResults.length > 0
+                    && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            evaluate("GZ.onNotifyPermission&&GZ.onNotifyPermission(" + ok + ")");
+            if (ok) TodoNotify.schedule(this);
+        }
     }
 
     @Override
@@ -652,6 +715,75 @@ public class MainActivity extends Activity {
             if (n.endsWith(".csv")) return "text/csv";
             if (n.endsWith(".gzj") || n.endsWith(".gzjx") || n.endsWith(".json")) return "application/json";
             return "application/octet-stream";
+        }
+
+        /* GZ-RB-045：今日待办通知配置 / 上报 / 权限 */
+        @JavascriptInterface
+        public String todoNotifyState() {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("enabled", TodoNotify.enabled(MainActivity.this));
+                o.put("minutes", TodoNotify.remindMinutes(MainActivity.this));
+                o.put("quietStart", TodoNotify.quietStart(MainActivity.this));
+                o.put("quietEnd", TodoNotify.quietEnd(MainActivity.this));
+                o.put("permission", TodoNotify.hasPermission(MainActivity.this));
+                return o.toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public boolean todoNotifyConfigure(String json) {
+            try {
+                JSONObject o = new JSONObject(json == null ? "{}" : json);
+                boolean en = o.optBoolean("enabled", false);
+                int minutes = o.optInt("minutes", 8 * 60);
+                int qs = o.optInt("quietStart", 22 * 60);
+                int qe = o.optInt("quietEnd", 7 * 60);
+                TodoNotify.saveConfig(MainActivity.this, en, minutes, qs, qe);
+                if (en) {
+                    TodoNotify.ensureChannel(MainActivity.this);
+                    if (Build.VERSION.SDK_INT >= 33 && !TodoNotify.hasPermission(MainActivity.this)) {
+                        final MainActivity act = MainActivity.this;
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                act.requestPermissions(
+                                        new String[] { "android.permission.POST_NOTIFICATIONS" },
+                                        REQ_NOTIFY_PERM);
+                            }
+                        });
+                    }
+                }
+                return en;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean todoNotifyPush(String json) {
+            try {
+                TodoNotify.savePayload(MainActivity.this, json == null ? "" : json);
+                int count = 0;
+                try { count = new JSONObject(json == null ? "{}" : json).optInt("count", 0); } catch (Exception ignored) {}
+                if (count <= 0) { TodoNotify.cancelNotification(MainActivity.this); return true; }
+                if (TodoNotify.enabled(MainActivity.this)) {
+                    TodoNotify.maybeShow(MainActivity.this, false);
+                }
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean todoNotifyRequestPermission() {
+            final MainActivity act = MainActivity.this;
+            if (Build.VERSION.SDK_INT >= 33 && !TodoNotify.hasPermission(act)) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        act.requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, REQ_NOTIFY_PERM);
+                    }
+                });
+                return false;
+            }
+            TodoNotify.ensureChannel(act);
+            return true;
         }
 
         @JavascriptInterface

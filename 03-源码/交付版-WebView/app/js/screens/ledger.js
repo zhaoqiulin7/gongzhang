@@ -194,8 +194,8 @@
             '<span class="mr-c">' + x.count + ' 笔</span>' +
             '<b class="mr-net num ' + (x.net >= 0 ? 'plus' : 'minus') + '">' +
             (x.net >= 0 ? '+' : '-') + GZ.money(Math.abs(x.net)) + '</b></div>' +
-            '<div class="mr-bd"><span class="plus">收 +' + GZ.money(x.income) + '</span>' +
-            '<span class="minus">支 -' + GZ.money(x.expense) + '</span></div></a>';
+            '<div class="mr-bd"><span class="plus">收 +<span class="num">' + GZ.money(x.income) + '</span></span>' +
+            '<span class="minus">支 -<span class="num">' + GZ.money(x.expense) + '</span></span></div></a>';
         }).join('') + '</section>';
       }
 
