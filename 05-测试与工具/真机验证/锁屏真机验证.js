@@ -450,12 +450,15 @@ async function main() {
         return isNaN(n) ? 0 : n;
       } catch (e) { return 0; }
     }
-    const fatal = countInLog('FATAL EXCEPTION');
+    /* GZ-RB-030：logcat 是整机缓冲区，含其他进程与本应用无关的历史崩溃
+       （实测华为设备上 com.huawei.iaware 会反复报 FATAL）。
+       必须按 Process: 包名过滤，否则会误判本应用崩溃。 */
+    const fatal = countInLog('Process: com.gongzhang');
     const anr = countInLog('ANR in com.gongzhang');
-    const crashLines = countInLog('.', ['logcat -d -b crash']);
-    ok(fatal === 0, 'L11.1 无 FATAL EXCEPTION', fatal);
+    const crashLines = countInLog('Process: com.gongzhang', ['logcat -d -b crash']);
+    ok(fatal === 0, 'L11.1 本应用无 FATAL EXCEPTION', fatal);
     ok(anr === 0, 'L11.2 无 ANR', anr);
-    ok(crashLines === 0, 'L11.3 crash buffer 为空', crashLines + ' 行');
+    ok(crashLines === 0, 'L11.3 本应用 crash 记录为空', crashLines + ' 行');
     ok(consoleErrors.length === 0, 'L11.4 无 WebView JS 异常', consoleErrors.length);
   }
 

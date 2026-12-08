@@ -1,8 +1,8 @@
 {
   "device": {
-    "model": "Mi 10",
-    "android": "13",
-    "sdk": "33"
+    "model": "OCE-AN10",
+    "android": "12",
+    "sdk": "31"
   },
   "total": 36,
   "pass": 36,
@@ -174,7 +174,7 @@
       "detail": "12"
     },
     {
-      "label": "L8.1 无 FATAL EXCEPTION",
+      "label": "L8.1 本应用无 FATAL EXCEPTION",
       "pass": true,
       "detail": ""
     },
@@ -190,5 +190,5 @@
     }
   ],
   "consoleErrors": [],
-  "at": "2026-12-08T11:21:45.854Z"
+  "at": "2026-12-08T12:07:37.283Z"
 }

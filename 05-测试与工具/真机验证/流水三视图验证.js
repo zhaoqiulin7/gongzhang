@@ -258,7 +258,8 @@ async function main() {
         return isNaN(n) ? 0 : n;
       } catch (e) { return 0; }
     }
-    ok(countInLog('FATAL EXCEPTION') === 0, 'L8.1 无 FATAL EXCEPTION');
+    /* GZ-RB-030：按 Process: 包名过滤，避免把系统进程的历史崩溃算到本应用头上 */
+    ok(countInLog('Process: com.gongzhang') === 0, 'L8.1 本应用无 FATAL EXCEPTION');
     ok(countInLog('ANR in com.gongzhang') === 0, 'L8.2 无 ANR');
     ok(consoleErrors.length === 0, 'L8.3 无 WebView JS 异常', consoleErrors.length);
     if (consoleErrors.length) consoleErrors.slice(0, 3).forEach(e => console.log('    ' + e.slice(0, 200)));

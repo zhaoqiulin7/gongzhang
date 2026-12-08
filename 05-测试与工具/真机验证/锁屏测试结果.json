@@ -1,9 +1,9 @@
 {
   "device": {
-    "model": "Mi 10",
-    "android": "13",
-    "sdk": "33",
-    "serial": "970c4e0a"
+    "model": "OCE-AN10",
+    "android": "12",
+    "sdk": "31",
+    "serial": "UJN0221727003641"
   },
   "deviceSecure": true,
   "total": 67,
@@ -108,7 +108,7 @@
     {
       "label": "L5.2 第 3 次失败触发冷却窗口",
       "pass": true,
-      "detail": "until=2026-12-08T07:36:24.201Z"
+      "detail": "until=2026-12-08T12:06:22.311Z"
     },
     {
       "label": "L5.3 冷却时长为 30 秒",
@@ -208,7 +208,7 @@
     {
       "label": "L12.3 冷启动完成（进程已重建）",
       "pass": true,
-      "detail": "PID=31985"
+      "detail": "PID=14630"
     },
     {
       "label": "L12.4 冷启动后 appPinLength() 仍为 6",
@@ -326,7 +326,7 @@
       "detail": "{\"unlocked\":true,\"hash\":\"#/home\"}"
     },
     {
-      "label": "L11.1 无 FATAL EXCEPTION",
+      "label": "L11.1 本应用无 FATAL EXCEPTION",
       "pass": true,
       "detail": "0"
     },
@@ -336,7 +336,7 @@
       "detail": "0"
     },
     {
-      "label": "L11.3 crash buffer 为空",
+      "label": "L11.3 本应用 crash 记录为空",
       "pass": true,
       "detail": "0 行"
     },
@@ -347,5 +347,5 @@
     }
   ],
   "consoleErrors": [],
-  "at": "2026-12-08T07:36:23.470Z"
+  "at": "2026-12-08T12:06:21.895Z"
 }

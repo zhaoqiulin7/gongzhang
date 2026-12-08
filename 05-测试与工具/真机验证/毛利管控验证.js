@@ -444,9 +444,11 @@ async function main() {
         return isNaN(n) ? 0 : n;
       } catch (e) { return 0; }
     }
-    const fatal = countInLog('FATAL EXCEPTION');
+    /* GZ-RB-030：按 Process: 包名过滤，避免把系统进程（如 com.huawei.iaware）的
+       历史崩溃算到本应用头上。 */
+    const fatal = countInLog('Process: com.gongzhang');
     const anr = countInLog('ANR in com.gongzhang');
-    ok(fatal === 0, 'M11.1 无 FATAL EXCEPTION', fatal);
+    ok(fatal === 0, 'M11.1 本应用无 FATAL EXCEPTION', fatal);
     ok(anr === 0, 'M11.2 无 ANR', anr);
     ok(consoleErrors.length === 0, 'M11.3 无 WebView JS 异常', consoleErrors.length);
     if (consoleErrors.length) consoleErrors.slice(0, 3).forEach(e => console.log('    ' + e.slice(0, 200)));
