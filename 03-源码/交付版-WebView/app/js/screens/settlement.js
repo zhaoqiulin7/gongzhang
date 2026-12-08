@@ -3,6 +3,8 @@
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
   var expanded = false;
+  /* GZ-RB-041：单据号在导出/打印动作里也要用，提到模块级（原先只在 render 内可见） */
+  function serialOf(x) { return x.serial_no || ('JS-' + String(x.issued_on || '').replace(/-/g, '') + '-' + String(x.id || '').slice(-4).toUpperCase()); }
 
   GZ.screen('settlement', {
     render: function (ctx) {
@@ -10,7 +12,6 @@
       var st = ctx.seg[1] ? GZ.store.stl(ctx.seg[1]) : null;
       if (!st) return { html: U.top({ title: '结算单不存在', back: true }) + '<main class="main"><div class="card">' + U.empty('snaps', '记录不存在或已删除', '请从项目详情进入该项目的结算单', U.btn('返回项目', { href: '#/projects', primary: true })) + '</div></main>' };
       var v = GZ.domain.settlementView(st);
-  function serialOf(x) { return x.serial_no || ('JS-' + String(x.issued_on || '').replace(/-/g, '') + '-' + String(x.id || '').slice(-4).toUpperCase()); }
       var p = GZ.store.proj(v.project_id);
       var party = GZ.store.party(v.party_id);
       var paidState = v.status2 === 'PAID' || v.unpaid <= 0;
@@ -97,7 +98,7 @@
         (paidState
           ? '<div class="actionbar"><a class="btn btn--ghost" href="#/ledger">查看付款流水</a>' +
             '<button class="btn btn--primary" type="button" data-act="print-settlement" data-arg="' + v.id + '">' +
-            U.ic('export', 'ic--18') + '打印结算单</button></div>'
+            U.ic('export', 'ic--18') + '导出结算单</button></div>'
           : '<div class="actionbar">' +
             (v.status === 'DRAFT'
               ? '<button class="btn btn--ghost" type="button" data-act="confirm-settlement" data-arg="' + v.id + '">确认结算单</button>'
@@ -120,16 +121,22 @@
     });
   });
 
-  GZ.action('print-settlement', function (el) {
-    var v = GZ.domain.settlementView(GZ.store.stl(el.getAttribute('data-arg')));
-    if (!v) return;
-    var p = GZ.store.proj(v.project_id), party = GZ.store.party(v.party_id);
-    var w = window.open('', '_blank');
-    if (!w) { U.toast('当前环境不支持打印，可先导出备份', 'err'); return; }
-    w.document.write('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>结算单</title>' +
-      '<style>body{font-family:"Microsoft YaHei",sans-serif;max-width:720px;margin:32px auto;color:#23302A}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left}td:nth-child(n+2),th:nth-child(n+2){text-align:right}.t{display:flex;justify-content:space-between;margin-top:24px;font-weight:700}</style></head><body>' +
+  /* GZ-RB-041：WebView 内 window.open / window.print 均不可用（静默失败）。
+     改为「导出结算单」：PDF 走原生 PrintManager（系统打印对话框可另存为 PDF），
+     Excel / CSV 走文件桥保存，三条出口都有可见反馈。 */
+  var exportCtx = null;
+
+  function receiptHTML(c) {
+    var v = c.v, p = c.p, party = c.party, serial = c.serial;
+    return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>' + GZ.esc(serial) + '</title>' +
+      '<style>@page{size:A4;margin:14mm}body{font-family:"Microsoft YaHei",sans-serif;max-width:720px;margin:0 auto;color:#23302A}' +
+      'h1{font-size:20px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}' +
+      'th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left}td:nth-child(n+2),th:nth-child(n+2){text-align:right}' +
+      '.t{display:flex;justify-content:space-between;margin-top:10px;font-weight:700}' +
+      '.hd{font-size:12px;color:#555;margin:2px 0}.ft{margin-top:28px;font-size:11px;color:#666}</style></head><body>' +
       '<h1>' + GZ.esc(party ? party.name : '') + ' 结算单</h1>' +
-      '<p>' + GZ.esc(p ? p.name : '') + ' · 建单 ' + v.issued_on + ' · 共 ' + v.lineCount + ' 项</p>' +
+      '<div class="hd">单据号：' + GZ.esc(serial) + '</div>' +
+      '<div class="hd">' + GZ.esc(p ? p.name : '') + ' · 建单 ' + v.issued_on + ' · 共 ' + v.lineCount + ' 项</div>' +
       '<table><thead><tr><th>施工项目</th><th>数量</th><th>单价</th><th>小计</th></tr></thead><tbody>' +
       v.lines.map(function (l) {
         return '<tr><td>' + GZ.esc(l.name) + '（' + l.unit + '）</td><td>' + (l.qty_milli / 1000) + '</td><td>' +
@@ -138,8 +145,119 @@
       '<div class="t"><span>合计</span><span>¥' + GZ.money(v.total_cents) + '</span></div>' +
       '<div class="t"><span>已付</span><span>¥' + GZ.money(v.paid) + '</span></div>' +
       '<div class="t"><span>待付</span><span>¥' + GZ.money(v.unpaid) + '</span></div>' +
-      '<p style="margin-top:32px;font-size:11px;color:#666">工账 GONGZHANG · 单价写入时已存快照</p></body></html>');
-    w.document.close();
-    setTimeout(function () { w.print(); }, 300);
+      '<p class="ft">工账 GONGZHANG · 单价写入时已存快照</p></body></html>';
+  }
+
+  function exportRows(c) {
+    var v = c.v, p = c.p, party = c.party, serial = c.serial;
+    var rows = [
+      ['结算单', serial],
+      ['对象', party ? party.name : ''],
+      ['项目', p ? p.name : ''],
+      ['建单日', v.issued_on],
+      ['状态', v.status2 || ''],
+      [],
+      ['施工项目', '数量', '单位', '单价(元)', '小计(元)']
+    ];
+    v.lines.forEach(function (l) {
+      rows.push([l.name, l.qty_milli / 1000, l.unit, l.unit_price_cents / 100, l.amount_cents / 100]);
+    });
+    rows.push([], ['合计(元)', v.total_cents / 100], ['已付(元)', v.paid / 100], ['待付(元)', v.unpaid / 100]);
+    return rows;
+  }
+
+  function fileBase(c) {
+    var party = c.party ? String(c.party.name).replace(/[\\/:*?"<>|\s]+/g, '_') : '结算单';
+    return '结算单_' + party + '_' + c.serial;
+  }
+
+  function downloadFile(name, blob) {
+    if (window.AndroidBridge && window.AndroidBridge.saveFile && blob.arrayBuffer) {
+      blob.arrayBuffer().then(function (buf) {
+        var bytes = new Uint8Array(buf), bin = '', step = 0x8000;
+        for (var i = 0; i < bytes.length; i += step) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+        }
+        window.AndroidBridge.saveFile(name, btoa(bin), blob.type || 'application/octet-stream');
+        U.toast('已保存到下载目录：' + name);
+      });
+      return;
+    }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+    U.toast('已导出：' + name);
+  }
+
+  function printReceipt() {
+    if (!exportCtx) return;
+    var html = receiptHTML(exportCtx);
+    if (window.AndroidBridge && window.AndroidBridge.printHtml) {
+      try {
+        var ok = window.AndroidBridge.printHtml(html, fileBase(exportCtx));
+        if (ok) U.toast('已调起系统打印，可选择打印机或「另存为 PDF」');
+        else U.toast('打印服务不可用，请改用 Excel / CSV 导出', 'err');
+      } catch (e) { U.toast('打印失败：' + e.message, 'err'); }
+      return;
+    }
+    /* 浏览器预览环境：保留 window.print 回退（WebView 里不会走到这里） */
+    var w = window.open('', '_blank');
+    if (!w) { U.toast('当前环境不支持打印，请改用 Excel / CSV 导出', 'err'); return; }
+    w.document.write(html); w.document.close();
+    setTimeout(function () { try { w.print(); } catch (e) {} }, 300);
+  }
+
+  function exportXlsx() {
+    if (!exportCtx) return;
+    try {
+      var bytes = GZ.xlsx.build([{ name: '结算单', rows: exportRows(exportCtx) }]);
+      downloadFile(fileBase(exportCtx) + '.xlsx', new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    } catch (e) { U.toast('Excel 导出失败：' + e.message, 'err'); }
+  }
+
+  function exportCsv() {
+    if (!exportCtx) return;
+    try {
+      var rows = exportRows(exportCtx);
+      var csv = '\ufeff' + rows.map(function (r) {
+        return r.map(function (c) {
+          var s = c == null ? '' : String(c);
+          return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }).join(',');
+      }).join('\r\n');
+      downloadFile(fileBase(exportCtx) + '.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    } catch (e) { U.toast('CSV 导出失败：' + e.message, 'err'); }
+  }
+
+  GZ.onPrintFail = function () { U.toast('打印服务不可用，请改用 Excel / CSV 导出', 'err'); };
+
+  GZ.action('print-settlement', function (el) {
+    var st = GZ.store.stl(el.getAttribute('data-arg'));
+    if (!st) { U.toast('结算单不存在', 'err'); return; }
+    var v = GZ.domain.settlementView(st);
+    exportCtx = { v: v, p: GZ.store.proj(v.project_id), party: GZ.store.party(v.party_id), serial: serialOf(st) };
+    var opt = function (key, title, sub) {
+      return '<button class="btn btn--ghost" type="button" data-sheet-act="' + key + '" ' +
+        'style="justify-content:flex-start;text-align:left;display:block;padding:12px 14px">' +
+        '<b style="display:block">' + title + '</b><span class="t11 muted">' + sub + '</span></button>';
+    };
+    U.sheet({
+      title: '导出结算单',
+      desc: 'PDF 走系统打印（可另存为 PDF）；Excel / CSV 直接保存到下载目录。',
+      body: '<div style="display:grid;gap:8px;margin-top:14px">' +
+        opt('pdf', '打印 / 另存为 PDF', 'A4 排版，含明细、合计与已付/待付') +
+        opt('xlsx', '导出 Excel', '.xlsx，一行一项，可直接对账') +
+        opt('csv', '导出 CSV', 'UTF-8，Excel / WPS 可直接打开') +
+        '</div>',
+      actions: [{ key: 'no', label: '取消', cls: 'btn--ghost', run: function () {} }],
+      onAction: function (key) {
+        if (key === 'pdf') printReceipt();
+        else if (key === 'xlsx') exportXlsx();
+        else if (key === 'csv') exportCsv();
+      }
+    });
   });
 })(window);

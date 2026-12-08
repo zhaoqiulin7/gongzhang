@@ -1,6 +1,7 @@
 package com.gongzhang.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
@@ -22,6 +23,10 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.WindowInsets;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -39,12 +44,15 @@ import java.io.OutputStream;
 /** 工账 · Android WebView 外壳：加载 assets/app，提供文件保存与导入选择。 */
 public class MainActivity extends Activity {
     private WebView web;
+    /* GZ-RB-041：离屏打印用 WebView（加载结算单专用 HTML 后交给系统打印服务） */
+    private WebView printWeb;
     private ValueCallback<Uri[]> filePathCallback;
     private static final int REQ_FILE = 1001;
     /* GZ-RB-027 系统锁屏凭据确认（API 21–29 走 KeyguardManager 界面） */
     private static final int REQ_CREDENTIAL = 1002;
     private boolean pendingCredential = false;
     private boolean pickingFile = false;
+    private boolean printing = false;
     private long lastBackAt = 0;
 
     void setPendingCredential(boolean v) { pendingCredential = v; }
@@ -172,6 +180,17 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        /* GZ-RB-041：离屏打印 WebView 随 Activity 释放，避免泄漏 */
+        if (printWeb != null) {
+            try { ((FrameLayout) findViewById(android.R.id.content)).removeView(printWeb); } catch (Exception e) {}
+            try { printWeb.destroy(); } catch (Exception e) {}
+            printWeb = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         /* GZ-RB-027 系统锁屏凭据确认结果（API 21–29 路径） */
         if (requestCode == REQ_CREDENTIAL) {
@@ -220,6 +239,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (filePathCallback == null) pickingFile = false;
+        /* 系统打印对话框返回不算离开应用（GZ-RB-041） */
+        if (printing) { printing = false; return; }
         if (!pickingFile && web != null) {
             web.evaluateJavascript(
                 "(function(){try{if(window.GZ&&GZ.onAppResume)GZ.onAppResume()}catch(e){}})()", null);
@@ -424,6 +445,56 @@ public class MainActivity extends Activity {
                 int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
                 return id > 0 ? getResources().getDimensionPixelSize(id) : 0;
             } catch (Exception e) { return 0; }
+        }
+
+        /* GZ-RB-041：WebView 不实现 window.print()。用离屏 WebView 加载结算单 HTML，
+           再交给系统 PrintManager（打印对话框可「另存为 PDF」或选择打印机）。 */
+        @JavascriptInterface
+        public boolean printHtml(final String html, final String jobName) {
+            try {
+                final String job = (jobName == null || jobName.isEmpty()) ? "结算单" : jobName;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            if (printWeb == null) {
+                                printWeb = new WebView(MainActivity.this);
+                                printWeb.setBackgroundColor(0xFFFFFFFF);
+                                WebSettings ps = printWeb.getSettings();
+                                ps.setJavaScriptEnabled(false);
+                                ps.setLoadWithOverviewMode(true);
+                                ps.setUseWideViewPort(true);
+                                printWeb.setVisibility(View.INVISIBLE);
+                                FrameLayout content = (FrameLayout) findViewById(android.R.id.content);
+                                content.addView(printWeb, new FrameLayout.LayoutParams(
+                                        FrameLayout.LayoutParams.MATCH_PARENT,
+                                        FrameLayout.LayoutParams.MATCH_PARENT));
+                            }
+                            printWeb.setWebViewClient(new WebViewClient() {
+                                @Override public void onPageFinished(WebView view, String url) {
+                                    try {
+                                        PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                                        if (pm == null) { evaluate("GZ.onPrintFail&&GZ.onPrintFail()"); return; }
+                                        PrintAttributes attrs = new PrintAttributes.Builder()
+                                                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                                                .build();
+                                        PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(job);
+                                        printing = true;
+                                        pm.print(job, adapter, attrs);
+                                    } catch (Exception e) {
+                                        evaluate("GZ.onPrintFail&&GZ.onPrintFail()");
+                                    }
+                                }
+                            });
+                            printWeb.loadDataWithBaseURL("file:///android_asset/app/",
+                                    html == null ? "" : html, "text/html", "utf-8", null);
+                        } catch (Exception e) {
+                            evaluate("GZ.onPrintFail&&GZ.onPrintFail()");
+                        }
+                    }
+                });
+                return true;
+            } catch (Exception e) { return false; }
         }
 
         @JavascriptInterface
