@@ -54,7 +54,7 @@
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd">' +
         '<h2>' + U.ic('e-book', 'ic--18') + '单据明细字段</h2><span class="r">建单 ' + GZ.nowText(new Date(t.created_at || Date.now())).slice(0, 16) + '</span></div>' +
         '<div class="card-bd--flush">' +
-        kv('tab-me', '往来对象', (party ? GZ.esc(party.name) + U.badge(party.type === 'WORKER' ? '工人' : party.type === 'CREW' ? '班组' : party.type === 'SUPPLIER' ? '供应商' : '业主', 'b-neutral') : '—')) +
+        kv('tab-me', '往来对象', (party ? GZ.esc(party.name) + U.badge(party.type === 'WORKER' ? '工人' : party.type === 'CREW' ? '项目负责人' : party.type === 'SUPPLIER' ? '供应商' : '业主', 'b-neutral') : '—')) +
         kv('copy', '收支分类', GZ.esc(c.name || '')) +
         kv('export', isTr ? '转出账户' : '结算账户', GZ.esc(acc ? acc.name : '—') + (isTr ? ' → ' + GZ.esc(to ? to.name : '') : '')) +
         (p ? '<a class="kv" href="#/project/' + p.id + '"><span class="k">' + U.ic('e-project', 'ic--16') + '归属项目</span>' +

@@ -20,7 +20,7 @@
       var list = all.filter(function (p) {
         if (status !== 'ALL' && p.status !== status) return false;
         if (!kw) return true;
-        return (p.code + ' ' + p.name + ' ' + p.owner_name + ' ' + (p.address || '')).toLowerCase().indexOf(kw) >= 0;
+        return ((p.contract_no || '') + ' ' + (p.code || '') + ' ' + p.name + ' ' + p.owner_name + ' ' + (p.address || '')).toLowerCase().indexOf(kw) >= 0;
       });
       var empty = all.length === 0;
       var counts = { ALL: all.length, ACTIVE: 0, DONE: 0, CLOSED: 0 };
@@ -88,9 +88,9 @@
       return '<span class="tick" style="left:' + left + '%" title="' + GZ.esc(n.name) + '"></span>';
     }).join('');
     return '<a class="pj" href="#/project/' + p.id + '">' +
-      '<div class="pj-top"><span class="pj-code num">' + p.code + '</span>' + badge + '</div>' +
+      '<div class="pj-top"><span class="pj-code num">' + GZ.esc(GZ.domain.projectContractNo(p)) + '</span>' + badge + '</div>' +
       '<h3 class="pj-t">' + GZ.esc(p.name) + '</h3>' +
-      '<div class="pj-meta"><span>客户 ' + GZ.esc(p.owner_name || '—') + '</span><span>工长 ' + GZ.esc(p.manager || '陈工长') + '</span>' +
+      '<div class="pj-meta"><span>客户 ' + GZ.esc(p.owner_name || '—') + '</span><span>负责人 ' + GZ.esc(p.manager || '陈工长') + '</span>' +
       '<span>' + (p.duration_days || 0) + ' 工天</span></div>' +
       '<div class="pj-prog"><div class="l"><span>工期 ' + GZ.md(p.start_on) + ' → ' + GZ.md(p.planned_end_on) + '</span>' +
       '<span class="r">进度 ' + p.nodeDone + '/' + p.nodeTotal + ' · ' + Math.round(pctv * 100) + '%</span></div>' +

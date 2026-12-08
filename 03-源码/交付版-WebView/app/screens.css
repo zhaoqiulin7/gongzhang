@@ -137,6 +137,11 @@ html.no-anim .card .flow{animation:none !important}
 .node-s{font-size:var(--t-12);color:var(--muted);margin-top:3px}
 .node-s .sep{margin:0 5px;color:var(--muted)}
 .node-ok{color:var(--ok);font-weight:600}
+/* GZ-RB-021 工程进度：节点操作区与行内编辑表单 */
+.node-act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.node-edit{padding:2px 0 4px}
+.node-edit .field{margin-bottom:10px}
+.node-edit .two{gap:10px}
 .pn{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-12);color:var(--muted)}
 .pn b{color:var(--ink-2);font-weight:700;font-variant-numeric:tabular-nums}
 

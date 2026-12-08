@@ -38,8 +38,8 @@
         (paidState ? '已付清' : v.status === 'DRAFT' ? '草稿' : '已确认') + '</span>');
 
       html += '<main class="main main--withdock" style="padding-bottom:calc(150px + var(--safe-bottom))">';
-      html += '<section class="card"><div class="sc-head"><div class="sc-party">' + GZ.esc(party ? party.name : '班组') +
-        U.badge((party && party.trade_id) ? '泥工' : '班组', 'b-neutral') + '</div>' +
+      html += '<section class="card"><div class="sc-head"><div class="sc-party">' + GZ.esc(party ? party.name : '项目负责人') +
+        U.badge((party && party.trade_id) ? '泥工' : '项目负责人', 'b-neutral') + '</div>' +
         '<div class="sc-sub">' + GZ.esc(p ? p.name.split(' ').slice(0, 2).join(' ') : '') + ' · 建单 ' + v.issued_on + '</div></div>' +
         '<div class="sc-meta"><div><div class="k">单据编号</div><div class="v">' + GZ.esc(serialOf(st)) + '</div></div>' +
         '<div><div class="k">明细</div><div class="v">' + v.lineCount + ' 项 · ' + v.zoneCount + ' 区域</div></div>' +

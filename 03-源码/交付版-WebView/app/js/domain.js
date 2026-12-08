@@ -148,6 +148,73 @@
     return D.projectNodes(pjId).map(D.nodeView);
   };
 
+  /* ---------- GZ-RB-021 工程进度：节点字段与完成状态一致性 ---------- */
+  /* 节点状态与实际完成时间互为约束：
+     填了实际完成时间 ⇒ 视为完工（DONE）；清空 ⇒ 退回未开始（PLANNED）。
+     约定交付时间（due_on）只作计划口径，不驱动状态。 */
+  D.nodeStateOf = function (completedOn, currentState) {
+    if (completedOn) return 'DONE';
+    return currentState === 'DONE' ? 'PLANNED' : (currentState || 'PLANNED');
+  };
+
+  /* 节点字段编辑校验：返回 {ok:true, patch:{...}} 或 {ok:false, msg:'提示文案'} */
+  D.nodePatch = function (n, input) {
+    var name = String(input.name == null ? (n.name || '') : input.name).trim();
+    if (!name) return { ok: false, msg: '节点名称不能为空' };
+    var due = String(input.due_on == null ? (n.due_on || '') : input.due_on).trim();
+    if (due && !GZ.isRealDate(due)) return { ok: false, msg: '约定交付时间无效，请重新选择' };
+    var done = String(input.completed_on == null ? (n.completed_on || '') : input.completed_on).trim();
+    if (done && !GZ.isRealDate(done)) return { ok: false, msg: '实际完成时间无效，请重新选择' };
+    return {
+      ok: true,
+      patch: {
+        name: name,
+        short: name.slice(0, 4),
+        due_on: due || null,
+        completed_on: done || null,
+        state: D.nodeStateOf(done || null, n.state)
+      }
+    };
+  };
+
+  /* ---------- GZ-RB-021 合同编号：生成与唯一性 ---------- */
+  /* 自动生成规则与工程代码一致（GZ-年份-序号），口径与 seed / store 迁移共用 GZ.genContractNo */
+  D.nextContractNo = function (year) {
+    var y = year || GZ.parseISO(GZ.store.today()).getFullYear();
+    return GZ.genContractNo(GZ.store.get().projects || [], y);
+  };
+
+  /* 合同编号（展示用兜底：历史项目未回填时先按工程代码同规则生成一个） */
+  D.projectContractNo = function (p) {
+    if (!p) return '';
+    if (p.contract_no) return p.contract_no;
+    var y = GZ.parseISO(p.start_on || GZ.store.today()).getFullYear();
+    return GZ.genContractNo(GZ.store.get().projects || [], y);
+  };
+
+  /* 合同编号唯一性校验：重复时返回占用它的项目，否则 null
+     （exceptProjectId 用于编辑态排除自身） */
+  D.contractNoConflict = function (no, exceptProjectId) {
+    var v = String(no == null ? '' : no).trim();
+    if (!v) return null;
+    var norm = v.toUpperCase();
+    var list = GZ.store.get().projects || [];
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (!p || p.deleted_at) continue;
+      if (exceptProjectId && p.id === exceptProjectId) continue;
+      if (String(p.contract_no || '').trim().toUpperCase() === norm) return p;
+    }
+    return null;
+  };
+
+  /* 冲突提示文案：「该合同编号已被X项目使用」 */
+  D.contractNoConflictMsg = function (no, exceptProjectId) {
+    var p = D.contractNoConflict(no, exceptProjectId);
+    if (!p) return null;
+    return '该合同编号已被' + (p.name || '其他项目') + '项目使用';
+  };
+
   /* ---------- 结算单 ---------- */
   D.settlementView = function (st) {
     if (!st) return null;
@@ -330,7 +397,7 @@
       list.push({
         key: 'bill-' + s.id, source: 'bill', stl: s, due: s.issued_on,
         badge: '待付款', badgeCls: 'b-warn',
-        title: (party ? party.name : '班组') + ' · 结算单',
+        title: (party ? party.name : '项目负责人') + ' · 结算单',
         amount: s.unpaid, type: 'EXPENSE',
         metaHtml: D.shortProject(p) + ' · 已付 ' + GZ.money(s.paid) + ' / ' + GZ.money(s.total_cents),
         target: 'settlement/' + s.id

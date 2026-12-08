@@ -202,7 +202,7 @@
       var now = new Date().toISOString();
       var db = {
         meta: {
-          schema_version: 5, seed_version: 1, demo: true,
+          schema_version: 6, seed_version: 1, demo: true,
           business_date: a, ledger_start: '2025-01-01',
           first_open_at: now, last_check_at: now
         },
@@ -232,6 +232,8 @@
       /* GZ-RB-020 v5 结构：每个非业主对象一套默认体系 + 明细引用单价条目（口径同 store.migrate v5） */
       ensureDefaultBooks(db);
       backfillPriceRefs(db);
+      /* GZ-RB-021 v6 结构：项目合同编号（工程代码同规则、全库唯一） */
+      ensureContractNos(db);
       /* 平移后可能越过今天，统一把单号日期对齐到实际发生日 */
       (db.txns || []).forEach(function (t) {
         if (/^TX-\d{8}-\d+$/.test(t.serial_no || '') && GZ.isRealDate(t.occurred_on)) {
@@ -241,6 +243,16 @@
       return db;
     }
   };
+
+  /* GZ-RB-021：项目合同编号（生成规则与工程代码一致：GZ-年份-序号，全库唯一） */
+  function ensureContractNos(db) {
+    var ps = db.projects || [];
+    ps.forEach(function (p) {
+      if (!p || p.deleted_at || p.contract_no) return;
+      var yy = GZ.parseISO(p.start_on || (db.meta && db.meta.business_date) || GZ.nowISO()).getFullYear();
+      p.contract_no = GZ.genContractNo(ps, yy);
+    });
+  }
 
   /* GZ-RB-020：每个非业主对象一套默认单价体系；同一对象有且只有一套 is_default=1 */
   function ensureDefaultBooks(db) {

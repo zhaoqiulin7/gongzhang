@@ -40,7 +40,8 @@
         '<button class="addrow" type="button" data-act="add-node" data-arg="' + p.id + '">' + U.ic('plus', 'ic--16') + '新增一期</button>' +
         '</section>' +
         '<p class="t11 muted" style="padding:var(--s3) 0 0;line-height:1.75">比例合计必须 100%，取整尾差补到最后一期；也可以直接按金额填，合计必须等于合同额。<br>' +
-        '「完工」与「收款」是两件事：完工改状态，收款由挂在节点上的收入流水自动累计。</p></div>';
+        '「完工」与「收款」是两件事：完工改状态，收款由挂在节点上的收入流水自动累计。<br>' +
+        '<b>完工确认入口：</b>项目详情页 →「2 工程进度」模块，在那里标记完工并可编辑节点名称与时间。</p></div>';
 
       html += '<section class="only-empty"><div class="card" style="margin-top:var(--s4)">' +
         U.empty('snaps', '还没有节点款计划', '按施工阶段把合同额拆成几期，到期提醒与待收金额会自动算出来。',
@@ -55,14 +56,9 @@
     if (!n) return;
     U.sheet({
       title: n.name,
-      desc: '约定 ' + n.due_on + ' · 应收 ¥' + GZ.money0(n.amount_cents) + ' · 已收 ¥' + GZ.money0(GZ.domain.nodeView(n).received),
+      desc: '约定 ' + (n.due_on || '未约定') + ' · 应收 ¥' + GZ.money0(n.amount_cents) + ' · 已收 ¥' + GZ.money0(GZ.domain.nodeView(n).received) +
+        '\n完工确认与节点资料编辑请到「项目详情 · 工程进度」模块',
       actions: [
-        { key: 'done', label: n.state === 'DONE' ? '退回未开始' : '标记完工', cls: 'ok', run: function () {
-          n.state = n.state === 'DONE' ? 'PLANNED' : 'DONE';
-          n.completed_on = n.state === 'DONE' ? GZ.store.today() : null;
-          if (n.state === 'DONE' && !n.completed_on) n.completed_on = GZ.store.today();
-          GZ.store.save(); GZ.reload();
-        } },
         { key: 'ratio', label: '改比例', cls: 'btn--ghost', run: function () {
           U.prompt({ title: '第 ' + n.seq + ' 期比例（%）', value: String(n.ratio_bp / 100) }).then(function (v) {
             if (v == null) return;

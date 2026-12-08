@@ -76,7 +76,7 @@
         projects.map(function (p) { return '<option value="' + p.id + '"' + (p.id === projectId ? ' selected' : '') + '>' + GZ.esc(p.name) + '</option>'; }).join('') +
         '</select></div></div>' +
         '<div class="field"><label class="field-lb">结算对象 <span class="req">*</span></label><div class="field-in">' +
-        '<select id="sf-party"><option value="">请选择班组 / 供应商 / 工人</option>' +
+        '<select id="sf-party"><option value="">请选择项目负责人 / 供应商 / 工人</option>' +
         parties.map(function (p) { return '<option value="' + p.id + '"' + (partyId === p.id ? ' selected' : '') + '>' + GZ.esc(p.name) + '</option>'; }).join('') +
         '</select></div></div>' +
         '<div class="two"><div class="field"><label class="field-lb">建单日期</label><div class="field-in">' +

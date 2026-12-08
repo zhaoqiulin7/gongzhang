@@ -80,7 +80,7 @@
       });
       html += '<main class="main main--withdock">';
       html += '<section class="card"><div class="pb-head"><div class="pb-name">' + GZ.esc(party ? party.name : '工人') +
-        U.badge(party && party.trade_id === 'tr2' ? '泥工' : '班组', 'b-neutral') + '</div>' +
+        U.badge(party && party.trade_id === 'tr2' ? '泥工' : '项目负责人', 'b-neutral') + '</div>' +
         '<div class="pb-sub">' + GZ.esc(book.note || '') + '</div>' +
         '<div class="pb-meta"><span class="pb-tag">' + (book.is_default ? '默认价：' : '非默认：') + GZ.esc(book.name) + '</span>' +
         (books.length > 1 ? '<span class="pb-tag">共 ' + books.length + ' 套体系</span>' : '') +
@@ -143,7 +143,7 @@
     html += '<main class="main main--withdock">';
     if (!books.length) {
       html += '<section class="card" style="margin-top:var(--s3)">' +
-        U.empty('e-book', '还没有单价体系', '给工人 / 班组建一套结算标准，结算单就能自动带价。',
+        U.empty('e-book', '还没有单价体系', '给工人 / 项目负责人建一套结算标准，结算单就能自动带价。',
           U.btn('去往来对象建', { href: '#/parties', primary: true })) + '</section>';
     }
     Object.keys(groups).forEach(function (name) {

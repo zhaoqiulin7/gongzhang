@@ -40,6 +40,12 @@
       if (editing && !p) return { html: U.top({ title: '项目不存在', back: true }) + '<main class="main"><div class="card">' + U.empty('project', '记录不存在或已删除', '', U.btn('返回项目列表', { href: '#/projects', primary: true })) + '</div></main>' };
       var year = GZ.parseISO(GZ.store.today()).getFullYear();
       var nextCode = 'GZ-' + year + '-' + String(GZ.store.get().projects.filter(function (x) { return x.code.indexOf('GZ-' + year) === 0; }).length + 1).padStart(2, '0');
+      /* GZ-RB-021 合同编号：默认按工程代码同规则生成，可自行更改，全库唯一 */
+      var nextContractNo = p ? (p.contract_no || GZ.domain.nextContractNo(year)) : GZ.domain.nextContractNo(year);
+      /* GZ-RB-021 项目负责人指向原「班组」字段（往来对象 CREW），保留自填兜底 */
+      var crews = GZ.store.get().parties.filter(function (x) { return x.type === 'CREW' && !x.deleted_at; });
+      var curManager = p ? (p.manager || '') : '';
+      var curManagerId = p ? (p.manager_party_id || '') : '';
       var title = editing ? '编辑项目档案' : '新建项目建档';
       var status = p ? p.status : 'ACTIVE';
       statusSel = status;
@@ -61,10 +67,24 @@
         '<span class="r">必填项按合同填报</span></div><div class="card-bd card-bd--form">' +
         '<div class="field"><label class="field-lb" for="f-name">项目全称 <span class="req">*</span></label>' +
         '<div class="field-in field-in--lg"><input id="f-name" type="text" value="' + GZ.esc(p ? p.name : '') + '" placeholder="例如：保利天悦 12-201"></div></div>' +
-        '<div class="two"><div class="field"><label class="field-lb" for="f-code">工程代码</label>' +
-        '<div class="field-in"><input id="f-code" type="text" value="' + (p ? p.code : nextCode) + '" readonly tabindex="-1" style="color:var(--world-700);font-weight:600;font-size:var(--t-14)"><span class="suf" style="color:var(--muted);font-weight:600">自动</span></div></div>' +
+        /* GZ-RB-021 工程代码改为隐藏字段：系统生成且用户不可更改 */
+        '<input id="f-code" type="hidden" value="' + GZ.esc(p ? p.code : nextCode) + '">' +
+        '<div class="two">' +
+        '<div class="field"><label class="field-lb" for="f-contract-no">合同编号 <span class="req">*</span></label>' +
+        '<div class="field-in"><input id="f-contract-no" type="text" value="' + GZ.esc(nextContractNo) + '" placeholder="例如：GZ-2026-01">' +
+        '<span class="suf" style="color:var(--muted);font-weight:600">可改</span></div>' +
+        '<div class="field-hint" id="f-contract-no-hint">默认按工程代码规则自动生成，可自行更改；全库唯一。</div></div>' +
         '<div class="field"><label class="field-lb" for="f-manager">项目负责人</label>' +
-        '<div class="field-in"><input id="f-manager" type="text" value="' + GZ.esc(p ? p.manager : GZ.store.get().profile.name) + '"></div></div></div>' +
+        (crews.length
+          ? '<div class="field-in"><select id="f-manager" class="inp">' +
+            crews.map(function (c) {
+              return '<option value="' + c.id + '" data-name="' + GZ.esc(c.name) + '"' + ((curManagerId && curManagerId === c.id) || (!curManagerId && curManager === c.name) ? ' selected' : '') + '>' +
+                GZ.esc(c.name) + (c.trade_id ? '（' + GZ.esc((GZ.store.trade(c.trade_id) || {}).name || '') + '）' : '') + '</option>';
+            }).join('') + '</select></div>' +
+            '<div class="field-hint">来自往来对象中的项目负责人，建档后可调整。</div>'
+          : '<div class="field-in"><input id="f-manager" type="text" value="' + GZ.esc(curManager || GZ.store.get().profile.name) + '" placeholder="填写负责人姓名"></div>' +
+            '<div class="field-hint">尚未登记项目负责人，可先填写姓名。</div>') +
+        '</div></div>' +
         '<div class="field"><label class="field-lb" for="f-addr">施工地点 / 地址</label>' +
         '<div class="field-in"><input id="f-addr" type="text" value="' + GZ.esc(p ? p.address : '') + '" placeholder="例如：滨江区闻涛路 12 幢"></div></div>' +
         '</div></section>';
@@ -142,6 +162,25 @@
       }
       var days = document.getElementById('f-days'), start = document.getElementById('f-start');
       var wdEl = document.getElementById('f-workday');
+      /* GZ-RB-021 合同编号：失焦即校验唯一性，重复时提示占用项目 */
+      var cno = document.getElementById('f-contract-no');
+      var cnoHint = document.getElementById('f-contract-no-hint');
+      if (cno) {
+        var selfId = (ctx.seg[1] && ctx.seg[1] !== 'new') ? ctx.seg[1] : null;
+        cno.addEventListener('blur', function () {
+          var v = (cno.value || '').trim();
+          if (!v) {
+            if (cnoHint) { cnoHint.textContent = '默认按工程代码规则自动生成，可自行更改；全库唯一。'; cnoHint.style.color = ''; }
+            return;
+          }
+          var msg = GZ.domain.contractNoConflictMsg(v, selfId);
+          if (cnoHint) {
+            cnoHint.textContent = msg || '默认按工程代码规则自动生成，可自行更改；全库唯一。';
+            cnoHint.style.color = msg ? 'var(--danger, #c0392b)' : '';
+          }
+          if (msg) U.toast(msg, 'err');
+        });
+      }
       function workdayOn() { return !!(wdEl && wdEl.classList.contains('switch--on')); }
       function syncWdBits() {
         var on = workdayOn(), b = document.getElementById('f-wd-badge');
@@ -201,6 +240,22 @@
     if (amount > 99999999999) { GZ.ui.toast('金额超出上限', 'err'); return; }
     if (!GZ.isRealDate(start)) { GZ.ui.toast('开工日期无效，请重新选择', 'err'); return; }
     if (!days) { GZ.ui.toast('请填写施工工期', 'err'); return; }
+    /* GZ-RB-021 合同编号：必填 + 全库唯一（重复时指出占用项目） */
+    var contractNo = ((document.getElementById('f-contract-no') || {}).value || '').trim();
+    if (!contractNo) { GZ.ui.toast('请填写合同编号', 'err'); return; }
+    var selfId = id === 'new' ? null : id;
+    var conflictMsg = GZ.domain.contractNoConflictMsg(contractNo, selfId);
+    if (conflictMsg) { GZ.ui.toast(conflictMsg, 'err'); return; }
+    /* GZ-RB-021 项目负责人指向原班组字段：select 取对象名与 id，input 取文本 */
+    var mgrEl = document.getElementById('f-manager');
+    var manager = '', managerPartyId = null;
+    if (mgrEl && mgrEl.tagName === 'SELECT') {
+      var opt = mgrEl.options[mgrEl.selectedIndex];
+      manager = opt ? (opt.getAttribute('data-name') || opt.textContent) : '';
+      managerPartyId = mgrEl.value || null;
+    } else if (mgrEl) {
+      manager = (mgrEl.value || '').trim();
+    }
     var db = GZ.store.get();
     var code;
     if (id === 'new') {
@@ -214,9 +269,10 @@
     var status = statusSel;
     if (id === 'new') {
       var p = {
-        id: GZ.uid('pj'), code: code,
+        id: GZ.uid('pj'), code: code, contract_no: contractNo,
         name: name, short: name.split(' ').slice(-1)[0], owner_name: owner, owner_phone: phone,
-        address: (document.getElementById('f-addr').value || '').trim(), manager: (document.getElementById('f-manager').value || '').trim(),
+        address: (document.getElementById('f-addr').value || '').trim(),
+        manager: manager, manager_party_id: managerPartyId,
         contract_cents: amount, start_on: start, duration_days: days, workday_mode: wd ? 1 : 0,
         planned_end_on: est.end, status: status, archived_at: null, note: '', deleted_at: null
       };
@@ -237,9 +293,10 @@
       var old = GZ.store.proj(id);
       if (old) {
         Object.assign(old, {
-          name: name, code: code, owner_name: owner, owner_phone: phone,
+          name: name, code: code, contract_no: contractNo,
+          owner_name: owner, owner_phone: phone,
           address: (document.getElementById('f-addr').value || '').trim(),
-          manager: (document.getElementById('f-manager').value || '').trim(),
+          manager: manager, manager_party_id: managerPartyId,
           contract_cents: amount, start_on: start, duration_days: days,
           workday_mode: wd ? 1 : 0, planned_end_on: est.end, status: status
         });

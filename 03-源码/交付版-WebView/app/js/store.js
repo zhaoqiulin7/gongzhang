@@ -112,6 +112,26 @@
       db.meta.schema_version = 5;
       changed = true;
     }
+    /* GZ-RB-021 工程进度可编辑 + 合同编号 + 项目负责人指向原班组
+       v6：① 历史项目补合同编号（工程代码同规则、全库唯一）；② 项目负责人回填关联对象。
+       回滚：删除本段并把 meta.schema_version 降回 5。 */
+    if (ver < 6) {
+      var ps = db.projects || (db.projects = []);
+      var crews = (db.parties || []).filter(function (x) { return x && !x.deleted_at && x.type === 'CREW'; });
+      ps.forEach(function (p) {
+        if (!p) return;
+        if (!p.contract_no) {
+          var yy = GZ.parseISO(p.start_on || GZ.nowISO()).getFullYear();
+          p.contract_no = GZ.genContractNo(ps, yy);
+        }
+        if (!p.manager_party_id && p.manager) {
+          var hit = crews.filter(function (c) { return c.name === p.manager; })[0];
+          if (hit) p.manager_party_id = hit.id;
+        }
+      });
+      db.meta.schema_version = 6;
+      changed = true;
+    }
     return changed;
   }
 

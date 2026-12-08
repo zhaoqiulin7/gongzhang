@@ -54,7 +54,7 @@
       html += '<section class="card" style="margin-top:var(--s3);padding:var(--s3) var(--s4)">' +
         '<div class="row" style="gap:var(--s2)"><span class="t12 muted" style="flex-shrink:0">类型</span>' +
         '<div class="chips" style="padding:0;overflow:visible">' + typeChip('ALL', '全部', type) +
-        typeChip('WORKER', '工人', type) + typeChip('CREW', '班组', type) + typeChip('SUPPLIER', '供应商', type) + '</div></div>' +
+        typeChip('WORKER', '工人', type) + typeChip('CREW', '项目负责人', type) + typeChip('SUPPLIER', '供应商', type) + '</div></div>' +
         '<div class="row" style="gap:var(--s2);margin-top:var(--s2)">' +
         '<button class="field-in" type="button" data-act="filter-project" style="flex:0 0 138px;min-height:44px;border:1px solid var(--line);background:var(--surface)"><span class="t14 b6" style="flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + GZ.esc(pid ? ((GZ.store.proj(pid) || {}).short || (GZ.store.proj(pid) || {}).name || '全部项目') : '全部项目') + '</span>' +
         U.ic('chd', 'ic--16') + '</button>' +
@@ -70,7 +70,7 @@
         return '<section class="card cp" id="cp-' + p.id + '" style="margin-top:var(--s3)">' +
           '<div class="cp-hd"><span class="ckbox" aria-hidden="true"></span>' +
           '<div class="grow"><div class="cp-n">' + GZ.esc(p.name.replace(/供销部|有限公司/g, '')) + ' ' +
-          U.badge(p.type === 'WORKER' ? '工人' : p.type === 'CREW' ? '班组' : p.type === 'SUPPLIER' ? '供应商' : '业主', 'b-neutral') + '</div>' +
+          U.badge(p.type === 'WORKER' ? '工人' : p.type === 'CREW' ? '项目负责人' : p.type === 'SUPPLIER' ? '供应商' : '业主', 'b-neutral') + '</div>' +
           '<div class="cp-s">' + sub + '</div></div>' +
           '<div class="cp-amt"><div class="k">未结金额</div><div class="v num ' + (g.payable ? 'minus' : 'plus') + '">' + GZ.yuan(total) + '</div></div>' +
           (p.type === 'OWNER'

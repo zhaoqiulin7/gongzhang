@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
-  var TYPE_LABEL = { WORKER: '工人', CREW: '班组', SUPPLIER: '供应商', OWNER: '业主', OTHER: '其他' };
+  var TYPE_LABEL = { WORKER: '工人', CREW: '项目负责人', SUPPLIER: '供应商', OWNER: '业主', OTHER: '其他' };
 
   /* ── 往来对象 ───────────────────────────── */
   GZ.screen('parties', {
@@ -17,7 +17,7 @@
         return (p.name + ' ' + (p.phone || '') + ' ' + (p.note || '')).toLowerCase().indexOf(q) >= 0;
       });
       var groups = [
-        { key: 'WORKERS', label: '工人 / 班组', types: ['WORKER', 'CREW'] },
+        { key: 'WORKERS', label: '工人 / 项目负责人', types: ['WORKER', 'CREW'] },
         { key: 'SUPPLIER', label: '供应商', types: ['SUPPLIER'] },
         { key: 'OWNER', label: '业主', types: ['OWNER'] }
       ];
@@ -33,7 +33,7 @@
       html += '<div class="srch only-data"><i class="ic ic--18 ic-search" style="color:var(--muted)"></i>' +
         '<input id="pt-search" type="search" value="' + GZ.esc(ctx.query.q || '') + '" placeholder="搜姓名、单位、电话" aria-label="搜索往来对象"></div>';
       html += '<div class="chips only-data">' + chip('ALL', '全部', counts.ALL, type) +
-        chip('WORKER', '工人', counts.WORKER, type) + chip('CREW', '班组', counts.CREW, type) +
+        chip('WORKER', '工人', counts.WORKER, type) + chip('CREW', '项目负责人', counts.CREW, type) +
         chip('SUPPLIER', '供应商', counts.SUPPLIER, type) + chip('OWNER', '业主', counts.OWNER, type) + '</div>';
       html += '<div class="only-data">' + groups.map(function (g) {
         var arr = list.filter(function (p) { return g.types.indexOf(p.type) >= 0; });
@@ -96,7 +96,7 @@
       html += '<main class="main main--withdock">';
       html += '<section class="card"><div class="card-bd">' +
         '<div class="field"><label class="field-lb">对象类型 <span class="req">*</span></label><div class="types">' +
-        [['WORKER', '工人'], ['CREW', '班组'], ['SUPPLIER', '供应商'], ['OWNER', '业主']].map(function (x) {
+        [['WORKER', '工人'], ['CREW', '项目负责人'], ['SUPPLIER', '供应商'], ['OWNER', '业主']].map(function (x) {
           return '<button class="type' + (type === x[0] ? ' type--on' : '') + '" type="button" data-act="set-type" data-arg="' + x[0] + '">' + x[1] + '</button>';
         }).join('') + '</div></div>' +
         '<div class="field"><label class="field-lb" for="f-name">姓名 / 单位 <span class="req">*</span></label>' +
@@ -119,7 +119,7 @@
               return '<option value="' + b.id + '"' + (book && book.id === b.id ? ' selected' : '') + '>' +
                 GZ.esc(b.name) + (b.is_default ? '（默认）' : '') + ' · ' + GZ.store.itemsOfBook(b.id).length + ' 项</option>';
             }).join('') + '</select></div>' +
-            '<p class="t11 muted" style="margin-top:6px;line-height:1.6">' + (type === 'SUPPLIER' ? '供应商可绑定报价体系，结算单按报价带价。' : '每个工人/班组可绑定不同单价体系；结算建单时按这个对象的体系自动带价。') + '</p></div>') +
+            '<p class="t11 muted" style="margin-top:6px;line-height:1.6">' + (type === 'SUPPLIER' ? '供应商可绑定报价体系，结算单按报价带价。' : '每个工人/项目负责人可绑定不同单价体系；结算建单时按这个对象的体系自动带价。') + '</p></div>') +
         '</div></section>';
 
       html += '<section class="card" style="margin-top:var(--s3)"><a class="linkrow" href="#/pricebook/' + (book ? book.id : '') + '">' +

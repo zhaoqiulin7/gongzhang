@@ -160,6 +160,24 @@
     if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn);
   };
 
+  /* ---------- GZ-RB-021 合同编号（纯函数：seed / store 迁移 / domain 共用同一生成口径） ---------- */
+  /* 生成规则与工程代码一致：GZ-<年份>-<两位序号>；
+     序号在同一年份内递增，并跳过已被工程代码或合同编号占用的号（含项目自身），
+     保证默认号既不与别的项目撞车，也不会等于自己的工程代码。 */
+  GZ.genContractNo = function (projects, year) {
+    var y = String(year || GZ.parseISO(GZ.store && GZ.store.today ? GZ.store.today() : GZ.iso(new Date())).getFullYear());
+    var used = {};
+    (projects || []).forEach(function (p) {
+      if (!p || p.deleted_at) return;
+      [p.contract_no, p.code].forEach(function (v) {
+        if (v && String(v).indexOf('GZ-' + y) === 0) used[String(v).slice(-2)] = 1;
+      });
+    });
+    var n = 1;
+    while (used[String(n).padStart(2, '0')]) n++;
+    return 'GZ-' + y + '-' + String(n).padStart(2, '0');
+  };
+
   /* ---------- 结算标准匹配（纯函数，store 迁移与 domain 共用同一口径） ---------- */
   /* 名称归一化：全角转半角 → 去所有空白 → 统一小写。
      目的：「60*120 地砖铺贴」与「60*120地砖铺贴」视为同一个施工项目。 */
