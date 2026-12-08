@@ -132,6 +132,41 @@
       db.meta.schema_version = 6;
       changed = true;
     }
+    /* GZ-RB-027 账本锁屏：4 位明文 PIN → 哈希存储的专属密码
+       v7：① 建立 settings.lockAuth（mode/appEnabled/appSalt/appHash）；
+            ② 剥离明文 settings.lockPin；③ 旧 PIN 的哈希补算交给异步任务
+            （PBKDF2 是异步的，migrate 本身是同步的，故这里只放占位并置
+              _needsHash，旧 PIN 暂存到 lockAuth._legacyPin 供异步补算后再删）。
+       旧 PIN 等于默认值 '1234' 时视为「用户从未主动设置」，不迁为已设密码，
+       避免把弱默认值当作用户凭据（对应设计文档 §2.3）。
+       回滚：删除本段并把 meta.schema_version 降回 6。 */
+    if (ver < 7) {
+      db.settings = db.settings || {};
+      var legacy = String(db.settings.lockPin || '');
+      var la = db.settings.lockAuth;
+      if (!la || typeof la !== 'object') {
+        la = db.settings.lockAuth = { mode: 'SYSTEM', appEnabled: false, appSalt: null, appHash: null, appHint: '', updatedAt: null };
+      }
+      if (typeof la.mode !== 'string' || ['SYSTEM', 'APP', 'BOTH'].indexOf(la.mode) < 0) la.mode = 'SYSTEM';
+      if (typeof la.appEnabled !== 'boolean') la.appEnabled = false;
+      if (!/^[0-9]{4}$/.test(legacy) || legacy === '1234') {
+        /* 未设置过专属密码：只剥明文，模式保持 SYSTEM */
+        la.appEnabled = false;
+        la.mode = la.mode === 'APP' ? 'APP' : (la.mode === 'BOTH' ? 'BOTH' : 'SYSTEM');
+        if (la.mode !== 'APP' && la.mode !== 'BOTH') la.mode = 'SYSTEM';
+        delete la._legacyPin;
+        la._needsHash = false;
+      } else {
+        /* 用户主动设置过：保留旧 PIN 语义（BOTH），待异步补算哈希 */
+        la.appEnabled = true;
+        la.mode = 'BOTH';
+        la._legacyPin = legacy;
+        la._needsHash = true;
+      }
+      delete db.settings.lockPin;
+      db.meta.schema_version = 7;
+      changed = true;
+    }
     return changed;
   }
 
@@ -142,8 +177,7 @@
   var S = GZ.store = {
     get: function () { return ensureCollections(db); },
     save: function () { write(db); },
-    reload: function () { var fresh = !db; db = read() || GZ.seed.build(); if (fresh) write(db); GZ.db.init(db); if (migrate(db)) write(db); return ensureCollections(db); },
-    reset: function () {
+    reload: function () { var fresh = !db; db = read() || GZ.seed.build(); if (fresh) write(db); GZ.db.init(db); if (migrate(db)) write(db); return ensureCollections(db); },    reset: function () {
       db = GZ.seed.build();
       write(db);
       return db;
@@ -161,6 +195,92 @@
     /* 账本时点 = 设备当天（旧版本曾固定在演示日期） */
     today: function () { return GZ.nowISO(); },
     nowStamp: function () { return new Date().toISOString(); },
+
+    /* ── GZ-RB-027 账本锁屏凭据 ──────────────────────────
+       lockAuth = { mode:'SYSTEM'|'APP'|'BOTH', appEnabled, appSalt, appHash, appHint, updatedAt }
+       专属密码只存 PBKDF2 派生值 + 独立随机盐；系统凭据不经工账存储。 */
+    lockAuth: function () {
+      var st = db.settings = db.settings || {};
+      var la = st.lockAuth;
+      if (!la || typeof la !== 'object') {
+        la = st.lockAuth = { mode: 'SYSTEM', appEnabled: false, appSalt: null, appHash: null, appHint: '', updatedAt: null };
+      }
+      if (['SYSTEM', 'APP', 'BOTH'].indexOf(la.mode) < 0) la.mode = 'SYSTEM';
+      if (typeof la.appEnabled !== 'boolean') la.appEnabled = false;
+      return la;
+    },
+    /* 异步补算旧明文 PIN 的哈希（迁移 v7 遗留任务）。幂等：成功后清 _needsHash/_legacyPin。
+       失败时保留 _legacyPin，下次启动重试；不阻断启动。 */
+    resolveLegacyPin: function () {
+      var la = S.lockAuth();
+      if (!la._needsHash || !la._legacyPin) return Promise.resolve(false);
+      var pin = la._legacyPin;
+      var salt = GZ.hashSalt();
+      return GZ.deriveHash(pin, salt).then(function (h) {
+        var cur = S.lockAuth();
+        if (cur._legacyPin !== pin) return false;  /* 期间已被改写，放弃本次 */
+        cur.appSalt = salt;
+        cur.appHash = h;
+        cur.appEnabled = true;
+        cur.mode = 'BOTH';
+        cur.updatedAt = GZ.nowISO();
+        delete cur._legacyPin;
+        cur._needsHash = false;
+        S.save();
+        return true;
+      }).catch(function () { return false; });
+    },
+    /* 设置/修改专属密码（异步：生成盐 + 派生哈希） */
+    setAppPin: function (pin) {
+      var la = S.lockAuth();
+      la.appSalt = GZ.hashSalt();
+      return GZ.deriveHash(String(pin), la.appSalt).then(function (h) {
+        var cur = S.lockAuth();
+        cur.appSalt = la.appSalt;
+        cur.appHash = h;
+        cur.appEnabled = true;
+        cur.updatedAt = GZ.nowISO();
+        delete cur._legacyPin;
+        cur._needsHash = false;
+        if (cur.mode === 'SYSTEM') cur.mode = 'BOTH';
+        S.save();
+        return true;
+      });
+    },
+    /* 清除专属密码（不删除账本数据） */
+    clearAppPin: function () {
+      var la = S.lockAuth();
+      la.appEnabled = false;
+      la.appHash = null;
+      la.appSalt = null;
+      la.appHint = '';
+      la.updatedAt = GZ.nowISO();
+      delete la._legacyPin;
+      la._needsHash = false;
+      if (la.mode === 'APP' || la.mode === 'BOTH') la.mode = 'SYSTEM';
+      S.save();
+      return true;
+    },
+    /* 校验专属密码：返回 Promise<boolean>；无密码或哈希缺失一律 false */
+    verifyAppPin: function (pin) {
+      var la = S.lockAuth();
+      if (!la.appEnabled || !la.appHash || !la.appSalt) return Promise.resolve(false);
+      return GZ.deriveHash(String(pin == null ? '' : pin), la.appSalt).then(function (h) {
+        return GZ.hashEquals(h, la.appHash);
+      }).catch(function () { return false; });
+    },
+    /* 设置验证模式 */
+    setLockMode: function (mode) {
+      var la = S.lockAuth();
+      if (['SYSTEM', 'APP', 'BOTH'].indexOf(mode) < 0) return false;
+      if (mode === 'APP' && !la.appEnabled) return false;   /* 没设专属密码不能选「只用工账密码」 */
+      if (mode === 'BOTH' && !la.appEnabled) return false;
+      la.mode = mode;
+      la.updatedAt = GZ.nowISO();
+      S.save();
+      return true;
+    },
+
     nextSerial: function (iso) {
       var d = (iso || S.today()).replace(/-/g, '');
       var n = (db.txns || []).filter(function (t) { return t.serial_no && t.serial_no.indexOf('TX-' + d) === 0; }).length + 31;

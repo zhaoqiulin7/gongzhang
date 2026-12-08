@@ -47,6 +47,7 @@ try {
   run('口径单测', process.execPath, ['tests/domain.test.js']);
   run('持久化适配层单测', process.execPath, ['tests/db.test.js']);
   run('备份加密与导入校验单测', process.execPath, ['tests/backup.test.js']);
+  run('账本锁屏单测（GZ-RB-027）', process.execPath, ['tests/lock.test.js']);
   run('UI 冒烟基线', process.execPath, [path.join(ROOT, '05-测试与工具/测试/smoke-ui.js')], ROOT);
 
   if (SKIP_PY) {

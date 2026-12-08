@@ -322,7 +322,24 @@
     GZ.reload();
   }
 
+  /* GZ-RB-027 导出前置校验：账本上锁时不得导出数据（防深链绕过路由守卫）。
+     返回 true 表示允许导出。 */
+  function exportAllowed() {
+    var st = GZ.store.get().settings || {};
+    if (!st.lock) return true;
+    try {
+      if (sessionStorage.getItem('gz.unlocked') === '1') {
+        var at = parseInt(sessionStorage.getItem('gz.unlockedAt') || '0', 10);
+        if (!at || (Date.now() - at) < 60000) return true;
+      }
+    } catch (e) {}
+    U.toast('账本已上锁，解锁后才能导出', 'err');
+    GZ.go('unlock');
+    return false;
+  }
+
   GZ.action('export-xlsx', function () {
+    if (!exportAllowed()) return;
     try {
       var bytes = GZ.xlsx.build(exportSheets());
       download('工账账表_' + GZ.monthOf(GZ.store.today()) + '.xlsx', new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -335,6 +352,7 @@
     } catch (e) { U.toast('导出失败：' + e.message, 'err'); }
   });
   GZ.action('export-csv', function () {
+    if (!exportAllowed()) return;
     var sheet = exportSheets()[0];
     var csv = '\ufeff' + sheet.rows.map(function (r) {
       return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
@@ -351,6 +369,7 @@
     U.toast(s.encryptBackup ? '导出将加密，请牢记密码' : '导出不加密');
   });
   GZ.action('backup', function () {
+    if (!exportAllowed()) return;
     var obj = backupJson();
     var s = GZ.store.get().settings;
     var base = '工账备份_' + GZ.store.today().replace(/-/g, '');

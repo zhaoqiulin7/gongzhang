@@ -797,6 +797,19 @@ html[data-native] .lk-top{padding-top:12px}
 .pinpad button:active{background:rgba(253,250,243,.16)}
 .lock--pwd .alt{margin-top:14px}
 
+/* GZ-RB-027 找回密码页 */
+.lock--forget{justify-content:flex-start}
+.lock--forget .lk-mark--sm{margin-top:48px}
+.fg-list{width:100%;margin-top:var(--s4);display:flex;flex-direction:column;gap:10px}
+.fg-card{display:block;width:100%;text-align:left;background:rgba(253,250,243,.07);border:1px solid rgba(253,250,243,.2);
+  border-radius:12px;padding:14px 16px;color:var(--on-green);font:inherit;margin:0}
+.fg-card:active{background:rgba(253,250,243,.14)}
+.fg-t{font-size:var(--t-14);font-weight:700}
+.fg-s{font-size:var(--t-12);color:var(--on-green-2);margin-top:5px;line-height:1.6}
+.fg-note{width:100%;padding:12px 14px;border-radius:12px;background:rgba(253,250,243,.06);
+  border:1px solid rgba(253,250,243,.16);font-size:var(--t-12);color:var(--on-green-2);line-height:1.6;text-align:left}
+.lock--forget .alt{margin-top:auto}
+
 
 /* 短屏（720x1280 / 360x640）锁屏适配：保证指纹与密码入口都在首屏 */
 @media (max-height: 720px) {

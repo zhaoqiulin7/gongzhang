@@ -35,7 +35,7 @@
   GZ._stack = [];
   GZ.remember = function () {
     var cur = cleanPath(location.hash);
-    if (!cur || cur === 'unlock' || cur === 'login') return;
+    if (!cur || cur === 'unlock' || cur === 'login' || cur === 'forget') return;
     if (GZ._stack[GZ._stack.length - 1] !== cur) GZ._stack.push(cur);
   };
   GZ.back = function () {
@@ -80,9 +80,17 @@
   GZ.render = function () {
     var ctx = GZ.parse();
     var st0 = GZ.store.get().settings || {};
+    /* GZ-RB-027 解锁判定：解锁标记存在且未超过回前台重锁窗口（60 秒）才算已解锁。
+       超时后需要重新验证（原生 onResume 会触发一次重渲染）。 */
     var unlocked = false;
-    try { unlocked = sessionStorage.getItem('gz.unlocked') === '1'; } catch (e) {}
-    if (st0.lock && !unlocked && ctx.path !== 'unlock' && ctx.path !== 'login') {
+    try {
+      unlocked = sessionStorage.getItem('gz.unlocked') === '1';
+      if (unlocked) {
+        var at = parseInt(sessionStorage.getItem('gz.unlockedAt') || '0', 10);
+        if (at && (Date.now() - at) >= 60000) { unlocked = false; sessionStorage.removeItem('gz.unlocked'); }
+      }
+    } catch (e) {}
+    if (st0.lock && !unlocked && ctx.path !== 'unlock' && ctx.path !== 'login' && ctx.path !== 'forget') {
       location.replace('#/unlock');
       return;
     }
@@ -123,7 +131,7 @@
     if (oldBar) oldBar.parentNode.removeChild(oldBar);
     document.body.classList.remove('has-gtab');
     app.classList.remove('has-gtab');
-    var full = { login: 1, unlock: 1, entry: 1, settlement: 1, pickers: 1 };
+    var full = { login: 1, unlock: 1, forget: 1, entry: 1, settlement: 1, pickers: 1 };
     if (!full[name] && !app.querySelector('.tabbar') && !app.querySelector('.actionbar')) {
       var active = name === 'home' || name === 'ledger' || name === 'projects' || name === 'recon' || name === 'profile'
         ? name
@@ -201,6 +209,23 @@
     if (e.target.closest('.num') && document.documentElement.getAttribute('data-privacy') === '1') GZ.ui.peek();
   });
 
+  /* GZ-RB-027 原生 onResume 通知：应用回到前台时检查是否需要重新上锁。
+     原生侧在 onResume 中调用 GZ.onAppResume()；超时（>60 秒）则跳回解锁屏。
+     回滚：删除本函数与 MainActivity 里的 onResume 调用。 */
+  GZ.onAppResume = function () {
+    try {
+      var st = GZ.store.get().settings || {};
+      if (!st.lock) return;
+      if (sessionStorage.getItem('gz.unlocked') !== '1') { location.replace('#/unlock'); return; }
+      var at = parseInt(sessionStorage.getItem('gz.unlockedAt') || '0', 10);
+      if (at && (Date.now() - at) >= 60000) {
+        sessionStorage.removeItem('gz.unlocked');
+        sessionStorage.removeItem('gz.unlockedAt');
+        location.replace('#/unlock');
+      }
+    } catch (e) {}
+  };
+
   /* 启动：恢复显示设置 */
   GZ.boot = function () {
     var st = GZ.store.get().settings || {};
@@ -211,6 +236,10 @@
     if (st.wall) h.setAttribute('data-wall', '1'); else h.removeAttribute('data-wall');
     h.setAttribute('data-privacy', st.privacy ? '1' : '0');
     if (st.fontSize && st.fontSize !== 1) h.style.setProperty('--font-scale', st.fontSize);
+    /* GZ-RB-027：旧版明文 PIN 的哈希补算（异步、幂等，不阻断首屏渲染） */
+    if (GZ.store.resolveLegacyPin) {
+      try { GZ.store.resolveLegacyPin(); } catch (e) {}
+    }
     GZ.render();
   };
 })(window);

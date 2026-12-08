@@ -48,13 +48,50 @@
   }
   function deriveKey(pwd, salt) {
     var st = subtle();
-    return st.importKey('raw', utf8(pwd), 'PBKDF2', false, ['deriveKey']).then(function (base) {
-      return st.deriveKey(
-        { name: 'PBKDF2', salt: salt, iterations: ITER, hash: 'SHA-256' },
-        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
-      );
-    });
+      return st.importKey('raw', utf8(pwd), 'PBKDF2', false, ['deriveBits']).then(function (base) {
+        return st.deriveBits(
+          { name: 'PBKDF2', salt: salt, iterations: ITER, hash: 'SHA-256' },
+          base, 256
+        ).then(function (bits) {
+          return st.importKey('raw', bits, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        });
+      });
   }
+
+  /* GZ-RB-027 账本锁屏：专属密码哈希（PBKDF2-SHA256 / 210000 次 / 32 字节派生）
+     与备份加密共用同一套 PBKDF2 参数，但用途不同：这里只派生、不加密，
+     派生值连同随机盐一起明文存 settings.lockAuth（工账的 WebView 交付版
+     没有硬件密钥保护，存哈希比存可逆密文更安全）。
+     回滚：删除本段与 GZ.hashEquals，锁屏回退到旧 lockPin 明文方案。 */
+  GZ.hashSalt = function () {
+    return toB64(rand(16));
+  };
+  GZ.deriveHash = function (pwd, saltB64) {
+    return Promise.resolve().then(function () {
+      var st = subtle();
+      if (!st) throw new Error('当前环境不支持密码哈希');
+      var salt = fromB64(saltB64 || '');
+      if (salt.length !== 16) throw new Error('密码盐无效');
+      return st.importKey('raw', utf8(String(pwd)), 'PBKDF2', false, ['deriveBits']).then(function (base) {
+        return st.deriveBits(
+          { name: 'PBKDF2', salt: salt, iterations: ITER, hash: 'SHA-256' },
+          base, 256
+        );
+      }).then(function (bits) {
+        return toB64(new Uint8Array(bits));
+      });
+    });
+  };
+  /* 恒定时间比较：长度不等时仍走一遍等长循环，避免用长度短路泄露信息 */
+  GZ.hashEquals = function (a, b) {
+    var x = String(a || ''), y = String(b || '');
+    var n = Math.max(x.length, y.length);
+    var diff = x.length ^ y.length;
+    for (var i = 0; i < n; i++) {
+      diff |= (x.charCodeAt(i % (x.length || 1)) || 0) ^ (y.charCodeAt(i % (y.length || 1)) || 0);
+    }
+    return diff === 0;
+  };
 
   /* 简单 32 位 FNV-1a，hex 8 位；仅用于损坏检测，不用于对抗篡改 */
   GZ.hashStr = function (s) {

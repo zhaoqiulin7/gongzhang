@@ -48,12 +48,22 @@
         '<span class="u-chip" data-act="switch-team">切换团队</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
         '</div></section>';
 
+      var la = GZ.store.lockAuth();
+      var modeText = la.mode === 'SYSTEM' ? '系统锁屏' : (la.mode === 'APP' ? '仅账本密码' : '系统锁屏 + 账本密码');
       html += '<section><div class="sec-hd"><div class="sec-t">账号与安全</div><span class="sec-meta">登录 · 锁屏 · 云端</span></div><div class="card">' +
         row('#/login', 'contacts', '账号与登录', cloud.loggedIn ? cloud.phone + ' · 云备份已开启' : '未登录 · 登录后自动备份', cloud.loggedIn ? '已登录' : '去登录') +
-        toggleRow('lock', '', '账本锁屏', '打开 App 时需指纹或锁屏密码解锁', 'toggle-lock', !!db.settings.lock) +
+        toggleRow('lock', '', '账本锁屏', '打开 App 时需验证身份，默认用手机系统锁屏', 'toggle-lock', !!db.settings.lock) +
+        '<div class="prow" data-act="lock-mode" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">验证方式</div><div class="pr-s">' +
+        (la.mode === 'APP' ? '仅账本密码' : (la.mode === 'BOTH' ? '系统锁屏与账本密码都可' : '系统锁屏（指纹、面容、图案、密码）')) +
+        '</div></div><span class="u-chip">' + modeText + '</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
         '<div class="prow" data-act="set-lock-pin" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">锁屏密码</div><div class="pr-s">4 位数字，用于解锁工账；可随时修改</div></div>' +
-        '<span class="u-chip">修改</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
+        '<div class="grow"><div class="pr-t">账本密码</div><div class="pr-s">' +
+        (la.appEnabled ? '已设置，可修改；忘记可用系统锁屏找回' : '未设置；系统锁屏不可用时可用它解锁') +
+        '</div></div><span class="u-chip">' + (la.appEnabled ? '修改' : '设置') + '</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
+        '<div class="prow" data-act="forget-lock" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">忘记密码</div><div class="pr-s">用系统锁屏或账号找回，不会删除账本数据</div></div>' +
+        U.ic('chr-s', 'ic--16') + '</div>' +
         '</div></section>';
 
       html += '<section><div class="sec-hd"><div class="sec-t">基础业务档案</div><span class="sec-meta">工长库 · 账户 · 分类</span></div><div class="card">' +
@@ -184,22 +194,67 @@
     GZ.$$('.mini-seg a').forEach(function (a) { a.classList.toggle('on', a === el); });
     GZ.ui.toast('提前 ' + db.settings.remindDays + ' 天提醒');
   });
+  /* GZ-RB-027 账本锁屏：设置/修改专属密码（哈希存储） */
   GZ.action('set-lock-pin', function () {
-    U.prompt({ title: '设置锁屏密码', desc: '请输入 4 位数字，用于打开工账', placeholder: '4 位数字', value: '' }).then(function (v) {
+    var la = GZ.store.lockAuth();
+    U.prompt({
+      title: la.appEnabled ? '修改账本密码' : '设置账本密码',
+      desc: '4–8 位数字，用于打开工账。忘记密码可用系统锁屏找回，账本数据不会丢失。',
+      placeholder: '4–8 位数字', value: ''
+    }).then(function (v) {
       if (v == null) return;
-      if (!/^[0-9]{4}$/.test(v)) { U.toast('请输入 4 位数字', 'err'); return; }
-      GZ.store.get().settings.lockPin = v;
-      GZ.store.save();
-      U.toast('锁屏密码已更新');
+      var pwd = String(v).trim();
+      if (!/^[0-9]{4,8}$/.test(pwd)) { U.toast('请输入 4–8 位数字', 'err'); return; }
+      U.prompt({ title: '再输一次', desc: '两次输入一致才会保存' }).then(function (v2) {
+        if (v2 == null) return;
+        if (String(v2).trim() !== pwd) { U.toast('两次输入不一致，已取消', 'err'); return; }
+        GZ.store.setAppPin(pwd).then(function () {
+          U.toast(la.appEnabled ? '账本密码已更新' : '账本密码已设置');
+          GZ.reload();
+        });
+      });
     });
   });
+  /* GZ-RB-027 验证方式选择 */
+  GZ.action('lock-mode', function () {
+    var la = GZ.store.lockAuth();
+    var hasApp = !!la.appEnabled;
+    U.sheet({
+      title: '验证方式',
+      desc: '默认用手机系统锁屏（指纹、面容、图案、密码）。设了账本密码后，两者都能用。',
+      actions: [
+        { key: 'SYSTEM', label: '系统锁屏（推荐）', cls: 'ok', run: function () {
+          GZ.store.setLockMode('SYSTEM');
+          U.toast('已改为系统锁屏解锁');
+          GZ.reload();
+        } },
+        { key: 'BOTH', label: '系统锁屏 + 账本密码', cls: hasApp ? '' : 'btn--ghost', run: function () {
+          if (!hasApp) { U.toast('请先设置账本密码', 'err'); return; }
+          GZ.store.setLockMode('BOTH');
+          U.toast('两种方式都能解锁');
+          GZ.reload();
+        } },
+        { key: 'APP', label: '仅账本密码', cls: hasApp ? '' : 'btn--ghost', run: function () {
+          if (!hasApp) { U.toast('请先设置账本密码', 'err'); return; }
+          U.confirm({ title: '只用账本密码？', desc: '之后只用你设的账本密码解锁，不再调用系统锁屏。忘记账本密码将只能用账号找回。', ok: '确定', danger: true }).then(function (ok) {
+            if (!ok) return;
+            GZ.store.setLockMode('APP');
+            U.toast('已改为仅账本密码');
+            GZ.reload();
+          });
+        } }
+      ]
+    });
+  });
+  /* GZ-RB-027 忘记密码入口 */
+  GZ.action('forget-lock', function () { GZ.go('forget', true); });
   GZ.action('toggle-lock', function (el) {
     var db2 = GZ.store.get();
     db2.settings.lock = !db2.settings.lock;
     GZ.store.save();
     el.classList.toggle('switch--on', db2.settings.lock);
     el.setAttribute('aria-checked', db2.settings.lock);
-    try { sessionStorage.removeItem('gz.unlocked'); } catch (e) {}
+    try { sessionStorage.removeItem('gz.unlocked'); sessionStorage.removeItem('gz.unlockedAt'); } catch (e) {}
     GZ.ui.toast(db2.settings.lock ? '已开启账本锁屏，下次进入需解锁' : '已关闭账本锁屏');
   });
   GZ.action('switch-team', function () { GZ.ui.toast('当前只有一个施工队'); });

@@ -13,6 +13,7 @@ import android.graphics.Insets;
 import android.view.View;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
+import android.app.KeyguardManager;
 import android.os.CancellationSignal;
 import android.os.Environment;
 import android.provider.MediaStore;
@@ -40,7 +41,12 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
     private static final int REQ_FILE = 1001;
+    /* GZ-RB-027 系统锁屏凭据确认（API 21–29 走 KeyguardManager 界面） */
+    private static final int REQ_CREDENTIAL = 1002;
+    private boolean pendingCredential = false;
     private long lastBackAt = 0;
+
+    void setPendingCredential(boolean v) { pendingCredential = v; }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -158,6 +164,16 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        /* GZ-RB-027 系统锁屏凭据确认结果（API 21–29 路径） */
+        if (requestCode == REQ_CREDENTIAL) {
+            if (pendingCredential) {
+                pendingCredential = false;
+                if (resultCode == RESULT_OK) evaluate("GZ.onDeviceCredential('ok')");
+                else if (resultCode == RESULT_CANCELED) evaluate("GZ.onDeviceCredential('cancel')");
+                else evaluate("GZ.onDeviceCredential('error')");
+            }
+            return;
+        }
         if (requestCode == REQ_FILE && filePathCallback != null) {
             Uri[] result = null;
             if (resultCode == RESULT_OK && data != null) {
@@ -175,6 +191,17 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    /* GZ-RB-027 应用回前台：通知 JS 检查是否需要重新上锁（超过 60 秒需重新验证）。
+       回滚：删除本方法。 */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) {
+            web.evaluateJavascript(
+                "(function(){try{if(window.GZ&&GZ.onAppResume)GZ.onAppResume()}catch(e){}})()", null);
+        }
     }
 
     private class Bridge {
@@ -220,6 +247,8 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** 生物识别（指纹/面容）是否可用。GZ-RB-027 后锁屏主通道是 requestDeviceCredential，
+            本接口保留给「是否支持生物识别」的能力探测（如设置页提示用）。 */
         @JavascriptInterface
         public boolean biometricAvailable() {
             if (Build.VERSION.SDK_INT < 29) return false;
@@ -229,37 +258,80 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return false; }
         }
 
+        /* GZ-RB-027 账本锁屏：系统凭据验证
+           —— 工账默认用手机系统锁屏（指纹/面容/图案/PIN/密码）解锁。
+           本外壳只把「验证通过 / 失败 / 取消 / 系统锁定」四种结果回传 WebView，
+           绝不把系统密码明文交给 JS。
+           回滚：删除本段与 requestDeviceCredential / deviceSecure / lockoutRemaining。 */
         @JavascriptInterface
-        public void requestBiometric() {
+        public boolean deviceSecure() {
+            try {
+                KeyguardManager km = getSystemService(KeyguardManager.class);
+                return km != null && km.isDeviceSecure();
+            } catch (Exception e) { return false; }
+        }
+
+        /* 系统生物识别被锁定后的剩余秒数（0 表示未锁定）。
+           注意：LockoutManager 是 @SystemApi，普通应用不可用，故此处返回 0，
+           实际锁定状态由 BiometricPrompt 的 BIOMETRIC_ERROR_LOCKOUT 错误码判定。 */
+        @JavascriptInterface
+        public int lockoutRemaining() {
+            return 0;
+        }
+
+        /* 拉起系统锁屏凭据确认：
+           API 30+ 用 BiometricPrompt 的 DEVICE_CREDENTIAL（指纹与系统密码同一入口）；
+           API 21–29 用 KeyguardManager.createConfirmDeviceCredentialIntent（系统确认界面）。
+           回传 GZ.onDeviceCredential('ok'|'cancel'|'error'|'lockout')。 */
+        @JavascriptInterface
+        public void requestDeviceCredential() {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
-                    if (Build.VERSION.SDK_INT < 28) { evaluate("GZ.onBiometric(false)"); return; }
                     try {
-                        BiometricPrompt.Builder b = new BiometricPrompt.Builder(MainActivity.this)
-                            .setTitle("解锁工账")
-                            .setSubtitle("验证指纹或手机锁屏密码")
-                            .setNegativeButton("取消", getMainExecutor(), new android.content.DialogInterface.OnClickListener() {
-                                @Override public void onClick(android.content.DialogInterface d, int i) { evaluate("GZ.onBiometric(false)"); }
-                            });
+                        if (!deviceSecure()) { evaluate("GZ.onDeviceCredential('error')"); return; }
                         if (Build.VERSION.SDK_INT >= 30) {
-                            b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+                            BiometricPrompt.Builder b = new BiometricPrompt.Builder(MainActivity.this)
+                                .setTitle("解锁工账")
+                                .setSubtitle("验证指纹、面容或手机锁屏密码")
+                                .setAllowedAuthenticators(
+                                    BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+                            BiometricPrompt prompt = b.build();
+                            prompt.authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                                @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                                    evaluate("GZ.onDeviceCredential('ok')");
+                                }
+                                @Override public void onAuthenticationError(int code, CharSequence msg) {
+                                    if (code == BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT
+                                            || code == BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT_PERMANENT) {
+                                        evaluate("GZ.onDeviceCredential('lockout')");
+                                    } else if (code == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED
+                                            || code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED) {
+                                        /* 用户主动取消不算失败（API 30+ 用 DEVICE_CREDENTIAL 时无负按钮） */
+                                        evaluate("GZ.onDeviceCredential('cancel')");
+                                    } else {
+                                        evaluate("GZ.onDeviceCredential('error')");
+                                    }
+                                }
+                                @Override public void onAuthenticationFailed() { }
+                            });
+                            return;
                         }
-                        BiometricPrompt prompt = b.build();
-                        prompt.authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
-                            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                                evaluate("GZ.onBiometric(true)");
-                            }
-                            @Override public void onAuthenticationError(int code, CharSequence msg) {
-                                evaluate("GZ.onBiometric(false)");
-                            }
-                            @Override public void onAuthenticationFailed() { }
-                        });
-                    } catch (Exception e) {
-                        evaluate("GZ.onBiometric(false)");
+                        /* API 21–29：系统锁屏凭据确认界面 */
+                        KeyguardManager km = getSystemService(KeyguardManager.class);
+                        if (km == null) { evaluate("GZ.onDeviceCredential('error')"); return; }
+                        Intent intent = km.createConfirmDeviceCredentialIntent("解锁工账", "验证手机锁屏密码");
+                        if (intent == null) { evaluate("GZ.onDeviceCredential('error')"); return; }
+                        MainActivity.this.setPendingCredential(true);
+                        startActivityForResult(intent, REQ_CREDENTIAL);                    } catch (Exception e) {
+                        evaluate("GZ.onDeviceCredential('error')");
                     }
                 }
             });
         }
+
+        /* GZ-RB-027：原 requestBiometric（纯生物识别）已被 requestDeviceCredential 取代，
+           JS 侧不再有 GZ.onBiometric 接收方，故移除，避免两套验证入口并存。
+           回滚：恢复本方法并在 auth.js 补回 onBiometric。 */
 
         @JavascriptInterface
         public void setStatusBar(final String hex, final boolean darkIcons) {

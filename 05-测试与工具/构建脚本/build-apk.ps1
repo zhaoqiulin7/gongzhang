@@ -12,7 +12,18 @@ $root = Split-Path -Parent $PSScriptRoot
 $sdk = "$env:LOCALAPPDATA\Android\Sdk"
 $bt = Join-Path $sdk 'build-tools\36.0.0'
 $androidJar = Join-Path $sdk 'platforms\android-36\android.jar'
+# GZ-RB-027：归档后目录已重命名，兼容两种布局
+#   旧：<root>\android-webview  新：<root>\..\03-源码\交付版-WebView\android-shell
 $srcProj = Join-Path $root 'android-webview'
+if (-not (Test-Path $srcProj)) {
+  $srcProj = Join-Path (Split-Path -Parent $root) '03-源码\交付版-WebView\android-shell'
+}
+if (-not (Test-Path $srcProj)) { throw "找不到 Android 外壳源码：$srcProj" }
+$appDir = Join-Path $root 'app'
+if (-not (Test-Path $appDir)) {
+  $appDir = Join-Path (Split-Path -Parent $root) '03-源码\交付版-WebView\app'
+}
+if (-not (Test-Path $appDir)) { throw "找不到 app 目录：$appDir" }
 $work = Join-Path $env:TEMP 'gz-apk-build'
 $out = Join-Path $root 'dist'
 
@@ -23,12 +34,12 @@ New-Item -ItemType Directory -Force $work, "$work\classes", "$work\dex", "$work\
 Write-Host '== 同步 assets（app/） =='
 $assets = Join-Path $work 'assets'
 New-Item -ItemType Directory -Force $assets | Out-Null
-Copy-Item "$root\app" "$assets\app" -Recurse -Force
+Copy-Item "$appDir" "$assets\app" -Recurse -Force
 @(Get-ChildItem "$assets\app" -Filter '_cmp*' -File -ErrorAction SilentlyContinue) | ForEach-Object { Remove-Item $_.FullName -Force }
 @(Get-ChildItem "$assets\app" -Filter 'preview-*.html' -File -ErrorAction SilentlyContinue) | ForEach-Object { Remove-Item $_.FullName -Force }
 
 Write-Host '== 图标 / Manifest / 源码 =='
-Copy-Item "$root\android-webview\res\mipmap-xxxhdpi\ic_launcher.png" "$work\res\mipmap-xxxhdpi\ic_launcher.png" -Force
+Copy-Item "$srcProj\res\mipmap-xxxhdpi\ic_launcher.png" "$work\res\mipmap-xxxhdpi\ic_launcher.png" -Force
 Copy-Item "$srcProj\AndroidManifest.xml" "$work\AndroidManifest.xml" -Force
 Copy-Item "$srcProj\src" "$work\src" -Recurse -Force
 if ($Debuggable) {
@@ -62,7 +73,7 @@ Write-Host '== 加入 classes.dex（保留 resources.arsc 的 STORED 压缩方�
 $cand = Join-Path $env:USERPROFILE '.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
 if (Test-Path $cand) { $py = $cand } else { $py = (Get-Command python -ErrorAction SilentlyContinue).Source }
 if (-not $py) { throw 'python not found: 需要 python 以保留 resources.arsc 不压缩' }
-& $py "$root\tools\add_dex.py" "$work\base.apk" "$work\dex\classes.dex"
+& $py "$PSScriptRoot\add_dex.py" "$work\base.apk" "$work\dex\classes.dex"
 if ($LASTEXITCODE -ne 0) { throw 'add dex failed' }
 
 Write-Host '== zipalign =='
@@ -70,15 +81,31 @@ Write-Host '== zipalign =='
 if ($LASTEXITCODE -ne 0) { throw 'zipalign failed' }
 
 Write-Host '== 签名 =='
+# GZ-RB-027：发布 keystore 不入库（*.jks 已被 .gitignore 排除）。
+# 优先用发布签名；本机没有发布 keystore 时回退到 debug.keystore —— 仅可用于本地真机测试包，
+# 该包**不是发布产物**，不可对外分发（需在输出里显式标注）。
 $kv = @{}
-Get-Content "$root\android\keystore\keystore.properties" | ForEach-Object {
-  $i = $_.IndexOf('='); if ($i -gt 0) { $kv[$_.Substring(0,$i).Trim()] = $_.Substring($i+1).Trim() }
-}
+$ksProp = Join-Path $root 'android\keystore\keystore.properties'
 $ks = Join-Path $root 'android\keystore\gongzhang-release.jks'
+$usingDebugKs = $false
+if ((Test-Path $ksProp) -and (Test-Path $ks)) {
+  Get-Content $ksProp | ForEach-Object {
+    $i = $_.IndexOf('='); if ($i -gt 0) { $kv[$_.Substring(0,$i).Trim()] = $_.Substring($i+1).Trim() }
+  }
+} else {
+  $usingDebugKs = $true
+  $ks = Join-Path $env:USERPROFILE '.android\debug.keystore'
+  if (-not (Test-Path $ks)) { throw '未找到发布 keystore，且本机也没有 debug.keystore' }
+  $kv['keyAlias'] = 'androiddebugkey'
+  $kv['storePassword'] = 'android'
+  $kv['keyPassword'] = 'android'
+  Write-Warning '未找到发布 keystore，改用 debug.keystore 签名（仅限本地测试，不可发布）'
+}
 $signed = Join-Path $work $OutName
 & "$bt\apksigner.bat" sign --ks "$ks" --ks-key-alias $kv['keyAlias'] --ks-pass "pass:$($kv['storePassword'])" --key-pass "pass:$($kv['keyPassword'])" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$signed" "$work\aligned.apk"
 if ($LASTEXITCODE -ne 0) { throw 'apksigner failed' }
 & "$bt\apksigner.bat" verify --print-certs "$signed"
+if ($usingDebugKs) { Write-Warning '本次产物使用 debug 签名，不是发布包' }
 New-Item -ItemType Directory -Force $out | Out-Null
 $apkOut = Join-Path $out $OutName
 Copy-Item $signed $apkOut -Force

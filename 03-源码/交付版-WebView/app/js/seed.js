@@ -156,7 +156,10 @@
     /* GZ-RB-019 新装默认浅色；回滚：改回 theme: null */
     theme: 'light', wall: false, privacy: false, haptic: true, fontSize: 1,
     remindDays: 7, remindOn: true, dailyRemind: false, dailyRemindAt: '20:30',
-    caliber: false, keepOriginal: false, maskDefault: false, lock: false, lockPin: '1234'
+    caliber: false, keepOriginal: false, maskDefault: false, lock: false,
+    /* GZ-RB-027 锁屏凭据：默认走系统锁屏，专属密码未设置。
+       旧版明文 lockPin 已在 store 迁移 v7 中剥离。 */
+    lockAuth: { mode: 'SYSTEM', appEnabled: false, appSalt: null, appHash: null, appHint: '', updatedAt: null }
   };
 
   var cloud = {
@@ -202,7 +205,7 @@
       var now = new Date().toISOString();
       var db = {
         meta: {
-          schema_version: 6, seed_version: 1, demo: true,
+          schema_version: 7, seed_version: 1, demo: true,
           business_date: a, ledger_start: '2025-01-01',
           first_open_at: now, last_check_at: now
         },

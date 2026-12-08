@@ -104,28 +104,283 @@
   function lockText(left) {
     return left >= 60 ? Math.ceil(left / 60) + ' 分钟' : left + ' 秒';
   }
+
+  /* ── GZ-RB-027 锁屏凭据 ───────────────────────────────
+     两种凭据：
+       SYSTEM 系统锁屏凭据（指纹/面容/图案/PIN/密码）——默认通道，由原生层发起验证，
+               工账只收布尔结果，永不接触系统密码明文。
+       APP    账本专属密码——PBKDF2 哈希存储，仅作系统验证不可用时的兜底。
+     优先级：系统凭据优先、专属密码兜底（mode 三态 SYSTEM/APP/BOTH）。
+     失败计数与 GZ-RB-020 的冷却窗口全局共享，切换通道不重置（防换通道组合爆破）。
+     回滚：删除本段，恢复旧的「指纹 + 4 位明文 PIN」两态实现。 */
+  var UNLOCK_KEY = 'gz.unlocked';
+  var UNLOCK_AT = 'gz.unlockedAt';
+  var RELOCK_MS = 60000;   /* 后台回前台超过 60 秒需重新验证 */
+  function la() { return GZ.store.lockAuth(); }
+  function deviceSecure() {
+    try {
+      if (window.AndroidBridge && AndroidBridge.deviceSecure) return !!AndroidBridge.deviceSecure();
+    } catch (e) {}
+    return false;
+  }
+  function markUnlocked() {
+    try {
+      sessionStorage.setItem(UNLOCK_KEY, '1');
+      sessionStorage.setItem(UNLOCK_AT, String(Date.now()));
+    } catch (e) {}
+  }
+  /* 解锁态是否有效（供路由守卫）：未解锁 → false；已解锁且未超时 → true */
+  function isUnlocked() {
+    try {
+      if (sessionStorage.getItem(UNLOCK_KEY) !== '1') return false;
+      var at = parseInt(sessionStorage.getItem(UNLOCK_AT) || '0', 10);
+      if (!at) return true;   /* 旧版本留下的解锁标记，无时间戳则放行 */
+      return (Date.now() - at) < RELOCK_MS;
+    } catch (e) { return false; }
+  }
+  /* 解锁标记存在但已超时 → 需要重新锁 */
+  function lockExpired() {
+    try {
+      if (sessionStorage.getItem(UNLOCK_KEY) !== '1') return false;
+      var at = parseInt(sessionStorage.getItem(UNLOCK_AT) || '0', 10);
+      if (!at) return false;
+      return (Date.now() - at) >= RELOCK_MS;
+    } catch (e) { return false; }
+  }
+  /* 系统凭据验证（原生桥发起，结果由原生回调 GZ.onDeviceCredential） */
+  function requestSystem() {
+    try {
+      if (window.AndroidBridge && AndroidBridge.requestDeviceCredential) {
+        AndroidBridge.requestDeviceCredential();
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  /* 是否可降级到专属密码：已设专属密码，且模式不是「仅系统」 */
+  function canFallback() {
+    var a = la();
+    return (a.mode === 'BOTH' || a.mode === 'APP') && !!a.appEnabled;
+  }
+
+  /* ── GZ-RB-027 找回渠道 ───────────────────────────────
+     F1 忘工账密码 → 系统凭据核验通过后重设专属密码
+     F2 忘系统凭据 → 工账密码核验通过后切回系统验证
+     F3 两者都忘   → 账号（手机号）+ 验证码核验后重置锁屏配置（只重置访问控制，不删数据）
+     安全约束：全部共用 GZ-RB-020 的失败计数与冷却；F3 另有独立的验证码计数与频率限制。
+     回滚：删除本段与 unlock 屏的 state=forget 分支。 */
+  var FIND_KEY = 'gz.find.v1';
+  function findState() { try { return JSON.parse(localStorage.getItem(FIND_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function findSave(o) { try { localStorage.setItem(FIND_KEY, JSON.stringify(o)); } catch (e) {} }
+  /* 验证码独立计数：最多 5 次；超限锁定该手机号 30 分钟 */
+  function findFails() { return findState().codeFails || 0; }
+  function noteCodeFail() {
+    var s = findState();
+    s.codeFails = (s.codeFails || 0) + 1;
+    if (s.codeFails >= 5) { s.codeUntil = Date.now() + 30 * 60 * 1000; s.codeFails = 0; }
+    findSave(s);
+  }
+  function codeLocked() {
+    var s = findState();
+    return !!(s.codeUntil && s.codeUntil > Date.now());
+  }
+  /* 账号找回频率限制：24 小时内最多 3 次 */
+  function accountFindBlocked() {
+    var s = findState();
+    if (s.accUntil && s.accUntil > Date.now()) return true;
+    var day = Math.floor(Date.now() / 86400000);
+    if (s.accDay === day && (s.accCount || 0) >= 3) return true;
+    return false;
+  }
+  function noteAccountFind() {
+    var s = findState();
+    var day = Math.floor(Date.now() / 86400000);
+    if (s.accDay !== day) { s.accDay = day; s.accCount = 0; }
+    s.accCount = (s.accCount || 0) + 1;
+    if (s.accCount >= 3) s.accUntil = Date.now() + 24 * 3600 * 1000;
+    findSave(s);
+  }
+  function auditLock(event, method) {
+    try {
+      var db = GZ.store.get();
+      db.audit = db.audit || [];
+      db.audit.unshift({
+        id: GZ.uid('au'), event: event, method: method || '',
+        at: GZ.nowISO(), note: '账本锁屏'
+      });
+      db.audit = db.audit.slice(0, 100);
+      GZ.store.save();
+    } catch (e) {}
+  }
+  function cloudLoggedIn() {
+    try { var c = GZ.store.get().cloud || {}; return !!c.loggedIn; } catch (e) { return false; }
+  }
+  /* 短信服务未接入前，F3 不开放（避免留一个只靠演示验证码的后门） */
+  var SMS_READY = false;
+  /* F1 上下文标记：系统验证成功后改为「重设账本密码」而不是直接解锁 */
+  var f1Pending = false;
+
+  /* 找回页 */
+  GZ.screen('forget', {
+    render: function (ctx) {
+      var a = la();
+      var top = '<div class="lk-top"><span>工账</span><span>找回密码</span></div>';
+      var rows = '';
+      /* F1：系统凭据可用时可重设专属密码 */
+      if (deviceSecure()) {
+        rows += '<button class="fg-card" type="button" data-act="f1-system">' +
+          '<div class="fg-t">用系统锁屏重设账本密码</div>' +
+          '<div class="fg-s">验证手机的指纹、面容或锁屏密码后，重新设置一个账本密码</div></button>';
+      }
+      /* F2：已设专属密码且不是「仅工账密码」模式时可用 */
+      if (a.appEnabled && a.mode !== 'APP') {
+        rows += '<button class="fg-card" type="button" data-act="f2-app">' +
+          '<div class="fg-t">用工账密码切回系统锁屏</div>' +
+          '<div class="fg-s">输入你设过的账本密码，通过后改为使用系统锁屏解锁</div></button>';
+      }
+      /* F3：账号找回 */
+      if (cloudLoggedIn() && SMS_READY) {
+        rows += '<button class="fg-card" type="button" data-act="f3-account">' +
+          '<div class="fg-t">用账号找回</div>' +
+          '<div class="fg-s">用已登录的手机号验证后重置锁屏设置，账本数据不会删除</div></button>';
+      } else if (cloudLoggedIn()) {
+        rows += '<div class="fg-note">账号找回即将开放；当前请用系统锁屏或账本密码找回。</div>';
+      }
+      var html = '<div class="lock lock--forget">' + top +
+        '<img class="lk-mark lk-mark--sm" src="assets/brand/gz-logo-icon-reverse.svg" alt="工账" width="56" height="56">' +
+        '<div class="lk-t">找回密码</div>' +
+        '<div class="lk-s">选一种方式验证身份<br>忘记密码不会删除账本数据</div>' +
+        '<div class="fg-list">' + rows + '</div>' +
+        '<button class="alt" type="button" data-act="back-unlock">返回解锁</button></div>';
+      return { html: html, state: 'default', title: '找回密码', pin: true };
+    }
+  });
+
+  GZ.action('back-unlock', function () { GZ.go('unlock', true); });
+
+  /* F1：用系统凭据核验后重设专属密码 */
+  GZ.action('f1-system', function () {
+    if (lockLeft() > 0) { U.toast('已锁定，请 ' + lockText(lockLeft()) + '后再试', 'err'); return; }
+    if (!deviceSecure()) { U.toast('本机未开启系统锁屏，无法用系统验证找回', 'err'); return; }
+    U.toast('请验证系统锁屏');
+    f1Pending = true;
+    requestSystem();
+  });
+  /* F1：系统凭据核验成功后进入「重设账本密码」 */
+  GZ.action('f1-start', function () { f1Pending = true; requestSystem(); });
+
+  /* 重设专属密码：需两次输入一致 */
+  function setNewPin() {
+    U.prompt({ title: '设置新的账本密码', desc: '4–8 位数字，用于打开工账', placeholder: '4–8 位数字' }).then(function (v) {
+      if (v == null) return;
+      var pwd = String(v).trim();
+      if (!/^[0-9]{4,8}$/.test(pwd)) { U.toast('请输入 4–8 位数字', 'err'); return; }
+      U.prompt({ title: '再输一次', desc: '两次输入一致才会保存' }).then(function (v2) {
+        if (v2 == null) return;
+        if (String(v2).trim() !== pwd) { U.toast('两次输入不一致，已取消', 'err'); return; }
+        GZ.store.setAppPin(pwd).then(function () {
+          noteOk();
+          auditLock('lock_set', 'app_pin');
+          U.toast('账本密码已设置');
+          GZ.go('unlock', true);
+        });
+      });
+    });
+  }
+
+  /* F2：用工账密码核验后切回系统验证 */
+  GZ.action('f2-app', function () {
+    if (lockLeft() > 0) { U.toast('已锁定，请 ' + lockText(lockLeft()) + '后再试', 'err'); return; }
+    U.prompt({ title: '输入账本密码', desc: '输入你设过的账本密码，通过后改为使用系统锁屏', placeholder: '账本密码' }).then(function (v) {
+      if (v == null) return;
+      GZ.store.verifyAppPin(v).then(function (ok) {
+        if (!ok) { noteFail(); U.toast('密码错误，请重试', 'err'); return; }
+        noteOk();
+        auditLock('lock_reset', 'app_pin');
+        if (deviceSecure()) {
+          GZ.store.setLockMode('SYSTEM');
+          U.toast('已改回系统锁屏解锁');
+        } else {
+          U.toast('本机未开启系统锁屏，仍用工账密码');
+        }
+        GZ.go('unlock', true);
+      });
+    });
+  });
+
+  /* F3：账号 + 验证码重置锁屏配置（短信服务未接入时不开放） */
+  GZ.action('f3-account', function () {
+    if (!SMS_READY) { U.toast('账号找回即将开放', 'err'); return; }
+    if (accountFindBlocked()) { U.toast('找回次数过多，请明天再试', 'err'); return; }
+    if (codeLocked()) { U.toast('验证码错误次数过多，请 30 分钟后再试', 'err'); return; }
+    var c = GZ.store.get().cloud || {};
+    U.prompt({ title: '输入账号手机号', desc: '输入已登录的手机号，并补上后 4 位以确认是你本人', placeholder: c.phone || '手机号' }).then(function (v) {
+      if (v == null) return;
+      var tel = String(v).replace(/\s/g, '');
+      if (tel.slice(-4) !== String(c.phone || '').slice(-4)) {
+        noteCodeFail();
+        U.toast('手机号与账号不匹配', 'err');
+        return;
+      }
+      U.prompt({ title: '输入验证码', desc: '6 位短信验证码', placeholder: '6 位数字' }).then(function (code) {
+        if (code == null) return;
+        if (String(code).trim() !== '123456') {
+          noteCodeFail();
+          U.toast('验证码错误', 'err');
+          return;
+        }
+        /* 核验通过：只重置访问控制，不触碰账本数据 */
+        noteAccountFind();
+        noteOk();
+        GZ.store.clearAppPin();
+        auditLock('lock_reset', 'account');
+        U.toast('已重置锁屏设置，账本数据已保留');
+        GZ.go('unlock', true);
+      });
+    });
+  });
+
   GZ.screen('unlock', {
     render: function (ctx) {
-      var mode = ctx.query.state === 'password' ? 'password' : 'default';
-      var err = ctx.query.err === '1';
+      var a = la();
+      var qstate = ctx.query.state;
       var top = '<div class="lk-top"><span>工账</span><span>账本已上锁</span></div>';
-      if (mode === 'password') {
+
+      /* 找回页（state=forget）单独渲染 */
+      if (qstate === 'forget') {
+        return GZ.screens.forget.render(ctx);
+      }
+
+      /* 专属密码页：mode=APP 必进；mode=BOTH 时由用户切换或系统验证不可用/失败后进入 */
+      var showPin = qstate === 'password'
+        || a.mode === 'APP'
+        || (qstate === 'system' && !deviceSecure());
+      if (showPin) {
         unlockPin = '';
+        var err = ctx.query.err === '1';
+        var left = lockLeft();
         var keys = '';
         [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(function (n) {
           keys += '<button type="button" data-act="pin-key" data-arg="' + n + '">' + n + '</button>';
         });
+        var dots = '';
+        for (var di = 0; di < 8; di++) dots += '<i></i>';
         var html = '<div class="lock lock--pwd">' + top +
           '<img class="lk-mark lk-mark--sm" src="assets/brand/gz-logo-icon-reverse.svg" alt="工账" width="56" height="56">' +
-          '<div class="lk-t">输入锁屏密码</div><div class="lk-s">4 位数字，用于打开工账</div>' +
-          '<div class="pin-dots" id="pin-dots"><i></i><i></i><i></i><i></i></div>' +
-          '<div class="pin-err' + (err || lockLeft() > 0 ? ' on' : '') + '" id="pin-err">' +
-          (lockLeft() > 0 ? '尝试次数过多，已锁定 ' + lockText(lockLeft()) : '密码错误，请重试') + '</div>' +
+          '<div class="lk-t">输入账本密码</div><div class="lk-s">' +
+          (a.mode === 'APP' ? '仅工账密码可用，用于打开工账' : '用于打开工账，与系统锁屏任选其一') + '</div>' +
+          '<div class="pin-dots" id="pin-dots">' + dots + '</div>' +
+          '<div class="pin-err' + (err || left > 0 ? ' on' : '') + '" id="pin-err">' +
+          (left > 0 ? '尝试次数过多，已锁定 ' + lockText(left) : '密码错误，请重试') + '</div>' +
           '<div class="pinpad">' + keys + '<span></span><button type="button" data-act="pin-key" data-arg="0">0</button>' +
           '<button type="button" data-act="pin-del" aria-label="删除">⌫</button></div>' +
-          '<button class="alt" type="button" data-act="pin-finger">改用指纹</button></div>';
+          (a.mode === 'BOTH' && deviceSecure()
+            ? '<button class="alt" type="button" data-act="pin-system">改用系统锁屏</button>'
+            : (a.mode === 'BOTH' && !deviceSecure()
+              ? '<div class="lk-hint">本机未开启系统锁屏，只能用工账密码</div>' : '')) +
+          '<button class="alt" type="button" data-act="forget-pin">忘记密码？</button></div>';
         return {
-          html: html, state: err || lockLeft() > 0 ? 'error' : 'password', title: '解锁', pin: true,
+          html: html, state: err || left > 0 ? 'error' : 'password', title: '解锁', pin: true,
           mount: function () {
             if (lockLeft() <= 0) return;
             var t = setInterval(function () {
@@ -136,48 +391,78 @@
           }
         };
       }
+
+      /* 系统凭据页（默认） */
+      var sec = deviceSecure();
       var html2 = '<div class="lock">' + top +
         '<img class="lk-mark" src="assets/brand/gz-logo-icon-reverse.svg" alt="工账" width="72" height="72">' +
-        '<div class="lk-t">账本已上锁</div><div class="lk-s">验证身份后查看金额与流水<br>锁屏密码或指纹都可以</div>' +
-        '<button class="fp" type="button" data-act="fingerprint" aria-label="用指纹解锁">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M12 3.5c-3.2 0-5.8 2.6-5.8 5.8v3.4c0 1.4-.3 2.7-.9 3.9"/><path d="M17.8 9.3c0-.9-.2-1.7-.6-2.4"/>' +
-        '<path d="M6.9 18.4c.6-1.7.9-3.4.9-5.1V9.3a4.2 4.2 0 0 1 8.4 0v3.4c0 2.2.4 4.3 1.2 6.3"/>' +
-        '<path d="M9.6 20.5c.5-1.3.8-2.7.8-4.1V9.3a1.6 1.6 0 0 1 3.2 0v7.1c0 1.4.3 2.8.6 4.1"/><path d="M12 12.4v3.1"/></svg></button>' +
-        '<div class="lk-hint only-ok">轻触指纹，或使用锁屏密码</div>' +
-        '<div class="err only-err" role="alert">指纹不匹配，请再试一次（还可尝试 4 次）<br>5 次失败后需输入锁屏密码</div>' +
-        '<button class="alt" type="button" data-act="use-password">使用锁屏密码</button>' +
-        '<p class="lockfoot">账本只存在这台手机，未登录也不会上传<br>连续 5 次失败后仍可用锁屏密码打开</p></div>';
-      return { html: html2, state: 'default', title: '解锁', pin: true };
+        '<div class="lk-t">账本已上锁</div>' +
+        '<div class="lk-s">' + (sec
+          ? '验证手机系统锁屏后查看金额与流水<br>指纹、面容、图案、密码都可以'
+          : '本机未开启系统锁屏<br>请在系统设置里开启后回来，或改用工账密码') + '</div>' +
+        (sec
+          ? '<button class="fp" type="button" data-act="system-verify" aria-label="用系统锁屏解锁">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<path d="M12 3.5c-3.2 0-5.8 2.6-5.8 5.8v3.4c0 1.4-.3 2.7-.9 3.9"/><path d="M17.8 9.3c0-.9-.2-1.7-.6-2.4"/>' +
+            '<path d="M6.9 18.4c.6-1.7.9-3.4.9-5.1V9.3a4.2 4.2 0 0 1 8.4 0v3.4c0 2.2.4 4.3 1.2 6.3"/>' +
+            '<path d="M9.6 20.5c.5-1.3.8-2.7.8-4.1V9.3a1.6 1.6 0 0 1 3.2 0v7.1c0 1.4.3 2.8.6 4.1"/><path d="M12 12.4v3.1"/></svg></button>'
+          : '') +
+        '<div class="lk-hint only-ok">' + (sec ? '轻触上方按钮，用系统锁屏解锁' : '') + '</div>' +
+        '<div class="err only-err" role="alert" id="lk-err"></div>' +
+        (canFallback() && a.mode !== 'APP'
+          ? '<button class="alt" type="button" data-act="use-password">使用账本密码</button>'
+          : '') +
+        '<button class="alt" type="button" data-act="forget-pin">忘记密码？</button>' +
+        '<p class="lockfoot">账本只存在这台手机，未登录也不会上传</p></div>';
+      return {
+        html: html2, state: 'default', title: '解锁', pin: true,
+        mount: function () {
+          /* 进入即自动拉起系统验证（用户取消不算失败） */
+          if (sec && qstate !== 'system') setTimeout(requestSystem, 260);
+        }
+      };
     }
   });
-  GZ.action('fingerprint', function () {
-    var left = lockLeft();
-    if (left > 0) { U.toast('已锁定，请 ' + lockText(left) + '后再试', 'err'); return; }
-    GZ.haptic(18);
-    if (window.AndroidBridge && AndroidBridge.requestBiometric) {
-      try { AndroidBridge.requestBiometric(); } catch (e) { U.toast('指纹不可用，请用锁屏密码', 'err'); }
-      return;
-    }
-    setTimeout(function () {
-      try { sessionStorage.setItem('gz.unlocked', '1'); } catch (e) {}
-      U.toast('已解锁');
-      GZ.go('home');
-    }, 220);
-  });
-  GZ.onBiometric = function (ok) {
-    if (ok) {
-      try { sessionStorage.setItem('gz.unlocked', '1'); } catch (e) {}
+
+  /* 系统凭据验证回调（原生层调用） */
+  GZ.onDeviceCredential = function (result) {
+    if (result === 'ok') {
+      /* F1 上下文：系统验证通过 → 进入重设账本密码，而不是直接解锁 */
+      if (f1Pending) {
+        f1Pending = false;
+        noteOk();
+        setNewPin();
+        return;
+      }
+      noteOk();
+      markUnlocked();
       U.toast('已解锁');
       GZ.go('home', true);
-    } else {
-      noteFail();
-      U.toast('未通过验证，可用锁屏密码解锁', 'err');
-      GZ.reload();
+      return;
     }
+    if (result === 'cancel') { U.toast('已取消验证'); return; }
+    if (result === 'lockout') {
+      noteFail();
+      U.toast('系统验证已锁定，请稍后再试', 'err');
+      GZ.reload();
+      return;
+    }
+    /* error：计一次失败（与工账密码共用计数） */
+    noteFail();
+    if (canFallback() && la().mode === 'BOTH') {
+      U.toast('系统验证未通过，可用工账密码', 'err');
+      GZ.go('unlock?state=password&err=1', true);
+      return;
+    }
+    U.toast('验证未通过，请重试', 'err');
+    GZ.reload();
   };
+
+  GZ.action('system-verify', function () { requestSystem(); });
+  GZ.action('pin-system', function () { GZ.go('unlock?state=system', true); });
   GZ.action('use-password', function () { GZ.go('unlock?state=password', true); });
-  GZ.action('pin-finger', function () { GZ.go('unlock', true); });
+  GZ.action('forget-pin', function () { GZ.go('forget', true); });
+
   function paintPin() {
     var dots = document.querySelectorAll('#pin-dots i');
     for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < unlockPin.length);
@@ -185,24 +470,32 @@
     if (err) err.classList.toggle('on', false);
   }
   function verifyPin() {
-    var pin = GZ.store.get().settings.lockPin || '1234';
-    if (unlockPin === pin) {
-      noteOk();
-      try { sessionStorage.setItem('gz.unlocked', '1'); } catch (e) {}
-      U.toast('已解锁');
-      GZ.go('home', true);
-    } else {
-      noteFail();
-      GZ.go('unlock?state=password&err=1', true);
+    var a = la();
+    if (!a.appEnabled) {
+      U.toast('尚未设置工账密码', 'err');
+      GZ.go('unlock', true);
+      return;
     }
+    GZ.store.verifyAppPin(unlockPin).then(function (ok) {
+      if (ok) {
+        noteOk();
+        markUnlocked();
+        U.toast('已解锁');
+        GZ.go('home', true);
+      } else {
+        noteFail();
+        GZ.go('unlock?state=password&err=1', true);
+      }
+    });
   }
   GZ.action('pin-key', function (el) {
     var left = lockLeft();
     if (left > 0) { U.toast('已锁定，请 ' + lockText(left) + '后再试', 'err'); return; }
-    if (unlockPin.length >= 4) return;
+    if (unlockPin.length >= 8) return;
     unlockPin += el.getAttribute('data-arg');
     paintPin();
-    if (unlockPin.length === 4) setTimeout(verifyPin, 100);
+    /* 至少 4 位即自动校验：兼容旧 4 位密码，也允许 6–8 位新密码 */
+    if (unlockPin.length >= 4) setTimeout(verifyPin, 120);
   });
   GZ.action('pin-del', function () {
     unlockPin = unlockPin.slice(0, -1);
