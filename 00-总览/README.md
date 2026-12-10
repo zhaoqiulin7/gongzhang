@@ -8,12 +8,12 @@
 
 ## 一、当前状态（2026-12-10 校订）
 
-源码与测试版本为 **1.23.0**（38 屏、SQLite 写穿持久化、AES 备份、锁屏、毛利三层、流水三视图、启动页与图标、今日待办通知）；门禁 404 项单测 + 38 屏冒烟 + 19 表对照全绿。
+源码与测试版本为 **1.23.1**（42 屏、SQLite 写穿持久化、AES 备份、锁屏、毛利三层、流水三视图、启动页与图标、今日待办通知）；门禁 404 项单测 + 42 屏冒烟 + 19 表对照全绿。
 
 - 交付形态：WebView 混合应用（HTML/CSS/原生 ES5 JS + Java 外壳）
 - 包名 `com.gongzhang.app`，minSdk 26 / targetSdk 36
-- 测试包（debug，仅内测）：`05-测试与工具/dist/gongzhang-webview-1.23.0-test.apk`
-- **正式发布包：`06-发布产物/release-v1.23.0/gongzhang-webview-1.23.0.apk`**（1.23.0 / 1230000，`CN=GONGZHANG`，与 1.19.0 同签名）
+- 测试包（debug，仅内测）：`05-测试与工具/dist/gongzhang-webview-1.23.1-test.apk`
+- **正式发布包：`06-发布产物/release-v1.23.1/gongzhang-webview-1.23.1.apk`**（1.23.1 / 1230100，`CN=GONGZHANG`，与 1.19.0 同签名）
 - 未完成：备案/软著/隐私 URL、多机矩阵（现有 API 33 与 37 两台）、性能基线；云备份已明确标注未开通
 - 另有一条 KMP+Compose 示范线：按 `01-文档/规范与决策/ADR-001-原生KMP线定位.md`，**参考线，不发布**
 

@@ -542,7 +542,7 @@
       html += '<section class="card" style="margin-top:var(--s3)">' +
         prow('隐私政策', '本机存什么、是否上传、怎么删', 'about-privacy') +
         prow('用户协议', '账本数据的归属与责任', 'about-terms') +
-        prow('权限说明', '相机、通知、生物识别，以及为什么不需要存储权限', 'about-perm') +
+        prow('权限说明', '通知、精确闹钟、相册/文件、生物识别，以及为什么不需要存储权限', 'about-perm') +
         prow('开源许可', 'Android WebView · 原生 JavaScript · 无第三方追踪', 'about-license') +
         '</section>';
       html += '<section class="card" style="margin-top:var(--s3)">' +
@@ -553,6 +553,16 @@
         '<p>流水、项目、往来对象、结算单、凭证照片，加密存在这台手机上。不登录、不联网也能完整使用。</p>' +
         '<h3>是否上传云端</h3><p>当前版本不连接业务服务器，账本与凭证不会上传。换机请用「导出备份 → 导入备份」；导出的文件由你自己保管。</p>' +
         '<h3>怎么删除</h3><p>本机数据：App 内「清空全部数据」或卸载应用。已导出的备份文件请在文件管理/网盘中自行删除。</p></div></section>';
+      html += '<details class="card" style="margin-top:var(--s3)"><summary style="display:flex;align-items:center;gap:var(--s2);padding:13px var(--s4);min-height:48px;list-style:none;cursor:pointer">' +
+        '<span class="pi" style="background:var(--surface-2)">' + U.ic('gear', 'ic--18') + '</span>' +
+        '<span class="t14 b7">演示与调试</span><span class="u-chip" style="margin-left:auto">低频</span>' + U.ic('chd', 'ic--16') + '</summary>' +
+        '<div class="acc-body">' +
+        '<a class="prow" href="#/unlock"><span class="pi">' + U.ic('eye', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">预览账本锁屏</div><div class="pr-s">查看指纹 / 密码解锁样式</div></div>' + U.ic('chr-s', 'ic--16') + '</a>' +
+        '<button class="prow" type="button" data-act="reset-demo" style="width:100%;text-align:left;background:none;border-top:1px solid var(--line-soft)">' +
+        '<span class="pi pi--accent">' + U.ic('e-clear', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">重置演示数据</div><div class="pr-s">清空本机并写入示例账本；需输入「重置」确认</div></div>' + U.ic('chr-s', 'ic--16') + '</button>' +
+        '</div></details>';
       html += '<p class="ver">工账 GONGZHANG · 现场工程账本<br>客服：support@gongzhang.app</p>';
       html += '</main>';
       return { html: html, title: '关于与隐私' };

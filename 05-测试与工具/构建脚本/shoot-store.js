@@ -8,7 +8,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const APP = path.join(ROOT, '03-源码', '交付版-WebView', 'app');
-const OUT = process.argv[2] || path.join(ROOT, '06-发布产物', '商店截图-1.23.0');
+const OUT = process.argv[2] || path.join(ROOT, '06-发布产物', '商店截图-1.23.1');
 const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
 const PORT = 4180, CDP = 9444;

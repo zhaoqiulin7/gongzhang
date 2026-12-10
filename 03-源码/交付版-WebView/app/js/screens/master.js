@@ -7,7 +7,6 @@
     render: function () {
       var db = GZ.store.get();
       var p = db.profile;
-      var cloud = db.cloud;
       var todoCount = GZ.domain.todos().length;
       var data = {
         trades: db.trades.filter(function (t) { return !t.deleted_at; }).length,
@@ -32,13 +31,13 @@
 
       var html = '<div class="top top--brand"><div class="statusbar" aria-hidden="true"></div>' +
         '<header class="appbar"><div class="appbar-l"><div class="grow"><h1>我的</h1>' +
-        '<div class="appsub">工长账号 · 基础档案 · 数据安全</div></div></div>' +
+        '<div class="appsub">资料 · 安全 · 数据与提醒</div></div></div>' +
         '<div class="appbar-r"><span class="badge ' + syncCls + ' b-lg" id="sync-label">' + U.ic('check', 'ic--14') + syncText + '</span></div>' +
         '</header></div>';
 
       html += '<main class="main main--withtab main--tight">';
 
-      html += '<section><div class="sec-hd" style="margin-top:var(--s3)"><div class="sec-t">工长账号与施工队</div>' +
+      html += '<section><div class="sec-hd" style="margin-top:var(--s3)"><div class="sec-t">个人资料与施工队</div>' +
         '<a class="sec-meta" href="#/profile-edit" style="color:var(--world-800);font-weight:700">编辑资料 ›</a></div><div class="card"><div class="me">' +
         '<div class="me-av"><img src="assets/brand/gz-logo-icon-badge.svg" alt="工账头像" width="56" height="56"></div>' +
         '<div class="grow"><div class="me-n"><h2>' + GZ.esc(p.name) + '</h2>' +
@@ -52,87 +51,26 @@
 
       var la = GZ.store.lockAuth();
       var modeText = la.mode === 'SYSTEM' ? '系统锁屏' : (la.mode === 'APP' ? '仅账本密码' : '系统锁屏 + 账本密码');
-      html += '<section><div class="sec-hd"><div class="sec-t">账号与安全</div><span class="sec-meta">锁屏 · 本机数据</span></div><div class="card">' +
+      html += '<section><div class="sec-hd"><div class="sec-t">安全</div><span class="sec-meta">锁屏 · 密码</span></div><div class="card">' +
         toggleRow('lock', '', '账本锁屏', '打开 App 时需验证身份，默认用手机系统锁屏', 'toggle-lock', !!db.settings.lock) +
-        '<div class="prow" data-act="lock-mode" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">验证方式</div><div class="pr-s">' +
-        (la.mode === 'APP' ? '仅账本密码' : (la.mode === 'BOTH' ? '系统锁屏与账本密码都可' : '系统锁屏（指纹、面容、图案、密码）')) +
-        '</div></div><span class="u-chip">' + modeText + '</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
-        '<div class="prow" data-act="set-lock-pin" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">账本密码</div><div class="pr-s">' +
-        (la.appEnabled ? '已设置，可修改；忘记可用系统锁屏找回' : '未设置；系统锁屏不可用时可用它解锁') +
-        '</div></div><span class="u-chip">' + (la.appEnabled ? '修改' : '设置') + '</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
-        '<div class="prow" data-act="forget-lock" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">忘记密码</div><div class="pr-s">用系统锁屏或账号找回，不会删除账本数据</div></div>' +
-        U.ic('chr-s', 'ic--16') + '</div>' +
+        rowTop('#/security-hub', 'lock', '安全设置', '验证方式：' + modeText + (la.appEnabled ? ' · 已设账本密码' : ' · 未设账本密码'), '') +
         '</div></section>';
 
-      html += '<section><div class="sec-hd"><div class="sec-t">基础业务档案</div><span class="sec-meta">工长库 · 账户 · 分类</span></div><div class="card">' +
-        row('#/trades', 'trade', '往来工人工种库', '木工、瓦工、油漆、水电等 ' + data.trades + ' 类共 ' + data.parties + ' 名登记项目负责人', data.parties + ' 人') +
-        row('#/parties', 'contacts', '往来对象与项目负责人', '工人、项目负责人、供应商、业主，含未结与关联流水', '4 类') +
-        row('#/categories', 'tags', '常用收支分类库', '工人工费、泥工辅材、工程进度款等 ' + data.categories + ' 项', data.categories + ' 项') +
-        row('#/accounts', 'wallet', '常用资金结算账户', '微信零钱、建设银行卡、招商银行卡、现金', data.accounts + ' 账户') +
-        row('#/processes', 'snaps', '工序类别与标准成本项', '拆除、水电、泥瓦等 ' + data.processes + ' 类共 ' + data.costTemplates + ' 项标准成本，预算按工序归类', data.processes + ' 类') +
-        row('#/pricebook', 'e-book', '单价体系与结算标准', data.priceBooks + ' 套体系 · ' + data.priceItems + ' 项，结算单按对象自动带价', data.priceItems + ' 项') +
-        '</div></section>';
-
-      html += '<section><div class="sec-hd"><div class="sec-t">数据与安全防护</div>' +
-        '<span class="sec-meta">快照 ' + data.snapshots + ' 份 · 回收站 30 天</span></div><div class="card">' +
-        '<a class="prow" href="#/export"><span class="pi">' + U.ic('import', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">本地备份与换机</div><div class="pr-s">导出 .gzj / 加密 .gzjx，新机导入恢复；云备份尚未开通</div></div>' +
-        '<span class="badge b-neutral">本机</span>' + U.ic('chr-s', 'ic--16') + '</a>' +
-        '<a class="prow" href="#/snapshots"><span class="pi">' + U.ic('e-snaps', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">本地账本快照管理 <span class="u-chip">保留最多 7 份</span></div>' +
-        '<div class="pr-s">已存 ' + data.snapshots + ' / 7 份快照 · 支持灾备一键恢复回滚</div></div>' +
-        '<span class="pr-r num" style="font-size:var(--t-14)">' + data.snapshots + ' 份</span>' + U.ic('chr-s', 'ic--16') + '</a>' +
-        '<a class="prow" href="#/trash"><span class="pi">' + U.ic('e-clear', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">30 天安全回收站</div><div class="pr-s">已删除流水保留 30 天，可随时单笔或整批恢复</div></div>' +
-        '<span class="pr-r num">' + data.trash + ' 笔</span>' + U.ic('chr-s', 'ic--16') + '</a>' +
-        '<div class="switchrow"><span class="pi">' + U.ic('gear', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">数据同步与墓碑清理</div>' +
-        '<div class="pr-s">本地存储状态正常 · 墓碑标记无堆积（0 条待清理）</div></div>' +
-        '<a class="btn btn--sm btn--ghost" style="flex-shrink:0" href="#/diagnostics">' + U.ic('check-circle','ic--14') + '立即检查</a></div>' +
-        '</div></section>';
-
-      html += '<section><div class="sec-hd"><div class="sec-t">显示与到期提醒</div>' +
-        '<a class="sec-meta" href="#/settings/display" style="min-height:44px;align-items:center">更多设置' + U.ic('chr-s', 'ic--14') + '</a></div><div class="card">' +
-        toggleRow('eye-off', '', '深色模式', '夜里核账不刺眼，金额与分隔线同步调亮', 'toggle-theme', db.settings.theme === 'dark') +
-        toggleRow('eye', 'pi--warn', '户外烈日高强对比模式', '针对工地强光与反光，增强黑白阶反差与发丝线硬度', 'toggle-wall', !!db.settings.wall) +
-        '<div class="switchrow"><span class="pi pi--warn">' + U.ic('bell', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">到期提前提醒</div><div class="pr-s">临近节点款与未结账目提前显示在首页待办条</div></div>' +
-        '<div class="mini-seg">' + [3, 7, 15].map(function (d) {
-          return '<a href="javascript:void 0" data-act="set-remind" data-arg="' + d + '" class="' + (db.settings.remindDays === d ? 'on' : '') + '">' + d + ' 天</a>';
-        }).join('') + '</div></div>' +
-        toggleRow('eye-off', '', '全站金额隐私', '流水、项目、对账的金额统一模糊，点首页眼睛可临时显示', 'toggle-privacy', !!db.settings.privacy) +
-        toggleRow('gear', '', '触觉反馈', '结清、保存、长按多选时轻振一下（真机生效）', 'toggle-haptic', db.settings.haptic !== false) +
+      html += '<section><div class="sec-hd"><div class="sec-t">业务与数据</div><span class="sec-meta">档案 · 备份</span></div><div class="card">' +
+        row('#/archive-hub', 'contacts', '基础业务档案', data.parties + ' 名对象 · ' + data.accounts + ' 个账户 · ' + data.priceItems + ' 项单价', '') +
+        row('#/data-hub', 'import', '数据与备份', data.snapshots + ' 份快照 · 回收站 ' + data.trash + ' 笔 · 导出换机', '') +
         '</div></section>';
 
       var tn = db.settings.todoNotify || { enabled: false, minutes: 480 };
-      html += '<section><div class="sec-hd"><div class="sec-t">今日待办提醒</div>' +
-        '<span class="sec-meta">系统通知</span></div><div class="card">' +
-        toggleRow('bell', 'pi--warn', '每天提醒我处理待办',
-          '有今日待办时推送系统通知；同一天同一数量不重复提醒', 'toggle-todo-notify', !!tn.enabled) +
-        '<div class="switchrow"><span class="pi">' + U.ic('clock', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">提醒时间</div><div class="pr-s">免打扰 22:00–07:00 不推送</div></div>' +
-        '<div class="mini-seg">' + [8, 12, 18, 20].map(function (h) {
-          return '<a href="javascript:void 0" data-act="set-todo-hour" data-arg="' + (h * 60) + '" class="' +
-            (tn.minutes === h * 60 ? 'on' : '') + '">' + h + ':00</a>';
-        }).join('') + '</div></div>' +
-        '<p class="t11 muted" style="padding:2px var(--s4) var(--s3);line-height:1.7">Android 13 及以上首次开启会请求通知权限；拒绝后不会推送，可到系统设置中重新允许。小米 / 红米机型还需在「应用设置」里允许自启动并关闭省电限制，否则后台提醒可能被系统拦下。通知里的数量取自最近一次打开应用时的统计，以应用内待办为准。</p>' +
+      html += '<section><div class="sec-hd"><div class="sec-t">偏好设置</div><span class="sec-meta">主题 · 隐私 · 通知</span></div><div class="card">' +
+        row('#/display-hub', 'gear', '显示与提醒',
+          (db.settings.theme === 'dark' ? '深色' : '浅色') + (db.settings.wall ? ' · 强光' : '') +
+          (db.settings.privacy ? ' · 金额已隐藏' : '') + ' · ' + (tn.enabled ? '每日 ' + (tn.minutes / 60) + ':00 提醒' : '待办提醒未开'), '') +
         '</div></section>';
 
-      html += '<section><details class="card" open><summary style="display:flex;align-items:center;gap:var(--s2);padding:13px var(--s4);min-height:48px;list-style:none;cursor:pointer">' +
-        '<span class="pi" style="background:var(--surface-2)">' + U.ic('gear', 'ic--18') + '</span>' +
-        '<span class="t14 b7" style="white-space:nowrap">演示工具区</span>' +
-        '<span class="u-chip" style="margin-left:auto">演示用</span>' + U.ic('chd', 'ic--16') + '</summary>' +
-        '<div class="acc-body">' +
-        row('#/export', 'export', '导出账本备份', '生成 .gzj 备份文件，含流水、项目与对账快照', '') +
-        row('#/export', 'import', '导入备份恢复', '从备份文件恢复，覆盖前会先自动存一份快照', '') +
-        row('#/unlock', 'eye', '预览账本锁屏', '指纹 / 锁屏密码解锁的样式', '') +
-        row('#/about', 'copy', '关于与隐私', 'v' + GZ.VERSION + ' · 隐私政策 · 导出与清空', '') +
-        '<div class="prow" data-act="reset-demo"><span class="pi pi--accent">' + U.ic('e-clear', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">重置演示数据</div><div class="pr-s">清空本机数据并重新写入示例账本（仅演示版）</div></div>' +
-        U.ic('chr-s', 'ic--16') + '</div></div></details></section>';
+      html += '<section><div class="sec-hd"><div class="sec-t">关于</div><span class="sec-meta">版本 · 隐私 · 帮助</span></div><div class="card">' +
+        row('#/about', 'copy', '关于与隐私', 'v' + GZ.VERSION + ' · 隐私政策 · 清空数据 · 演示工具', '') +
+        '</div></section>';
 
       html += '<p class="ver">工账 GONGZHANG · v' + GZ.VERSION + '（本地账本）<br>数据保存在本机 · 导出备份后可换机恢复</p>';
       html += '</main>' + '<div class="dock">' + U.tabbar('profile') + '</div>';
@@ -152,10 +90,109 @@
     }
   });
 
+  /* ── 二级页：安全设置 ───────────────────────── */
+  GZ.screen('security-hub', {
+    render: function () {
+      var db = GZ.store.get();
+      var la = GZ.store.lockAuth();
+      var modeText = la.mode === 'SYSTEM' ? '系统锁屏' : (la.mode === 'APP' ? '仅账本密码' : '系统锁屏 + 账本密码');
+      var html = U.top({ title: '安全设置', back: true });
+      html += '<main class="main">' +
+        '<div class="sec-hd"><div class="sec-t">解锁</div><span class="sec-meta">本机校验 · 不上传</span></div><div class="card">' +
+        '<div class="prow" data-act="lock-mode"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">验证方式</div><div class="pr-s">' +
+        (la.mode === 'APP' ? '仅账本密码' : (la.mode === 'BOTH' ? '系统锁屏与账本密码都可' : '系统锁屏（指纹、面容、图案、密码）')) +
+        '</div></div><span class="u-chip">' + modeText + '</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
+        '<div class="prow" data-act="set-lock-pin" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">' + (la.appEnabled ? '修改账本密码' : '设置账本密码') + '</div><div class="pr-s">' +
+        (la.appEnabled ? '已设置 4–8 位数字密码，可用系统锁屏找回' : '系统锁屏不可用时，可用账本密码解锁') +
+        '</div></div><span class="u-chip">' + (la.appEnabled ? '修改' : '设置') + '</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
+        '<div class="prow" data-act="forget-lock" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">忘记密码</div><div class="pr-s">用系统锁屏找回，不会删除账本数据</div></div>' +
+        U.ic('chr-s', 'ic--16') + '</div></div>' +
+        '<p class="t11 muted" style="text-align:center;padding:var(--s4) var(--s5);line-height:1.8">锁屏只在本机校验，不上传任何数据。<br>关闭「我的 → 安全 → 账本锁屏」可退出解锁。</p>' +
+        '</main>';
+      return { html: html, title: '安全设置' };
+    }
+  });
+
+  /* ── 二级页：基础业务档案 ───────────────────── */
+  GZ.screen('archive-hub', {
+    render: function () {
+      var db = GZ.store.get();
+      var n = function (arr) { return (arr || []).filter(function (x) { return x && !x.deleted_at; }).length; };
+      var html = U.top({ title: '基础业务档案', back: true });
+      html += '<main class="main"><section class="card">' +
+        row('#/parties', 'contacts', '往来对象与项目负责人', '工人、项目负责人、供应商、业主，含未结与关联流水', n(db.parties) + ' 人') +
+        row('#/trades', 'trade', '往来工人工种库', '木工、瓦工、油漆、水电等分类', n(db.trades) + ' 类') +
+        row('#/categories', 'tags', '常用收支分类库', '工人工费、泥工辅材、工程进度款等', n(db.categories) + ' 项') +
+        row('#/accounts', 'wallet', '常用资金结算账户', '微信零钱、银行卡、现金；注销需余额为零', n(db.accounts) + ' 个') +
+        row('#/pricebook', 'e-book', '单价体系与结算标准', '按对象维护体系，结算单自动带价', n(db.priceItems) + ' 项') +
+        row('#/processes', 'snaps', '工序类别与标准成本项', '预算按工序归类，可套用标准成本', n(db.processes) + ' 类') +
+        '</section></main>';
+      return { html: html, title: '基础业务档案' };
+    }
+  });
+
+  /* ── 二级页：数据与备份 ─────────────────────── */
+  GZ.screen('data-hub', {
+    render: function () {
+      var db = GZ.store.get();
+      var snaps = (db.snapshots || []).length;
+      var trash = (db.trash || []).length;
+      var html = U.top({ title: '数据与备份', back: true });
+      html += '<main class="main"><section class="card">' +
+        row('#/export', 'export', '导出 / 导入备份', '生成 .gzj 或加密 .gzjx，新机导入恢复', '') +
+        row('#/snapshots', 'e-snaps', '账本快照', '保留最多 7 份，可回滚到某个时间点', snaps + ' 份') +
+        row('#/trash', 'e-clear', '回收站（30 天）', '已删除流水可恢复或彻底删除', trash + ' 笔') +
+        row('#/diagnostics', 'check-circle', '存储自检', '完整性、介质、快照与回退原因', '') +
+        '</section>' +
+        '<p class="t11 muted" style="text-align:center;padding:var(--s4) var(--s5);line-height:1.8">云备份尚未开通，换机请用导出/导入；<br>导出文件由你自己保管，应用不会上传。</p>' +
+        '</main>';
+      return { html: html, title: '数据与备份' };
+    }
+  });
+
+  /* ── 二级页：显示与提醒 ─────────────────────── */
+  GZ.screen('display-hub', {
+    render: function () {
+      var db = GZ.store.get();
+      var tn = db.settings.todoNotify || { enabled: false, minutes: 480 };
+      var html = U.top({ title: '显示与提醒', back: true });
+      html += '<main class="main">' +
+        '<div class="sec-hd"><div class="sec-t">显示</div><span class="sec-meta">即时生效</span></div><div class="card">' +
+        toggleRow('eye-off', '', '深色模式', '夜里核账不刺眼，金额与分隔线同步调亮', 'toggle-theme', db.settings.theme === 'dark') +
+        toggleRow('eye', 'pi--warn', '户外强光高对比', '纯白底、加深文字与分割线，太阳底下也看得清', 'toggle-wall', !!db.settings.wall) +
+        toggleRow('eye-off', '', '全站金额隐私', '金额统一模糊，点数字可临时显示 3 秒', 'toggle-privacy', !!db.settings.privacy) +
+        toggleRow('gear', '', '触觉反馈', '结清、保存、长按多选时轻振一下', 'toggle-haptic', db.settings.haptic !== false) +
+        '</div>' +
+        '<div class="sec-hd" style="margin-top:var(--s4)"><div class="sec-t">提醒</div><span class="sec-meta">首页待办 · 系统通知</span></div><div class="card">' +
+        '<div class="switchrow"><span class="pi pi--warn">' + U.ic('bell', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">到期提前提醒</div><div class="pr-s">临近节点款与未结账目提前进入首页待办</div></div>' +
+        '<div class="mini-seg">' + [3, 7, 15].map(function (d) {
+          return '<a href="javascript:void 0" data-act="set-remind" data-arg="' + d + '" class="' + (db.settings.remindDays === d ? 'on' : '') + '">' + d + ' 天</a>';
+        }).join('') + '</div></div>' +
+        toggleRow('bell', 'pi--warn', '每天提醒我处理待办', '有今日待办时推送系统通知；同一天同一数量不重复', 'toggle-todo-notify', !!tn.enabled) +
+        '<div class="switchrow" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('clock', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t" style="white-space:nowrap">提醒时间</div><div class="pr-s">免打扰 22:00–07:00</div></div>' +
+        '<div class="mini-seg">' + [8, 12, 18, 20].map(function (h) {
+          return '<a href="javascript:void 0" data-act="set-todo-hour" data-arg="' + (h * 60) + '" class="' +
+            (tn.minutes === h * 60 ? 'on' : '') + '">' + h + ':00</a>';
+        }).join('') + '</div></div>' +
+        '<p class="t11 muted" style="padding:2px var(--s4) var(--s3);line-height:1.7">Android 13 及以上首次开启会请求通知权限；拒绝后可在系统设置重新允许。小米 / 红米需允许自启动并关闭省电限制，否则后台提醒可能被拦。通知数量取自最近一次打开应用时的统计。</p>' +
+        '</div></main>';
+      return { html: html, title: '显示与提醒' };
+    }
+  });
+
   function row(href, icon, title, sub, chip) {
     return '<a class="prow" href="' + href + '"><span class="pi">' + U.ic(icon, 'ic--18') + '</span>' +
       '<div class="grow"><div class="pr-t">' + title + '</div><div class="pr-s">' + sub + '</div></div>' +
       (chip ? '<span class="u-chip num">' + chip + '</span>' : '') + U.ic('chr-s', 'ic--16') + '</a>';
+  }
+
+  function rowTop(href, icon, title, sub, chip) {
+    return row(href, icon, title, sub, chip).replace('<a class="prow"', '<a class="prow" style="border-top:1px solid var(--line-soft)"');
   }
 
   function toggleRow(icon, tone, title, sub, act, on) {
@@ -296,7 +333,7 @@
         } },
         { key: 'APP', label: '仅账本密码', cls: hasApp ? '' : 'btn--ghost', run: function () {
           if (!hasApp) { U.toast('请先设置账本密码', 'err'); return; }
-          U.confirm({ title: '只用账本密码？', desc: '之后只用你设的账本密码解锁，不再调用系统锁屏。忘记账本密码将只能用账号找回。', ok: '确定', danger: true }).then(function (ok) {
+          U.confirm({ title: '只用账本密码？', desc: '之后只用你设的账本密码解锁，不再调用系统锁屏。忘记账本密码将无法用系统锁屏找回，请谨慎选择。', ok: '确定', danger: true }).then(function (ok) {
             if (!ok) return;
             GZ.store.setLockMode('APP');
             U.toast('已改为仅账本密码');
