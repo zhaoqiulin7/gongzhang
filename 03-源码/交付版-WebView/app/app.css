@@ -190,6 +190,13 @@ ul{margin:0;padding:0;list-style:none}
 
 /* 快捷记账双按钮 */
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s2)}
+/* GZ-RB-051：「我的」基础档案三列快捷键（新装用户高频） */
+.arch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-soft);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);overflow:hidden}
+.arch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 4px 12px;text-align:center;background:var(--surface);color:inherit;text-decoration:none}
+.arch:active{background:var(--surface-2)}
+.arch .pi{width:40px;height:40px;border-radius:12px;background:var(--world-50);color:var(--world-800);display:grid;place-items:center;margin:0}
+.arch .a-t{font-size:var(--t-12);font-weight:600;line-height:1.25;color:var(--ink)}
+.arch .a-n{font-size:var(--t-11);color:var(--muted);line-height:1.2}
 .qbtn{
   display:flex;align-items:center;gap:var(--s2);
   min-height:52px;padding:0 var(--s3);

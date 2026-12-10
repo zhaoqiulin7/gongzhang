@@ -7,7 +7,7 @@
 #                   本脚本不再用 --version-code/--version-name 覆盖，避免两处版本漂移。
 param(
   [switch]$Debuggable,
-  [string]$OutName = 'gongzhang-webview-1.23.1.apk'
+  [string]$OutName = 'gongzhang-webview-1.23.2.apk'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

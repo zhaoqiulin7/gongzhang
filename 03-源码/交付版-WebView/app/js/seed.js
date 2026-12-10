@@ -319,7 +319,7 @@
           business_date: a, ledger_start: '2025-01-01',
           first_open_at: now, last_check_at: now
         },
-        profile: { id: 'me', name: '陈工长', phone: '138 1122 3344', years_experience: 12, cert_label: '资深工长认证', team_id: 'team1', avatar_path: '' },
+        profile: { id: 'me', name: '陈工长', phone: '138 1122 3344', years_experience: 12, team_id: 'team1', avatar_path: '' },
         team: { id: 'team1', name: '杭州天成精工工长组', note: '4 个在施工程 · 100% 验收达标' },
         trades: GZ.clone(trades),
         parties: GZ.clone(parties),

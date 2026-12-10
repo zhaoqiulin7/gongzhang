@@ -8,7 +8,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const APP = path.join(ROOT, '03-源码', '交付版-WebView', 'app');
-const OUT = process.argv[2] || path.join(ROOT, '06-发布产物', '商店截图-1.23.1');
+const OUT = process.argv[2] || path.join(ROOT, '06-发布产物', '商店截图-1.23.2');
 const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
 const PORT = 4180, CDP = 9444;
@@ -44,7 +44,7 @@ const SHOTS = [
   ['05-project-margin', 'project-margin/pj1', 'light', 90],
   ['06-recon', 'recon', 'light', 100],
   ['07-settlement', 'settlement/st1', 'light', 0],
-  ['08-profile', 'profile', 'light', 80],
+  ['08-profile', 'profile', 'light', 0],
   ['09-home-dark', 'home', 'dark', 110],
   ['10-ledger-dark', 'ledger', 'dark', 130],
   ['11-margin-dark', 'project-margin/pj1', 'dark', 90],

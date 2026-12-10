@@ -31,41 +31,45 @@
 
       var html = '<div class="top top--brand"><div class="statusbar" aria-hidden="true"></div>' +
         '<header class="appbar"><div class="appbar-l"><div class="grow"><h1>我的</h1>' +
-        '<div class="appsub">资料 · 安全 · 数据与提醒</div></div></div>' +
+        '<div class="appsub">资料 · 档案 · 提醒与显示</div></div></div>' +
         '<div class="appbar-r"><span class="badge ' + syncCls + ' b-lg" id="sync-label">' + U.ic('check', 'ic--14') + syncText + '</span></div>' +
         '</header></div>';
 
       html += '<main class="main main--withtab main--tight">';
 
-      html += '<section><div class="sec-hd" style="margin-top:var(--s3)"><div class="sec-t">个人资料与施工队</div>' +
-        '<a class="sec-meta" href="#/profile-edit" style="color:var(--world-800);font-weight:700">编辑资料 ›</a></div><div class="card"><div class="me">' +
+      /* GZ-RB-051：一级只保留姓名与手机号摘要，整卡点击进资料详情/编辑 */
+      html += '<section style="margin-top:var(--s3)"><a class="card" href="#/profile-edit" style="display:block;color:inherit;text-decoration:none">' +
+        '<div class="me">' +
         '<div class="me-av"><img src="assets/brand/gz-logo-icon-badge.svg" alt="工账头像" width="56" height="56"></div>' +
-        '<div class="grow"><div class="me-n"><h2>' + GZ.esc(p.name) + '</h2>' +
-        '<span class="badge b-warn">' + GZ.esc(p.cert_label) + '</span></div>' +
-        '<div class="me-tel">' + U.ic('phone', 'ic--14') + '<b>' + GZ.esc(p.phone) + '</b></div>' +
-        '<div class="me-stat">工龄 ' + p.years_experience + ' 年 · 4 个在施工程 · 100% 验收达标</div></div></div>' +
-        '<div class="prow" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('team', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">当前工作团队</div><div class="pr-s">' + GZ.esc(db.team.name) + '</div></div>' +
-        '<span class="u-chip" data-act="switch-team">切换团队</span>' + U.ic('chr-s', 'ic--16') + '</div>' +
+        '<div class="grow"><div class="me-n"><h2>' + GZ.esc(p.name) + '</h2></div>' +
+        '<div class="me-tel">' + U.ic('phone', 'ic--14') + '<b>' + GZ.esc(p.phone) + '</b></div></div>' +
+        U.ic('chr-s', 'ic--16') + '</div></a></section>';
+
+      /* 新装用户第一步就是建对象/分类/账户，档案必须在一级直接可达 */
+      html += '<section><div class="sec-hd"><div class="sec-t">基础业务档案</div>' +
+        '<a class="sec-meta" href="#/archive-hub">管理与批量 ›</a></div><div class="card"><div class="arch-grid">' +
+        arch('#/parties', 'contacts', '往来对象', data.parties + ' 人') +
+        arch('#/categories', 'tags', '收支分类', data.categories + ' 项') +
+        arch('#/accounts', 'wallet', '资金账户', data.accounts + ' 个') +
+        arch('#/pricebook', 'e-book', '单价体系', data.priceItems + ' 项') +
+        arch('#/trades', 'trade', '工人工种', data.trades + ' 类') +
+        arch('#/processes', 'snaps', '工序成本', data.processes + ' 类') +
+        '</div></div></section>';
+
+      var tn = db.settings.todoNotify || { enabled: false, minutes: 480 };
+      html += '<section><div class="sec-hd"><div class="sec-t">提醒与显示</div><span class="sec-meta">新装即用 · 即时生效</span></div><div class="card">' +
+        toggleRow('bell', 'pi--warn', '今日待办提醒',
+          '有今日待办时推送；每日 ' + (tn.minutes / 60) + ':00 · 免打扰 22:00–07:00', 'toggle-todo-notify', !!tn.enabled) +
+        toggleRowTop('eye-off', '', '深色模式', '浅色 / 深色立即切换；夜里核账不刺眼', 'toggle-theme', db.settings.theme === 'dark') +
+        rowTop('#/display-hub', 'gear', '更多显示与提醒', '户外强光、金额隐私、触觉反馈、到期提醒时间', '') +
         '</div></section>';
 
       var la = GZ.store.lockAuth();
       var modeText = la.mode === 'SYSTEM' ? '系统锁屏' : (la.mode === 'APP' ? '仅账本密码' : '系统锁屏 + 账本密码');
-      html += '<section><div class="sec-hd"><div class="sec-t">安全</div><span class="sec-meta">锁屏 · 密码</span></div><div class="card">' +
-        toggleRow('lock', '', '账本锁屏', '打开 App 时需验证身份，默认用手机系统锁屏', 'toggle-lock', !!db.settings.lock) +
-        rowTop('#/security-hub', 'lock', '安全设置', '验证方式：' + modeText + (la.appEnabled ? ' · 已设账本密码' : ' · 未设账本密码'), '') +
-        '</div></section>';
-
-      html += '<section><div class="sec-hd"><div class="sec-t">业务与数据</div><span class="sec-meta">档案 · 备份</span></div><div class="card">' +
-        row('#/archive-hub', 'contacts', '基础业务档案', data.parties + ' 名对象 · ' + data.accounts + ' 个账户 · ' + data.priceItems + ' 项单价', '') +
+      html += '<section><div class="sec-hd"><div class="sec-t">数据与安全</div><span class="sec-meta">备份 · 锁屏</span></div><div class="card">' +
         row('#/data-hub', 'import', '数据与备份', data.snapshots + ' 份快照 · 回收站 ' + data.trash + ' 笔 · 导出换机', '') +
-        '</div></section>';
-
-      var tn = db.settings.todoNotify || { enabled: false, minutes: 480 };
-      html += '<section><div class="sec-hd"><div class="sec-t">偏好设置</div><span class="sec-meta">主题 · 隐私 · 通知</span></div><div class="card">' +
-        row('#/display-hub', 'gear', '显示与提醒',
-          (db.settings.theme === 'dark' ? '深色' : '浅色') + (db.settings.wall ? ' · 强光' : '') +
-          (db.settings.privacy ? ' · 金额已隐藏' : '') + ' · ' + (tn.enabled ? '每日 ' + (tn.minutes / 60) + ':00 提醒' : '待办提醒未开'), '') +
+        toggleRowTop('lock', '', '账本锁屏', '打开 App 时需验证身份，默认用手机系统锁屏', 'toggle-lock', !!db.settings.lock) +
+        rowTop('#/security-hub', 'lock', '安全设置', '验证方式：' + modeText + (la.appEnabled ? ' · 已设账本密码' : ' · 未设账本密码'), '') +
         '</div></section>';
 
       html += '<section><div class="sec-hd"><div class="sec-t">关于</div><span class="sec-meta">版本 · 隐私 · 帮助</span></div><div class="card">' +
@@ -199,6 +203,16 @@
     return '<div class="switchrow"><span class="pi ' + (tone || '') + '">' + U.ic(icon, 'ic--18') + '</span>' +
       '<div class="grow"><div class="pr-t">' + title + '</div><div class="pr-s">' + sub + '</div></div>' +
       '<button type="button" class="switch' + (on ? ' switch--on' : '') + '" role="switch" aria-checked="' + !!on + '" data-act="' + act + '"></button></div>';
+  }
+
+  function toggleRowTop(icon, tone, title, sub, act, on) {
+    return toggleRow(icon, tone, title, sub, act, on)
+      .replace('<div class="switchrow"', '<div class="switchrow" style="border-top:1px solid var(--line-soft)"');
+  }
+
+  function arch(href, icon, label, count) {
+    return '<a class="arch" href="' + href + '"><span class="pi">' + U.ic(icon, 'ic--18') + '</span>' +
+      '<span class="a-t">' + label + '</span><span class="a-n">' + count + '</span></a>';
   }
 
   /* GZ-RB-045：待办通知开关 / 时间；权限被拒绝时给出降级提示 */
@@ -354,7 +368,6 @@
     try { sessionStorage.removeItem('gz.unlocked'); sessionStorage.removeItem('gz.unlockedAt'); } catch (e) {}
     GZ.ui.toast(db2.settings.lock ? '已开启账本锁屏，下次进入需解锁' : '已关闭账本锁屏');
   });
-  GZ.action('switch-team', function () { GZ.ui.toast('当前只有一个施工队'); });
   GZ.action('reset-demo', function () {
     GZ.ui.prompt({ title: '重置演示数据', desc: '清空本机数据并重新写入示例账本。输入「重置」确认。', placeholder: '重置', value: '' }).then(function (v) {
       if (v == null) return;
