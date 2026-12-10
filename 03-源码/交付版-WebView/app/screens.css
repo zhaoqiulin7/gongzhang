@@ -47,9 +47,11 @@ html[data-native] .gz-toast{top:calc(var(--appbar-h) + 8px + env(safe-area-inset
 .gz-sheet-wrap{position:fixed;inset:0;z-index:80;background:rgba(15,42,29,.42);
   display:flex;align-items:flex-end;justify-content:center}
 .gz-sheet-wrap[hidden]{display:none}
-.gz-sheet{width:100%;max-width:var(--screen-w);background:var(--surface);
+.gz-sheet{width:100%;max-width:min(var(--screen-w),100%);background:var(--surface);
   border-radius:var(--r-xl) var(--r-xl) 0 0;padding:var(--s5) var(--s4) calc(var(--s5) + var(--safe-bottom));
-  box-shadow:var(--shadow-sheet);animation:sheetUp .26s var(--ease-out)}
+  box-shadow:var(--shadow-sheet);animation:sheetUp .26s var(--ease-out);
+  /* GZ-RB-034：键盘弹出后视口变矮，弹层限制在可视区内并自身滚动，输入框始终可见 */
+  max-height:calc(100% - 12px);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .gz-sheet h3{font-size:var(--t-17);font-weight:800;text-align:center}
 .gz-sheet p{font-size:var(--t-12);color:var(--muted);text-align:center;margin-top:6px;line-height:1.6}
 .gz-sheet .gz-sheet-act{display:flex;gap:var(--s2);margin-top:var(--s4)}
@@ -99,9 +101,10 @@ html.no-anim .card .flow{animation:none !important}
 .sumcard .hd .t{font-size:var(--t-12);font-weight:700;color:var(--ink-2);display:flex;align-items:center;gap:6px}
 .sumcard .hd .r{margin-left:auto;display:flex;gap:4px}
 .sum3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);padding:10px var(--s4) var(--s4)}
-.sum3 .c{padding:9px 10px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line-soft)}
+.sum3 .c{min-width:0;overflow:hidden;padding:9px 10px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line-soft)}
 .sum3 .k{font-size:var(--t-11);color:var(--muted);white-space:nowrap}
-.sum3 .v{font-size:var(--t-14);font-weight:700;margin-top:2px;white-space:nowrap}
+/* GZ-RB-008 资金总览三列金额溢出；回滚：恢复原 .sum3 .v 规则 */
+.sum3 .v{font-size:clamp(12px,3.6vw,14px);font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sum3 .c--in{background:var(--ok-50);border-color:var(--ok-100)}
 .sum3 .c--out{background:var(--accent-50);border-color:var(--accent-100)}
 .foot-note{font-size:var(--t-11);color:var(--muted);line-height:1.7;text-align:center;padding:var(--s4) var(--s4) 0}
@@ -121,7 +124,8 @@ html.no-anim .card .flow{animation:none !important}
 .collapsed-hd{display:flex;align-items:center;gap:var(--s2);padding:13px var(--s4);min-height:48px}
 .collapsed-hd .n{font-size:var(--t-11);font-weight:700;color:var(--muted);width:14px}
 .collapsed-hd .t{font-size:var(--t-14);font-weight:700}
-.collapsed-hd .m{margin-left:auto;font-size:var(--t-12);color:var(--muted)}
+/* GZ-RB-023 标题右侧毛利数字防溢出；回滚：删除 min-width/overflow */
+.collapsed-hd .m{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-12);color:var(--muted)}
 .collapsed-hd .m b{color:var(--ink-2);font-weight:600}
 .collapsed-hd .badge{margin-left:4px}
 .node{display:flex;gap:10px;padding:11px var(--s4)}
@@ -135,6 +139,11 @@ html.no-anim .card .flow{animation:none !important}
 .node-s{font-size:var(--t-12);color:var(--muted);margin-top:3px}
 .node-s .sep{margin:0 5px;color:var(--muted)}
 .node-ok{color:var(--ok);font-weight:600}
+/* GZ-RB-021 工程进度：节点操作区与行内编辑表单 */
+.node-act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.node-edit{padding:2px 0 4px}
+.node-edit .field{margin-bottom:10px}
+.node-edit .two{gap:10px}
 .pn{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-12);color:var(--muted)}
 .pn b{color:var(--ink-2);font-weight:700;font-variant-numeric:tabular-nums}
 
@@ -216,9 +225,9 @@ html.no-anim .card .flow{animation:none !important}
 .tk-r{text-align:right;flex-shrink:0}
 .tk-r .v{font-size:var(--t-14);font-weight:700;white-space:nowrap}
 .tk-r .b{margin-top:5px;display:flex;justify-content:flex-end}
-.seg-rc{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+.seg-rc{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}
 [data-state="todo"] .seg-rc{background:transparent;color:var(--ink-2);box-shadow:none}
-[data-state="todo"] .seg-td{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+[data-state="todo"] .seg-td{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}
 [data-state="default"] .only-todo{display:none}
 [data-state="todo"] .only-default{display:none}
 [data-state="todo"] .only-todo{display:block}
@@ -259,7 +268,7 @@ html.no-anim .card .flow{animation:none !important}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .save-done{position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;background:rgba(14,37,26,.44)}
 .save-done.is-on{display:flex}
-.sd-card{width:var(--screen-w);background:var(--surface);border-radius:24px 24px 0 0;padding:22px var(--pad) calc(14px + var(--safe-bottom));
+.sd-card{width:var(--screen-w);max-width:100vw;background:var(--surface);border-radius:24px 24px 0 0;padding:22px var(--pad) calc(14px + var(--safe-bottom));
   text-align:center;box-shadow:var(--shadow-sheet);animation:sdUp .28s var(--ease-out) both}
 @keyframes sdUp{from{transform:translateY(48px);opacity:.5}to{transform:none;opacity:1}}
 .sd-check{width:52px;height:52px;border-radius:50%;background:var(--ok);color:var(--on-green);display:grid;place-items:center;
@@ -295,19 +304,23 @@ html.no-anim .card .flow{animation:none !important}
 .f2 .k{font-size:var(--t-11);color:var(--muted)}
 .f2 .v{display:flex;align-items:center;gap:4px;font-size:var(--t-14);font-weight:600;margin-top:2px;line-height:1.3}
 .f2 .v i{margin-left:auto;color:var(--muted)}
-.notebar{display:flex;align-items:center;gap:var(--s2);margin:var(--s2) var(--pad) 0;padding:9px var(--s3);
-  border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line)}
-.notebar input{flex:1;min-width:0;min-height:44px;border:0;background:none;outline:none;font:inherit;font-size:var(--t-14);color:var(--ink)}
+/* GZ-RB-034：备注与凭据分两行，凭据换行而不是把页面撑宽；
+   GZ-RB-037：九宫格必须完全落在屏幕内，禁止横向溢出。 */
+.notebar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s2) var(--pad) 0;padding:9px var(--s3);
+  border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line);max-width:100%}
+.notebar input{flex:1 1 150px;min-width:0;min-height:44px;border:0;background:none;outline:none;font:inherit;font-size:var(--t-14);color:var(--ink)}
 .notebar input::placeholder{color:var(--muted-2)}
 .vouchbtn{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-11);font-weight:600;color:var(--link);
   background:var(--world-50);border:1px solid var(--line);border-radius:5px;min-height:44px;padding:0 9px;flex-shrink:0}
 .settle{display:flex;align-items:center;gap:6px;margin:var(--s1) var(--pad) 0;font-size:var(--t-12);color:var(--muted)}
 .settle b{font-weight:600;color:var(--ink-2)}
-.pad{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:var(--screen-w);z-index:40;background:var(--surface);
+.pad{position:fixed;bottom:0;left:0;right:0;margin:0;width:100%;max-width:100%;z-index:40;background:var(--surface);
   border-top:1px solid var(--line);padding:7px var(--pad) calc(7px + var(--safe-bottom));
-  display:grid;grid-template-columns:1fr 104px;gap:8px;box-shadow:0 -8px 24px -14px rgba(22,56,40,.18)}
-.pad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.pad .quick-amt{grid-column:1/-1;padding:0 0 6px;gap:6px}
+  display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px;box-shadow:0 -8px 24px -14px rgba(22,56,40,.18)}
+.pad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:0}
+.pad .quick-amt{grid-column:1/-1;min-width:0;padding:0 0 6px;gap:6px}
+/* GZ-RB-034：备注输入聚焦唤起系统键盘时，隐藏自定义数字键盘，避免键盘与键盘叠加 */
+html[data-ime="1"] .pad{display:none}
 .key{height:44px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line-soft);display:grid;place-items:center;
   font-size:var(--t-19);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
 .key:active{background:var(--surface-3)}
@@ -315,9 +328,9 @@ html.no-anim .card .flow{animation:none !important}
 .key .ic{background:var(--ink-2)}
 .pad-act{display:grid;grid-template-rows:1fr 1.35fr;gap:6px}
 .pad-act .btn{height:100%;min-height:0;font-size:var(--t-14);line-height:1.2;padding:0 4px;text-align:center;border-radius:var(--r-sm)}
-.seg-exp{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+.seg-exp{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}
 [data-state="income"] .seg-exp,[data-state="transfer"] .seg-exp{background:transparent;color:var(--ink-2);box-shadow:none}
-[data-state="income"] .seg-inc,[data-state="transfer"] .seg-tr{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
+[data-state="income"] .seg-inc,[data-state="transfer"] .seg-tr{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}
 .not-transfer{display:block}
 [data-state="transfer"] .not-transfer{display:none}
 [data-state="income"] .only-expense,[data-state="transfer"] .only-expense{display:none}
@@ -634,7 +647,8 @@ body:has(.lock){background:var(--world-800)}
 .appbar .appbar-r{margin-left:0}
 
 .addrow{width:100%}
-.pj-name{font-size:var(--t-17);font-weight:800;letter-spacing:-.01em;line-height:1.3}
+/* GZ-RB-023 长项目名换行；回滚：删除 overflow-wrap/word-break */
+.pj-name{font-size:var(--t-17);font-weight:800;letter-spacing:-.01em;line-height:1.3;overflow-wrap:anywhere;word-break:break-word}
 .acc .s{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec .b{min-width:0}
 .rec .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -720,7 +734,8 @@ body:has(.lock){background:var(--world-800)}
 }
 
 /* 凭证：上传缩略图 / 全屏查看 */
-.voucher-slot{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+/* GZ-RB-037：凭据区独占一行并按屏幕换行；旧实现 flex-shrink:0 会把页面撑宽导致横向溢出/缩放 */
+.voucher-slot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 100%;min-width:0;max-width:100%}
 .vouch-thumb{width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2);flex-shrink:0}
 .vouch-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .vouch-x{width:28px;height:28px;min-width:28px;border:0;background:var(--surface-2);color:var(--muted);border-radius:50%;font-size:16px;line-height:1}
@@ -737,7 +752,7 @@ body:has(.lock){background:var(--world-800)}
 .searchbar .btn{flex-shrink:0}
 
 /* 二级页底部主导航 */
-.gtab{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:var(--screen-w);z-index:46;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -1px 0 var(--line-soft)}
+.gtab{position:fixed;left:0;right:0;bottom:0;margin:0;width:auto;max-width:none;z-index:46;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -1px 0 var(--line-soft)}
 .gtab .tabbar{border-top:0;box-shadow:none}
 #app.has-gtab .dock{bottom:calc(57px + var(--safe-bottom))}
 body.has-gtab .gz-toast{bottom:auto} /* 顶部 toast：保留原选择器仅覆盖旧的 bottom 定位 */
@@ -768,8 +783,13 @@ button.stsel{border:0;font:inherit;cursor:pointer;min-height:44px}
 .sheet-pick button:first-child{border-top:0}
 .sheet-pick button:active{background:var(--surface-2)}
 
-/* 真机系统状态栏：Android 内隐藏自绘状态栏；浏览器预览保留设计状态栏 */
-html[data-native] .statusbar{display:none !important}
+/* 真机系统状态栏：Android 15+ 强制全屏绘制，页面用状态栏占位避免内容压字；旧系统沿用原生 inset */
+html[data-native]:not([data-edge="1"]) .statusbar{display:none !important}
+html[data-native][data-edge="1"] .statusbar{display:block;height:var(--statusbar-h,28px)}
+/* GZ-RB-033：真机状态栏由原生绘制，页面 .statusbar 仅用于占位，
+   必须隐藏内部的 9:41 与信号图标，否则会与系统状态栏叠成两行。 */
+html[data-native] .statusbar>*{display:none !important}
+html[data-native][data-edge="1"] .lk-top{padding-top:var(--statusbar-h,28px)}
 html[data-native] .lk-top{padding-top:12px}
 .lock{position:fixed;inset:0;min-height:100vh;overflow:hidden}
 
@@ -785,7 +805,24 @@ html[data-native] .lk-top{padding-top:12px}
 .pinpad button,.pinpad span{height:54px;border-radius:12px}
 .pinpad button{border:1px solid rgba(253,250,243,.2);background:rgba(253,250,243,.07);color:var(--on-green);font:inherit;font-size:20px;font-weight:600}
 .pinpad button:active{background:rgba(253,250,243,.16)}
+/* GZ-RB-027：显式「确定」键。密码长度未知时是唯一的提交方式，
+   长度已知时也可主动提前提交。视觉上区别于数字键。 */
+.pinpad .pinpad--ok{font-size:var(--t-14);font-weight:700;background:rgba(253,250,243,.14);border-color:rgba(253,250,243,.3)}
+.pinpad .pinpad--ok:active{background:rgba(253,250,243,.22)}
 .lock--pwd .alt{margin-top:14px}
+
+/* GZ-RB-027 找回密码页 */
+.lock--forget{justify-content:flex-start}
+.lock--forget .lk-mark--sm{margin-top:48px}
+.fg-list{width:100%;margin-top:var(--s4);display:flex;flex-direction:column;gap:10px}
+.fg-card{display:block;width:100%;text-align:left;background:rgba(253,250,243,.07);border:1px solid rgba(253,250,243,.2);
+  border-radius:12px;padding:14px 16px;color:var(--on-green);font:inherit;margin:0}
+.fg-card:active{background:rgba(253,250,243,.14)}
+.fg-t{font-size:var(--t-14);font-weight:700}
+.fg-s{font-size:var(--t-12);color:var(--on-green-2);margin-top:5px;line-height:1.6}
+.fg-note{width:100%;padding:12px 14px;border-radius:12px;background:rgba(253,250,243,.06);
+  border:1px solid rgba(253,250,243,.16);font-size:var(--t-12);color:var(--on-green-2);line-height:1.6;text-align:left}
+.lock--forget .alt{margin-top:auto}
 
 
 /* 短屏（720x1280 / 360x640）锁屏适配：保证指纹与密码入口都在首屏 */
@@ -848,3 +885,72 @@ html[data-native] .lk-top{padding-top:12px}
 .ratio-row .ra{font-size:var(--t-11);color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .ratio-presets{display:flex;gap:8px;margin-top:10px}
 .ratio-presets button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);font:inherit;font-size:var(--t-12);color:var(--ink)}
+
+/* GZ-RB-018 凭证九宫格（记一笔 / 详情）。回滚：删除本段 */
+.vouch-grid{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
+.vouch-cell{position:relative;display:inline-flex}
+.vouch-grid .vouch-btn,.vouch-grid .vouchbtn{width:64px;height:64px;display:grid;place-items:center;border-radius:10px;overflow:hidden}
+.vouch-grid .vouch-thumb{width:64px;height:64px;padding:0;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.vouch-grid .vouch-thumb img{width:100%;height:100%;object-fit:cover}
+.vouch-grid .vouch-x{position:absolute;top:-6px;right:-6px}
+.vouch-grid--detail .vouch-mini{width:31%;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line);padding:0}
+.vouch-grid--detail{display:flex;gap:8px;flex-wrap:wrap}
+.vouch-grid--detail .vouch-mini img{width:100%;height:100%;object-fit:cover}
+
+/* GZ-RB-028 毛利管控图表（环形占比 / 堆叠 / 条形 / 柱状 / 折线）。
+   颜色全部取自 tokens.css 的变量，深色与高对比模式自动跟随。
+   回滚：删除本段与 app/js/chart.js。 */
+.chart{margin-top:var(--s2)}
+.chart-svg{display:block;width:100%;height:auto;overflow:visible}
+.chart-svg--donut{max-width:188px;margin:0 auto}
+.chart-c1{font-size:19px;font-weight:800;fill:var(--ink)}
+.chart-c2{font-size:11px;fill:var(--muted)}
+.chart-ax{font-size:10px;fill:var(--muted);font-variant-numeric:tabular-nums}
+
+.chart-legend{list-style:none;margin:var(--s3) 0 0;padding:0;display:grid;gap:6px}
+.chart-legend li{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-12);min-width:0}
+.chart-legend--row{display:flex;flex-wrap:wrap;gap:var(--s3);justify-content:center;margin-top:var(--s2)}
+.chart-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+.chart-lg-lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}
+.chart-lg-v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chart-lg-p{width:52px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0}
+
+.chart-stack{display:flex;width:100%;border-radius:var(--r-pill);overflow:hidden;background:var(--surface-3)}
+.chart-seg{display:block;height:100%}
+.chart-seg + .chart-seg{box-shadow:inset 1px 0 0 var(--surface)}
+
+.chart--bars{display:grid;gap:2px}
+.chart-bar{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:var(--s2);padding:4px 0}
+.chart-bar-lb{font-size:var(--t-12);color:var(--ink-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chart-bar-track{display:block;height:8px;border-radius:var(--r-pill);background:var(--surface-3);overflow:hidden}
+.chart-bar-track i{display:block;height:100%;border-radius:var(--r-pill)}
+.chart-bar-v{font-size:var(--t-12);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chart-bar-sub{font-size:var(--t-11);color:var(--muted);margin:-2px 0 2px 84px}
+
+.chart-empty{display:grid;place-items:center;background:var(--surface-2);border:1px dashed var(--line);border-radius:var(--r-sm);color:var(--muted);font-size:var(--t-12)}
+
+.chart-gauge{margin-top:var(--s2)}
+.chart-gauge-hd{display:flex;justify-content:space-between;align-items:center;font-size:var(--t-12);color:var(--muted)}
+.chart-gauge-hd b{color:var(--ink);font-variant-numeric:tabular-nums}
+.chart-gauge-track{height:6px;border-radius:var(--r-pill);background:var(--surface-3);overflow:hidden;margin-top:5px}
+.chart-gauge-track i{display:block;height:100%;border-radius:var(--r-pill);background:var(--world-800)}
+
+/* GZ-RB-029 流水三视图：范围切换条与月份汇总行。回滚：删除本段与 ledger.js 的三视图分支 */
+.lgrange{display:flex;align-items:center;justify-content:center;gap:var(--s3);margin:var(--s3) 0}
+.lgrange .lbl{font-size:var(--t-14);font-weight:700;letter-spacing:-.01em;text-align:center}
+.lgrange .swbtn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:var(--surface-2);border:1px solid var(--line);flex-shrink:0}
+.lgrange .swbtn.off{opacity:.35}
+.lgrange .swbtn:active{transform:scale(.96)}
+
+.monthrow{display:block;padding:11px var(--s4);border-bottom:1px solid var(--line-soft)}
+.monthrow:last-child{border-bottom:0}
+.monthrow.is-empty{opacity:.55}
+.monthrow.is-cur{background:var(--ok-50)}
+.monthrow:active{background:var(--surface-3)}
+.mr-hd{display:flex;align-items:center;gap:6px;min-width:0}
+.mr-hd b{font-size:var(--t-14);font-weight:700}
+.mr-c{font-size:var(--t-11);color:var(--muted)}
+.mr-net{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mr-bd{display:flex;gap:14px;margin-top:3px;font-size:var(--t-11);color:var(--ink-2);
+  font-variant-numeric:tabular-nums}

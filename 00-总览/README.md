@@ -6,14 +6,16 @@
 
 ---
 
-## 一、当前状态（一句话）
+## 一、当前状态（2026-12-10 校订）
 
-界面上 30 屏已全部落地、51 项金额口径断言通过、已有签名可安装 APK **1.13.3**；但**存储层仍是 localStorage 演示级实现**，云备份、加密、附件、PDF 报表、上架合规未完成。
+源码与测试版本为 **1.23.2**（42 屏、SQLite 写穿持久化、AES 备份、锁屏、毛利三层、流水三视图、启动页与图标、今日待办通知）；门禁 404 项单测 + 42 屏冒烟 + 19 表对照全绿。
 
 - 交付形态：WebView 混合应用（HTML/CSS/原生 ES5 JS + Java 外壳）
 - 包名 `com.gongzhang.app`，minSdk 26 / targetSdk 36
-- 当前 APK：`06-发布产物/gongzhang-webview-1.13.3.apk`
-- 另有一条 KMP+Compose 原生骨架线，数据层可用、UI 为骨架级，仅作参考
+- 测试包（debug，仅内测）：`05-测试与工具/dist/gongzhang-webview-1.23.2-test.apk`
+- **正式发布包：`06-发布产物/release-v1.23.2/gongzhang-webview-1.23.2.apk`**（1.23.2 / 1230200，`CN=GONGZHANG`，与 1.19.0 同签名）
+- 未完成：备案/软著/隐私 URL、多机矩阵（现有 API 33 与 37 两台）、性能基线；云备份已明确标注未开通
+- 另有一条 KMP+Compose 示范线：按 `01-文档/规范与决策/ADR-001-原生KMP线定位.md`，**参考线，不发布**
 
 ---
 
@@ -38,7 +40,7 @@
 │   ├─ 原生内核-KMP/           shared/：口径引擎、Room 实体、DAO、导出（41 文件）
 │   └─ 原生外壳-Compose/       android/：Gradle 多模块 + 8 个 feature（135 文件）
 ├─ 04-数据与Schema/            Room 导出 schema + 逻辑 schema 索引 + 口径版本说明
-├─ 05-测试与工具/              51 项口径单测、构建脚本、质量门禁、CI
+├─ 05-测试与工具/              89 项口径单测、构建脚本、质量门禁、CI
 ├─ 06-发布产物/                当前 APK、原生 v1.0.0 release、31 屏实拍、图标
 └─ 07-配置/                    .gitignore、构建机初始化脚本
 ```
@@ -76,7 +78,7 @@ pwsh -File .\00-总览\assemble-worktree.ps1
 # 预览（浏览器打开 http://127.0.0.1:4173/index.html）
 node "$env:TEMP\gz-work\tools\server.js" 4173
 
-# 口径单测（51 项断言）
+# 口径单测（89 项断言）
 node "$env:TEMP\gz-work\tests\domain.test.js"
 
 # 重新打包 APK（需 JDK 17 + Android SDK）
@@ -103,7 +105,7 @@ pwsh -File .\00-总览\check-env.ps1
 | 项 | 状态 | 说明 |
 |---|---|---|
 | git 2.54 + git-lfs 3.7 | 已就绪 | 仓库已推送到 GitHub，`main` 分支 |
-| Node.js v24 | 已就绪 | 跑 51 项口径单测与本地预览 |
+| Node.js v24 | 已就绪 | 跑 89 项口径单测与本地预览 |
 | JDK 21 | 已就绪 | `javac -source 8` 可编译外壳；Gradle 亦可用 |
 | Android SDK | 已就绪 | build-tools 36.0.0、platform android-36、adb |
 | 模拟器 | 已就绪 | AVD `Pixel_10` |
@@ -129,7 +131,7 @@ winget install Python.Python.3.12
 |---|---|---|
 | 代码 | `03-源码/交付版-WebView/` | `03-源码/原生内核-KMP/` + `原生外壳-Compose/` |
 | 界面 | 30 屏全部实现，与设计稿像素差 4.3% | Compose 骨架，14 个路由，信息密度远低于设计稿 |
-| 数据层 | `app/js/store.js` → localStorage | Room 19 实体 / 9 视图 + 8 个 Repository |
+| 数据层 | `app/js/db.js` → 原生 SQLite（逐实体事务写穿）；浏览器无桥时回退 localStorage | Room 19 实体 / 9 视图 + 8 个 Repository |
 | 口径 | `app/js/domain.js`（JS） | `shared/domain`（Kotlin，39 条单测） |
 | 状态 | **可安装、可验收** | 可编译，未投产 |
 

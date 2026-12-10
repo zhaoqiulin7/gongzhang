@@ -4,6 +4,10 @@
   'use strict';
   var GZ = root.GZ = root.GZ || {};
 
+  /* 版本号单一来源（前端侧）：必须与 android-shell/AndroidManifest.xml 的 versionName 一致，
+     由 05-测试与工具/测试/smoke-ui.js 校验，禁止在页面里另写死版本。 */
+  GZ.VERSION = '1.23.2';
+
   /* ---------- DOM ---------- */
   GZ.$ = function (s, r) { return (r || document).querySelector(s); };
   GZ.$$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -110,6 +114,10 @@
   GZ.diffDays = function (a, b) {
     return Math.round((GZ.parseISO(a) - GZ.parseISO(b)) / 86400000);
   };
+  GZ.isRealDate = function (s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return false;
+    return GZ.iso(GZ.parseISO(s)) === String(s);
+  };
   GZ.md = function (iso) { var p = String(iso).split('-'); return p[1] + '-' + p[2]; };
   GZ.monthOf = function (iso) { return String(iso).slice(0, 7); };
   GZ.monthLabel = function (ym) {
@@ -156,7 +164,136 @@
     if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn);
   };
 
+  /* ---------- GZ-RB-021 合同编号（纯函数：seed / store 迁移 / domain 共用同一生成口径） ---------- */
+  /* 生成规则与工程代码一致：GZ-<年份>-<两位序号>；
+     序号在同一年份内递增，并跳过已被工程代码或合同编号占用的号（含项目自身），
+     保证默认号既不与别的项目撞车，也不会等于自己的工程代码。 */
+  GZ.genContractNo = function (projects, year) {
+    var y = String(year || GZ.parseISO(GZ.store && GZ.store.today ? GZ.store.today() : GZ.iso(new Date())).getFullYear());
+    var used = {};
+    (projects || []).forEach(function (p) {
+      if (!p || p.deleted_at) return;
+      [p.contract_no, p.code].forEach(function (v) {
+        if (v && String(v).indexOf('GZ-' + y) === 0) used[String(v).slice(-2)] = 1;
+      });
+    });
+    var n = 1;
+    while (used[String(n).padStart(2, '0')]) n++;
+    return 'GZ-' + y + '-' + String(n).padStart(2, '0');
+  };
+
+  /* ---------- 结算标准匹配（纯函数，store 迁移与 domain 共用同一口径） ---------- */
+  /* 名称归一化：全角转半角 → 去所有空白 → 统一小写。
+     目的：「60*120 地砖铺贴」与「60*120地砖铺贴」视为同一个施工项目。 */
+  GZ.normName = function (s) {
+    if (s == null) return '';
+    var t = String(s);
+    /* 全角 ASCII（U+FF01–U+FF5E）转半角 */
+    t = t.replace(/[\uFF01-\uFF5E]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    t = t.replace(/\u3000/g, ' ');
+    return t.replace(/\s+/g, '').toLowerCase();
+  };
+  /* 单位归一化：平方米写法等价 */
+  GZ.normUnit = function (u) {
+    var t = GZ.normName(u);
+    if (t === 'm2' || t === 'm^2' || t === '平方米') return '㎡';
+    if (t === '米') return 'm';
+    return t;
+  };
+  /* 在单价条目里按「区域 + 名称 + 单位」找唯一匹配（口径对齐原生 Pricing.resolve）：
+     1) 区域 + 名称 + 单位 → 2) 区域 + 名称 → 3) 名称 + 单位 → 4) 名称。
+     停用（active=0）与已删除条目不参与匹配。 */
+  GZ.findPriceItem = function (items, name, zone, unit) {
+    var target = GZ.normName(name);
+    if (!target || !items || !items.length) return null;
+    var zn = zone ? GZ.normName(zone) : '';
+    var un = unit ? GZ.normUnit(unit) : '';
+    var pool = items.filter(function (it) {
+      return it && !it.deleted_at && it.active !== 0 && GZ.normName(it.name) === target;
+    });
+    if (!pool.length) return null;
+    var byZone = zn ? pool.filter(function (it) { return GZ.normName(it.zone_hint) === zn; }) : [];
+    var byUnit = un ? pool.filter(function (it) { return GZ.normUnit(it.unit) === un; }) : [];
+    return byZone.filter(function (it) { return GZ.normUnit(it.unit) === un; })[0]
+      || byZone[0]
+      || byUnit[0]
+      || pool[0]
+      || null;
+  };
+
   /* 读取凭证照片：压缩到最长边 1400px 的 JPEG dataURL（可持久化，不用 blob URL） */
+  /* 凭证照片：压缩后落盘（原生），只把缩略图留在页面/备份里便于展示 */
+  GZ.savePhoto = function (file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type || '')) { reject(new Error('请选择图片文件')); return; }
+      if (file.size > 12 * 1024 * 1024) { reject(new Error('图片太大，请选择 12MB 以内的照片')); return; }
+      var fr = new FileReader();
+      fr.onerror = function () { reject(new Error('照片读取失败')); };
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            function draw(max, q) {
+              var scale = Math.min(1, max / Math.max(img.width, img.height));
+              var c = document.createElement('canvas');
+              c.width = Math.max(1, Math.round(img.width * scale));
+              c.height = Math.max(1, Math.round(img.height * scale));
+              c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+              return c.toDataURL('image/jpeg', q);
+            }
+            var full = draw(1600, 0.82), thumb = draw(360, 0.7);
+            var b = root.AndroidBridge;
+            if (b && typeof b.saveAttachment === 'function') {
+              var ref = b.saveAttachment(full.split(',')[1] || '', 'jpg');
+              if (!ref) { reject(new Error('照片保存失败，请重试')); return; }
+              resolve({ ref: ref, thumb: thumb });
+            } else {
+              resolve({ ref: full, thumb: thumb });
+            }
+          } catch (e) { reject(new Error('照片处理失败')); }
+        };
+        img.onerror = function () { reject(new Error('照片读取失败')); };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  };
+
+  /* 列表/详情用的可同步渲染地址：缩略图优先，旧数据（data:/assets/）直接用 */
+  GZ.attThumb = function (t) {
+    if (!t) return '';
+    var a = typeof t === 'string' ? t : (t.attachment || '');
+    if (typeof t !== 'string' && t.attachment_thumb) return t.attachment_thumb;
+    if (/^(data:|assets\/|https?:)/.test(a)) return a;
+    return '';
+  };
+
+  /* GZ-RB-018 凭证多图：统一读取数组，兼容旧的单值 attachment/attachment_thumb。
+     回滚：删除本函数，并让调用方改回 attachment/attachment_thumb。 */
+  GZ.attList = function (t) {
+    if (!t) return [];
+    var arr = Array.isArray(t.attachments) ? t.attachments : [];
+    if (arr.length) {
+      return arr.map(function (a) { return typeof a === 'string' ? { ref: a, thumb: '' } : { ref: a.ref || '', thumb: a.thumb || '' }; })
+        .filter(function (a) { return !!a.ref; });
+    }
+    return t.attachment ? [{ ref: t.attachment, thumb: t.attachment_thumb || '' }] : [];
+  };
+
+  /* 全屏查看：file: 引用按需从本机读取，其余直接返回 */
+  GZ.attSrc = function (att) {
+    return new Promise(function (resolve, reject) {
+      if (!att) { reject(new Error('没有凭证')); return; }
+      if (/^(data:|assets\/|https?:)/.test(att)) { resolve(att); return; }
+      var b = root.AndroidBridge;
+      if (b && typeof b.readAttachment === 'function') {
+        var b64 = b.readAttachment(att);
+        if (b64) { resolve('data:image/jpeg;base64,' + b64); return; }
+      }
+      reject(new Error('凭证文件缺失'));
+    });
+  };
+
   GZ.readPhoto = function (file) {
     return new Promise(function (resolve, reject) {
       if (!file || !/^image\//.test(file.type || '')) { reject(new Error('请选择图片文件')); return; }

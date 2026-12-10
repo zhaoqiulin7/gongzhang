@@ -4,7 +4,7 @@
    ============================================================ */
 
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;max-width:100%;overflow-x:hidden;--kb:0px}
 body{
   margin:0;
   width:100%;
@@ -18,7 +18,13 @@ body{
   line-height:1.55;
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
-  overscroll-behavior-y:none;
+  /* GZ-RB-034：键盘弹出时由 JS 写入 --kb，给页面留出可滚动空间，
+    让聚焦的输入框能被滚到键盘上方（页面本身比视口短时尤其必要）。 */
+  padding-bottom:var(--kb);
+  /* GZ-RB-032：body 不能同时设 overflow-x:hidden 与 overscroll-behavior-y:none。
+     前者会让 body 成为纵向滚动节点（高度等于内容，滚不动），后者阻断向 html
+     的链式滚动，安卓 WebView 上表现为整页无法触摸滑动（仅 window.scrollTo 有效）。
+     横向裁切由 html 的 overflow-x:hidden 负责。回滚：恢复这两条属性。 */
 }
 img,svg{display:block}
 a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -81,7 +87,8 @@ ul{margin:0;padding:0;list-style:none}
 /* ── 主体 ──────────────────────────────────── */
 .main{padding:var(--s3) var(--pad) 0}
 .main--tight{padding-top:var(--s2)}
-.main--withtab{padding-bottom:calc(var(--tabbar-h) + var(--safe-bottom) + 78px)}
+/* GZ-RB-024 加大底部留白，最后一条内容可滚出悬浮键与底栏；回滚：恢复 78px */
+.main--withtab{padding-bottom:calc(var(--tabbar-h) + var(--safe-bottom) + 108px)}
 .main--withdock{padding-bottom:calc(88px + var(--safe-bottom))}
 .sec{margin-bottom:var(--s3)}
 .sec:last-child{margin-bottom:0}
@@ -183,6 +190,13 @@ ul{margin:0;padding:0;list-style:none}
 
 /* 快捷记账双按钮 */
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s2)}
+/* GZ-RB-051：「我的」基础档案三列快捷键（新装用户高频） */
+.arch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-soft);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);overflow:hidden}
+.arch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 4px 12px;text-align:center;background:var(--surface);color:inherit;text-decoration:none}
+.arch:active{background:var(--surface-2)}
+.arch .pi{width:40px;height:40px;border-radius:12px;background:var(--world-50);color:var(--world-800);display:grid;place-items:center;margin:0}
+.arch .a-t{font-size:var(--t-12);font-weight:600;line-height:1.25;color:var(--ink)}
+.arch .a-n{font-size:var(--t-11);color:var(--muted);line-height:1.2}
 .qbtn{
   display:flex;align-items:center;gap:var(--s2);
   min-height:52px;padding:0 var(--s3);
@@ -228,12 +242,13 @@ ul{margin:0;padding:0;list-style:none}
 }
 .monthbar .t{font-size:var(--t-14);color:var(--ink-2);font-weight:600}
 .monthbar .t .badge{margin-left:6px}
-.monthbar .v{font-size:var(--t-14);font-weight:700;color:var(--ok);white-space:nowrap}
+/* GZ-RB-029：全年汇总金额位数更多，字号随宽度收缩，避免右侧被截断 */
+.monthbar .v{font-size:clamp(13px,4vw,14.5px);font-weight:700;color:var(--ok);white-space:nowrap;flex-shrink:0}
 .monthbar-2{display:grid;grid-template-columns:1fr 1fr;padding:0 var(--s4) 12px}
-.monthbar-2 .c{display:flex;align-items:baseline;gap:var(--s2)}
+.monthbar-2 .c{display:flex;align-items:baseline;gap:var(--s2);min-width:0}
 .monthbar-2 .c + .c{padding-left:var(--s3);border-left:1px solid var(--line-soft)}
-.monthbar-2 .k{font-size:var(--t-12);color:var(--muted);display:flex;align-items:center;gap:3px;white-space:nowrap}
-.monthbar-2 .v{font-size:var(--t-17);font-weight:700;margin-left:auto}
+.monthbar-2 .k{font-size:var(--t-12);color:var(--muted);display:flex;align-items:center;gap:3px;white-space:nowrap;flex-shrink:0}
+.monthbar-2 .v{font-size:clamp(12px,3.6vw,17px);font-weight:700;margin-left:auto;white-space:nowrap}
 
 /* 月份切换 */
 .monthsw{
@@ -277,8 +292,9 @@ ul{margin:0;padding:0;list-style:none}
   background:var(--surface);border:1px solid var(--line);color:var(--muted);
   display:inline-grid;place-items:center;font-variant-numeric:tabular-nums;
 }
-.seg-i--on{background:var(--surface);color:var(--link);box-shadow:var(--shadow-1)}
-.seg-i--on .c{background:var(--warn-50);border-color:var(--warn-100);color:var(--warn-700)}
+/* GZ-RB-036：选中态统一用 logo 色（深绿底 + 米白字），与 chip / 类别按钮保持一致 */
+.seg-i--on{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}
+.seg-i--on .c{background:rgba(253,250,243,.18);border-color:transparent;color:var(--on-green)}
 
 /* ── 进度条 ────────────────────────────────── */
 .bar{height:6px;border-radius:var(--r-pill);background:var(--surface-3);overflow:hidden}
@@ -305,9 +321,10 @@ ul{margin:0;padding:0;list-style:none}
 .pj-prog .l{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-12);color:var(--muted);margin-bottom:5px}
 .pj-prog .l b{color:var(--ink-2);font-weight:600}
 .pj-prog .l .r{margin-left:auto;color:var(--ink-2);font-weight:600}
-.pj-fig{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2);margin-top:11px;padding-top:11px;border-top:1px solid var(--line-soft)}
+.pj-fig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2);margin-top:11px;padding-top:11px;border-top:1px solid var(--line-soft)}
 .pj-fig .k{font-size:var(--t-11);color:var(--muted);display:flex;align-items:center;gap:2px}
-.pj-fig .v{font-size:var(--t-14);font-weight:700;margin-top:2px;white-space:nowrap}
+/* GZ-RB-023 四列金额压缩防溢出；回滚：恢复原 .pj-fig .v */
+.pj-fig .v{font-size:clamp(12px,3.6vw,14px);font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pj-foot{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:var(--t-12);color:var(--muted)}
 .pj-foot .r{margin-left:auto;color:var(--world-700);font-weight:600;display:flex;align-items:center;gap:2px}
 
@@ -349,6 +366,16 @@ ul{margin:0;padding:0;list-style:none}
   font-variant-numeric:tabular-nums;
 }
 .field-in input::placeholder{color:var(--muted-2)}
+/* GZ-RB-020 行内输入框（结算明细行 / 弹层输入）：与 .field-in 同一视觉 */
+.inp{
+  width:100%;flex:1 1 auto;min-width:0;min-height:38px;padding:0 var(--s3);
+  background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);
+  font:inherit;font-size:var(--t-14);color:var(--ink);
+  font-variant-numeric:tabular-nums;outline:none;
+}
+.inp::placeholder{color:var(--muted-2)}
+.inp:focus{border-color:var(--world-600);box-shadow:0 0 0 3px var(--world-100)}
+.sf-unit{white-space:nowrap}
 .field-in .pre{font-size:var(--t-14);font-weight:600;color:var(--muted)}
 .field-in .suf{font-size:var(--t-12);color:var(--muted);white-space:nowrap}
 .field-in--focus,.field-in:focus-within{border-color:var(--world-600);box-shadow:0 0 0 3px var(--world-100)}
@@ -402,12 +429,14 @@ ul{margin:0;padding:0;list-style:none}
 /* ── 统计小卡（损益 / 对账） ─────────────────────── */
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
 .stat{
+  min-width:0;
   padding:11px var(--s3);border-radius:var(--r-sm);
   background:var(--surface-2);border:1px solid var(--line-soft);
 }
 .stat .k{font-size:var(--t-11);color:var(--muted);display:flex;align-items:center;gap:5px}
 .stat .k .tag{font-size:var(--t-11);padding:0 4px;border-radius:3px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
-.stat .v{font-size:var(--t-19);font-weight:800;margin-top:3px;letter-spacing:-.01em;white-space:nowrap}
+/* GZ-RB-023 长金额/长文本溢出：缩字号并省略；回滚：恢复原 .stat .v 规则 */
+.stat .v{font-size:clamp(15px,4.6vw,19px);font-weight:800;margin-top:3px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat--out{background:var(--accent-50);border-color:var(--accent-100)}
 .stat--out .v{color:var(--accent-700)}
 .stat--in{background:var(--ok-50);border-color:var(--ok-100)}
@@ -427,8 +456,9 @@ ul{margin:0;padding:0;list-style:none}
 
 /* ── 标签栏 ────────────────────────────────── */
 .dock{
-  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
-  width:100%;max-width:var(--screen-w);z-index:40;
+  /* GZ-RB-026 底栏贴齐视口左右边缘，宽度自适应，避免任何固定宽度导致偏移 */
+  position:fixed;bottom:0;left:0;right:0;margin:0;
+  width:auto;max-width:none;z-index:40;
 }
 .fab{
   position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);
@@ -436,8 +466,10 @@ ul{margin:0;padding:0;list-style:none}
   display:grid;place-items:center;background:var(--world-800);color:var(--on-green);
   border:1px solid var(--world-700);
   box-shadow:0 12px 28px -8px rgba(22,56,40,.55),0 2px 8px rgba(22,56,40,.25);
-  transition:transform .16s var(--ease),box-shadow .16s var(--ease);
+  transition:transform .16s var(--ease),box-shadow .16s var(--ease),opacity .2s var(--ease);
 }
+/* GZ-RB-047：向下滚动时收起，避免遮挡金额与月份行；回滚：删除 .fab--away 规则与 router 中的滚动监听 */
+.fab--away{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(16px)}
 .fab:active{transform:translateX(-50%) scale(.94)}
 .fab .ic{width:24px;height:24px;background:currentColor}
 .tabbar{
@@ -477,7 +509,8 @@ ul{margin:0;padding:0;list-style:none}
   display:flex;gap:var(--s2);
   box-shadow:0 -6px 20px -12px rgba(22,56,40,.14);
 }
-.actionbar .btn{flex:1}
+/* GZ-RB-001 允许按钮收缩，避免底部操作栏横向溢出；回滚：删除 min-width:0 */
+.actionbar .btn{flex:1;min-width:0}
 .actionbar .btn--icon{flex:0 0 46px;padding:0}
 
 /* ── 图标（品牌 SVG 走 mask，颜色取 currentColor） ── */
@@ -542,7 +575,6 @@ ul{margin:0;padding:0;list-style:none}
 .muted{color:var(--muted)}.ink2{color:var(--ink-2)}
 .hide{display:none !important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.hide-input{position:fixed;left:0;top:0;width:44px;height:44px;opacity:0;pointer-events:none;border:0;margin:0;padding:0}
 .tabular{font-variant-numeric:tabular-nums}
 
 @media (prefers-reduced-motion:reduce){
@@ -568,6 +600,9 @@ ul{margin:0;padding:0;list-style:none}
 @keyframes sweep{0%{transform:translateX(-130%)}55%,100%{transform:translateX(150%)}}
 @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
 @keyframes sheetUp{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
+/* 居中定位面板专用：结束帧必须保留 translateX(-50%)，否则会被 fill-mode 覆盖而右移半屏 */
+/* GZ-RB-026b 去掉动画里的 translateX(-50%)，否则底栏会被左移半宽；回滚：恢复旧关键帧 */
+@keyframes padUp{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes vtIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes vtOut{to{opacity:0;transform:translateY(-6px)}}
@@ -623,7 +658,7 @@ ul{margin:0;padding:0;list-style:none}
 .bar i{transform-origin:left center;animation:barGrow .72s var(--ease-out) both}
 
 /* ── 记一笔：数字键盘自下弹入 + 光标呼吸 ──────────── */
-.pad{animation:sheetUp .34s var(--ease-out) both}
+.pad{animation:padUp .34s var(--ease-out) both}
 .amount .caret{animation:blink 1.05s steps(1,end) infinite}
 
 /* ── 空状态：图形轻浮 ──────────────────────── */
@@ -657,6 +692,7 @@ html[data-privacy="1"] .pj-fig .v,
 html[data-privacy="1"] .accrow .a,
 html[data-privacy="1"] .sc-meta .v,
 html[data-privacy="1"] .est .v,
+html[data-privacy="1"] .daygrp .sum b, /* GZ-RB-022 日汇总纳入隐私遮罩；回滚：删除本行 */
 html[data-privacy="1"] .stat .v{filter:blur(7px);user-select:none}
 
 /* ── 跨页过渡（同源 MPA View Transition，不支持时优雅降级） ── */

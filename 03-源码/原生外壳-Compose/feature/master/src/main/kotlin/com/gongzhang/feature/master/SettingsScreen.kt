@@ -26,6 +26,8 @@ class SettingsViewModel @Inject constructor(private val store: SettingsStore) : 
     fun setHideAmount(v: Boolean) = store.setHideAmount(v)
     fun setReminders(v: Boolean) = store.setReminders(v)
     fun setUnlock(v: Boolean) = store.setUnlock(v)
+    fun setLockMode(v: String) = store.setLockMode(v)
+    fun setLockAppEnabled(v: Boolean) = store.setLockAppEnabled(v)
 }
 
 @Composable
@@ -55,7 +57,22 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             Spacer(Modifier.height(12.dp))
             GzSectionHeader("安全")
             GzCard {
-                SwitchRow("解锁验证", "打开 App 时用指纹/面容验证", s.unlock) { viewModel.setUnlock(it) }
+                /* GZ-RB-027：文案与 WebView 交付版对齐——默认走手机系统锁屏 */
+                SwitchRow("账本锁屏", "打开 App 时验证身份，默认用手机系统锁屏", s.unlock) { viewModel.setUnlock(it) }
+                GzRow(
+                    "验证方式",
+                    when (s.lockMode) {
+                        "APP" -> "仅账本密码"
+                        "BOTH" -> "系统锁屏 + 账本密码"
+                        else -> "系统锁屏（指纹、面容、图案、密码）"
+                    },
+                    when (s.lockMode) {
+                        "APP" -> "仅账本密码"
+                        "BOTH" -> "两者皆可"
+                        else -> "系统锁屏"
+                    },
+                )
+                GzRow("账本密码", if (s.lockAppEnabled) "已设置，可修改" else "未设置；系统锁屏不可用时可用它解锁", if (s.lockAppEnabled) "修改" else "设置")
                 GzRow("回收站保留", "删除后 30 天内可恢复", "30 天")
                 GzRow("快照保留", "本地最多 7 份", "7 份")
             }

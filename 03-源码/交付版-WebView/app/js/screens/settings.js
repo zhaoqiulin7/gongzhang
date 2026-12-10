@@ -26,6 +26,20 @@
         '<div class="s">已允许 · 渠道「款项到期提醒」开启</div></div><span class="badge b-ok">已允许</span></div>' +
         sw('e-clock', '', '每日记账提醒', '每天 20:30 提醒补记当天支出（默认关闭）', 'toggle-daily', !!s.dailyRemind) +
         '</section>';
+
+      /* GZ-RB-028 毛利预警规则：全局默认；项目级覆盖在项目预算页设置 */
+      var ma = s.marginAlert || {};
+      html += '<div class="sec-hd"><div class="sec-t">毛利预警</div><span class="sec-meta">超支与虚高</span></div>';
+      html += '<section class="card">' +
+        sw('bell', 'icb--warn', '开启毛利预警', '成本超支、毛利率跌破下限、人工未结账虚高时，首页与项目页给出提示（默认关闭）', 'toggle-margin-alert', !!ma.enabled) +
+        ruleRow('最低毛利率', 'minMarginPct', [5, 8, 10, 15], ma.minMarginPct, '%') +
+        ruleRow('成本占合同比上限', 'maxCostRatioPct', [80, 90, 100], ma.maxCostRatioPct, '%') +
+        ruleRow('毛利虚高容忍', 'overstatePct', [3, 5, 10], ma.overstatePct, 'pp') +
+        '<div class="sw"><span class="icb">' + U.ic('wallet', 'ic--18') + '</span>' +
+        '<div class="b"><div class="t">可用现金安全垫</div><div class="s">低于该金额时提醒</div></div>' +
+        '<button class="btn btn--sm btn--ghost" type="button" data-act="set-cash-floor">' +
+        (ma.cashFloorCents ? GZ.yuan(ma.cashFloorCents) : '未设置') + '</button></div>' +
+        '</section>';
           html += '<p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s2);line-height:1.8">提醒依赖系统通知与后台权限；国产 ROM 可能延迟。<br>打开 App 时首页待办始终最新，不依赖通知。</p>';
       html += '</main>';
       return { html: html, title: '显示与提醒' };
@@ -39,10 +53,60 @@
       '" data-act="' + act + '" aria-label="' + title + '"></button></div>';
   }
 
+  /* 毛利预警的阈值行：少量预设值 + 分段控件，避免再开一个输入页 */
+  function ruleRow(title, key, opts, cur, unit) {
+    return '<div class="sw"><span class="icb">' + U.ic('gear', 'ic--18') + '</span>' +
+      '<div class="b"><div class="t">' + title + '</div></div>' +
+      '<div class="mini-seg">' + opts.map(function (v) {
+        return '<a href="javascript:void 0" data-act="set-margin-rule" data-key="' + key + '" data-val="' + v +
+          '" class="' + (cur === v ? 'on' : '') + '">' + v + unit + '</a>';
+      }).join('') + '</div></div>';
+  }
+
   GZ.action('toggle-daily', function (el) {
     var s = GZ.store.get().settings;
     s.dailyRemind = !s.dailyRemind; GZ.store.save();
     el.classList.toggle('switch--on', s.dailyRemind);
     el.setAttribute('aria-checked', s.dailyRemind);
+  });
+
+  /* ── GZ-RB-028 毛利预警规则 ── */
+  GZ.action('toggle-margin-alert', function (el) {
+    var s = GZ.store.get().settings;
+    s.marginAlert = s.marginAlert || {};
+    s.marginAlert.enabled = !s.marginAlert.enabled;
+    GZ.store.save();
+    el.classList.toggle('switch--on', s.marginAlert.enabled);
+    el.setAttribute('aria-checked', s.marginAlert.enabled);
+    U.toast(s.marginAlert.enabled ? '毛利预警已开启' : '毛利预警已关闭');
+  });
+
+  GZ.action('set-margin-rule', function (el) {
+    var key = el.getAttribute('data-key');
+    var val = Number(el.getAttribute('data-val'));
+    if (!key || !isFinite(val)) return;
+    var s = GZ.store.get().settings;
+    s.marginAlert = s.marginAlert || {};
+    s.marginAlert[key] = val;
+    GZ.store.save();
+    U.toast('已更新');
+    GZ.reload();
+  });
+
+  GZ.action('set-cash-floor', function () {
+    var s = GZ.store.get().settings;
+    s.marginAlert = s.marginAlert || {};
+    U.prompt({
+      title: '可用现金安全垫（元）',
+      desc: '可用资金低于这个数时，首页给出提醒。填 0 表示不提醒。',
+      value: GZ.centsToInput(s.marginAlert.cashFloorCents || 0),
+      placeholder: '如 5000'
+    }).then(function (v) {
+      if (v == null) return;
+      s.marginAlert.cashFloorCents = GZ.parseYuan(v);
+      GZ.store.save();
+      U.toast('已保存');
+      GZ.reload();
+    });
   });
 })(window);

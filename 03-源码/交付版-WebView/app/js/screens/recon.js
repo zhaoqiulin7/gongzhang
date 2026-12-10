@@ -54,7 +54,7 @@
       html += '<section class="card" style="margin-top:var(--s3);padding:var(--s3) var(--s4)">' +
         '<div class="row" style="gap:var(--s2)"><span class="t12 muted" style="flex-shrink:0">类型</span>' +
         '<div class="chips" style="padding:0;overflow:visible">' + typeChip('ALL', '全部', type) +
-        typeChip('WORKER', '工人', type) + typeChip('CREW', '班组', type) + typeChip('SUPPLIER', '供应商', type) + '</div></div>' +
+        typeChip('WORKER', '工人', type) + typeChip('CREW', '项目负责人', type) + typeChip('SUPPLIER', '供应商', type) + '</div></div>' +
         '<div class="row" style="gap:var(--s2);margin-top:var(--s2)">' +
         '<button class="field-in" type="button" data-act="filter-project" style="flex:0 0 138px;min-height:44px;border:1px solid var(--line);background:var(--surface)"><span class="t14 b6" style="flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + GZ.esc(pid ? ((GZ.store.proj(pid) || {}).short || (GZ.store.proj(pid) || {}).name || '全部项目') : '全部项目') + '</span>' +
         U.ic('chd', 'ic--16') + '</button>' +
@@ -70,10 +70,12 @@
         return '<section class="card cp" id="cp-' + p.id + '" style="margin-top:var(--s3)">' +
           '<div class="cp-hd"><span class="ckbox" aria-hidden="true"></span>' +
           '<div class="grow"><div class="cp-n">' + GZ.esc(p.name.replace(/供销部|有限公司/g, '')) + ' ' +
-          U.badge(p.type === 'WORKER' ? '工人' : p.type === 'CREW' ? '班组' : p.type === 'SUPPLIER' ? '供应商' : '业主', 'b-neutral') + '</div>' +
+          U.badge(p.type === 'WORKER' ? '工人' : p.type === 'CREW' ? '项目负责人' : p.type === 'SUPPLIER' ? '供应商' : '业主', 'b-neutral') + '</div>' +
           '<div class="cp-s">' + sub + '</div></div>' +
           '<div class="cp-amt"><div class="k">未结金额</div><div class="v num ' + (g.payable ? 'minus' : 'plus') + '">' + GZ.yuan(total) + '</div></div>' +
-          '<button class="btn btn--sm btn--ghost" type="button" data-act="dun" data-arg="' + p.id + '" style="flex-shrink:0">催收</button></div>' +
+          (p.type === 'OWNER'
+            ? '<button class="btn btn--sm btn--ghost" type="button" data-act="dun" data-arg="' + p.id + '" style="flex-shrink:0">催收</button>'
+            : '<button class="btn btn--sm btn--ghost" type="button" data-act="settle-party" data-arg="' + p.id + '" style="flex-shrink:0">结清</button>') + '</div>' +
           g.rows.map(function (t) {
             var c = GZ.store.cat(t.category_id) || {};
             var pr = GZ.store.proj(t.project_id);
@@ -201,6 +203,18 @@
     });
   });
 
+  /* 非业主对象按「结清」处理（GZ-RB-011）：工人/班组/供应商不走催收话术 */
+  GZ.action('settle-party', function (el) {
+    var pid = el.getAttribute('data-arg');
+    var rows = GZ.domain.unsettled().filter(function (t) { return t.party_id === pid; });
+    if (!rows.length) { U.toast('没有待结清的往来'); return; }
+    U.confirm({ title: '结清这 ' + rows.length + ' 笔？', desc: '标记为已结清后不再进入对账待办，付款流水不受影响。', ok: '结清' }).then(function (ok) {
+      if (!ok) return;
+      rows.forEach(function (t) { GZ.store.updateTxn(t.id, { settle_state: 'SETTLED', settled_on: GZ.store.today() }); });
+      U.toast('已结清 ' + rows.length + ' 笔');
+      GZ.reload();
+    });
+  });
   GZ.action('dun', function (el) {
     var p = GZ.store.party(el.getAttribute('data-arg'));
     if (!p) return;

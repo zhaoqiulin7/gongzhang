@@ -15,6 +15,23 @@
     return { end: GZ.iso(d), span: GZ.diffDays(GZ.iso(d), start) + 1, excluded: GZ.diffDays(GZ.iso(d), start) + 1 - days };
   }
 
+  /* 日历日排期：工期 N 天即开工日起第 N 个自然日 */
+  function addCalendarDays(start, days) {
+    var d = GZ.parseISO(start);
+    d.setDate(d.getDate() + Math.max(0, days - 1));
+    return { end: GZ.iso(d), span: days, excluded: 0 };
+  }
+
+  function estimate(start, days, workday) {
+    return workday ? addWorkdays(start, days) : addCalendarDays(start, days);
+  }
+
+  function estNote(e, workday) {
+    return workday
+      ? '总日历跨度 <b>' + e.span + ' 天</b>，已自动顺延排除 <b>' + e.excluded + ' 天</b>（周末与法定假期）。'
+      : '按日历日 <b>' + e.span + ' 天</b>计算，不排除周末与法定假期。';
+  }
+
   GZ.screen('project-form', {
     render: function (ctx) {
       var id = ctx.seg[1];
@@ -23,12 +40,19 @@
       if (editing && !p) return { html: U.top({ title: '项目不存在', back: true }) + '<main class="main"><div class="card">' + U.empty('project', '记录不存在或已删除', '', U.btn('返回项目列表', { href: '#/projects', primary: true })) + '</div></main>' };
       var year = GZ.parseISO(GZ.store.today()).getFullYear();
       var nextCode = 'GZ-' + year + '-' + String(GZ.store.get().projects.filter(function (x) { return x.code.indexOf('GZ-' + year) === 0; }).length + 1).padStart(2, '0');
+      /* GZ-RB-021 合同编号：默认按工程代码同规则生成，可自行更改，全库唯一 */
+      var nextContractNo = p ? (p.contract_no || GZ.domain.nextContractNo(year)) : GZ.domain.nextContractNo(year);
+      /* GZ-RB-021 项目负责人指向原「班组」字段（往来对象 CREW），保留自填兜底 */
+      var crews = GZ.store.get().parties.filter(function (x) { return x.type === 'CREW' && !x.deleted_at; });
+      var curManager = p ? (p.manager || '') : '';
+      var curManagerId = p ? (p.manager_party_id || '') : '';
       var title = editing ? '编辑项目档案' : '新建项目建档';
       var status = p ? p.status : 'ACTIVE';
       statusSel = status;
       var start = p ? p.start_on : GZ.store.today();
       var days = p ? p.duration_days : 60;
-      var est = addWorkdays(start, days);
+      var wdInit = !p || !!p.workday_mode;
+      var est = estimate(start, days, wdInit);
 
       var html = U.top({
         variant: 'paper', back: true,
@@ -42,13 +66,27 @@
       html += '<section class="card"><div class="card-hd"><h2>' + U.ic('e-project', 'ic--18') + '工程基本档案</h2>' +
         '<span class="r">必填项按合同填报</span></div><div class="card-bd card-bd--form">' +
         '<div class="field"><label class="field-lb" for="f-name">项目全称 <span class="req">*</span></label>' +
-        '<div class="field-in field-in--lg"><input id="f-name" type="text" value="' + GZ.esc(p ? p.name : '') + '" placeholder="例如：保利天悦 12-201 雅苑全案"></div></div>' +
-        '<div class="two"><div class="field"><label class="field-lb" for="f-code">工程代码</label>' +
-        '<div class="field-in"><input id="f-code" type="text" value="' + (p ? p.code : nextCode) + '" readonly tabindex="-1" style="color:var(--world-700);font-weight:600"><span class="suf" style="color:var(--muted);font-weight:600">自动生成</span></div></div>' +
+        '<div class="field-in field-in--lg"><input id="f-name" type="text" value="' + GZ.esc(p ? p.name : '') + '" placeholder="例如：保利天悦 12-201"></div></div>' +
+        /* GZ-RB-021 工程代码改为隐藏字段：系统生成且用户不可更改 */
+        '<input id="f-code" type="hidden" value="' + GZ.esc(p ? p.code : nextCode) + '">' +
+        '<div class="two">' +
+        '<div class="field"><label class="field-lb" for="f-contract-no">合同编号 <span class="req">*</span></label>' +
+        '<div class="field-in"><input id="f-contract-no" type="text" value="' + GZ.esc(nextContractNo) + '" placeholder="例如：GZ-2026-01">' +
+        '<span class="suf" style="color:var(--muted);font-weight:600">可改</span></div>' +
+        '<div class="field-hint" id="f-contract-no-hint">默认按工程代码规则自动生成，可自行更改；全库唯一。</div></div>' +
         '<div class="field"><label class="field-lb" for="f-manager">项目负责人</label>' +
-        '<div class="field-in"><input id="f-manager" type="text" value="' + GZ.esc(p ? p.manager : GZ.store.get().profile.name) + '"></div></div></div>' +
+        (crews.length
+          ? '<div class="field-in"><select id="f-manager" class="inp">' +
+            crews.map(function (c) {
+              return '<option value="' + c.id + '" data-name="' + GZ.esc(c.name) + '"' + ((curManagerId && curManagerId === c.id) || (!curManagerId && curManager === c.name) ? ' selected' : '') + '>' +
+                GZ.esc(c.name) + (c.trade_id ? '（' + GZ.esc((GZ.store.trade(c.trade_id) || {}).name || '') + '）' : '') + '</option>';
+            }).join('') + '</select></div>' +
+            '<div class="field-hint">来自往来对象中的项目负责人，建档后可调整。</div>'
+          : '<div class="field-in"><input id="f-manager" type="text" value="' + GZ.esc(curManager || GZ.store.get().profile.name) + '" placeholder="填写负责人姓名"></div>' +
+            '<div class="field-hint">尚未登记项目负责人，可先填写姓名。</div>') +
+        '</div></div>' +
         '<div class="field"><label class="field-lb" for="f-addr">施工地点 / 地址</label>' +
-        '<div class="field-in"><input id="f-addr" type="text" value="' + GZ.esc(p ? p.address : '') + '" placeholder="例如：滨江区闻涛路 12 幢 201 室"></div></div>' +
+        '<div class="field-in"><input id="f-addr" type="text" value="' + GZ.esc(p ? p.address : '') + '" placeholder="例如：滨江区闻涛路 12 幢"></div></div>' +
         '</div></section>';
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd"><h2>' + U.ic('tab-me', 'ic--18') + '业主客户信息</h2>' +
@@ -56,7 +94,7 @@
         '<div class="field"><label class="field-lb" for="c-name">业主姓名 <span class="req">*</span></label>' +
         '<div class="field-in"><input id="c-name" type="text" value="' + GZ.esc(p ? p.owner_name : '') + '" placeholder="例如：王先生"></div></div>' +
         '<div class="field"><label class="field-lb" for="c-tel">联系电话 <span class="req">*</span></label>' +
-        '<div class="field-in">' + U.ic('phone', 'ic--18') + '<input id="c-tel" type="tel" value="' + GZ.esc(p ? p.owner_phone : '') + '" placeholder="138 0000 0000"></div></div>' +
+        '<div class="field-in">' + U.ic('phone', 'ic--18') + '<input id="c-tel" type="tel" value="' + GZ.esc(p ? p.owner_phone : '') + '" placeholder="13800000000" style="font-size:var(--t-14)"></div></div>' +
         '</div></div></section>';
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd"><h2>' + U.ic('e-book', 'ic--18') + '合同工程总价</h2>' +
@@ -71,10 +109,11 @@
         (p ? GZ.capital(p.contract_cents) : '待填写') + '</span></div>' +
         '</div></section>';
 
+      /* GZ-RB-007 开工日期改用系统日期选择器；回滚：input type 改回 text */
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd"><h2>' + U.ic('e-clock', 'ic--18') + '施工工期与竣工推算</h2>' +
-        '<span class="r"><span class="badge b-ok">智能跳过节假日</span></span></div><div class="card-bd card-bd--form">' +
+        '<span class="r"><span class="badge ' + (wdInit ? 'b-ok' : 'b-neutral') + '" id="f-wd-badge">' + (wdInit ? '智能跳过节假日' : '按日历日排期') + '</span></span></div><div class="card-bd card-bd--form">' +
         '<div class="two"><div class="field"><label class="field-lb" for="f-start">计划开工日期 <span class="req">*</span></label>' +
-        '<div class="field-in"><input id="f-start" type="text" value="' + start + '">' + U.ic('e-cal', 'ic--18') + '</div></div>' +
+        '<div class="field-in"><input id="f-start" type="date" value="' + start + '">' + U.ic('e-cal', 'ic--18') + '</div></div>' +
         '<div class="field"><label class="field-lb" for="f-days">施工工期（天）<span class="req">*</span></label>' +
         '<div class="field-in"><input id="f-days" type="text" inputmode="numeric" value="' + days + '"><span class="suf">天</span></div></div></div>' +
         '<div style="margin-bottom:var(--s3)"><div class="t12 muted" style="margin-bottom:2px">预设周期</div>' +
@@ -83,10 +122,10 @@
         '</div></div>' +
         '<div class="row" style="justify-content:space-between;align-items:flex-start;padding-top:2px"><div>' +
         '<div class="t14 b6">工作日排期模式</div><div class="t11 muted" style="margin-top:2px">开启后自动规避周六日与中国法定假期</div></div>' +
-        '<span class="switch ' + (!p || p.workday_mode ? 'switch--on' : '') + '" role="switch" id="f-workday" aria-checked="' + (!p || p.workday_mode ? 'true' : 'false') + '"></span></div>' +
+        '<span class="switch ' + (wdInit ? 'switch--on' : '') + '" role="switch" id="f-workday" aria-checked="' + (wdInit ? 'true' : 'false') + '"></span></div>' +
         '<div class="est"><div class="k">' + U.ic('e-clock', 'ic--16') + '系统联动预计竣工日</div>' +
         '<div class="v" id="f-est">' + est.end + '</div>' +
-        '<div class="n" id="f-est-note">总日历跨度 <b>' + est.span + ' 天</b>，已自动顺延排除 <b>' + est.excluded + ' 天</b>（周末与法定假期）。</div></div>' +
+        '<div class="n" id="f-est-note">' + estNote(est, wdInit) + '</div></div>' +
         '</div></section>';
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd"><h2>' + U.ic('e-snaps', 'ic--18') + '工程生命周期与结清风控</h2>' +
@@ -122,20 +161,50 @@
         });
       }
       var days = document.getElementById('f-days'), start = document.getElementById('f-start');
+      var wdEl = document.getElementById('f-workday');
+      /* GZ-RB-021 合同编号：失焦即校验唯一性，重复时提示占用项目 */
+      var cno = document.getElementById('f-contract-no');
+      var cnoHint = document.getElementById('f-contract-no-hint');
+      if (cno) {
+        var selfId = (ctx.seg[1] && ctx.seg[1] !== 'new') ? ctx.seg[1] : null;
+        cno.addEventListener('blur', function () {
+          var v = (cno.value || '').trim();
+          if (!v) {
+            if (cnoHint) { cnoHint.textContent = '默认按工程代码规则自动生成，可自行更改；全库唯一。'; cnoHint.style.color = ''; }
+            return;
+          }
+          var msg = GZ.domain.contractNoConflictMsg(v, selfId);
+          if (cnoHint) {
+            cnoHint.textContent = msg || '默认按工程代码规则自动生成，可自行更改；全库唯一。';
+            cnoHint.style.color = msg ? 'var(--danger, #c0392b)' : '';
+          }
+          if (msg) U.toast(msg, 'err');
+        });
+      }
+      function workdayOn() { return !!(wdEl && wdEl.classList.contains('switch--on')); }
+      function syncWdBits() {
+        var on = workdayOn(), b = document.getElementById('f-wd-badge');
+        if (b) {
+          b.textContent = on ? '智能跳过节假日' : '按日历日排期';
+          b.className = 'badge ' + (on ? 'b-ok' : 'b-neutral');
+        }
+      }
       function updateEst() {
         var n = parseInt(days.value.replace(/[^\d]/g, ''), 10) || 0;
         var s = start.value.replace(/\//g, '-');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !n) return;
-        var e = addWorkdays(s, n);
+        var e = estimate(s, n, workdayOn());
         document.getElementById('f-est').textContent = e.end;
-        document.getElementById('f-est-note').innerHTML = '总日历跨度 <b>' + e.span + ' 天</b>，已自动顺延排除 <b>' + e.excluded + ' 天</b>（周末与法定假期）。';
+        document.getElementById('f-est-note').innerHTML = estNote(e, workdayOn());
       }
       if (days) { days.addEventListener('input', updateEst); start.addEventListener('change', updateEst); }
-      var wd = document.getElementById('f-workday');
-      if (wd) wd.addEventListener('click', function () {
-        wd.classList.toggle('switch--on');
-        wd.setAttribute('aria-checked', wd.classList.contains('switch--on') ? 'true' : 'false');
+      if (wdEl) wdEl.addEventListener('click', function () {
+        wdEl.classList.toggle('switch--on');
+        wdEl.setAttribute('aria-checked', workdayOn() ? 'true' : 'false');
         GZ.haptic(8);
+        syncWdBits();
+        updateEst();
+        U.toast(workdayOn() ? '已开启工作日排期' : '已改为按日历日排期');
       });
     }
   });
@@ -169,8 +238,24 @@
     if (!amount) { GZ.ui.toast('请填写合同金额', 'err'); return; }
     if (/^-/.test(amountRaw)) { GZ.ui.toast('合同金额不能为负数', 'err'); return; }
     if (amount > 99999999999) { GZ.ui.toast('金额超出上限', 'err'); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) { GZ.ui.toast('开工日期格式应为 2025-05-20', 'err'); return; }
+    if (!GZ.isRealDate(start)) { GZ.ui.toast('开工日期无效，请重新选择', 'err'); return; }
     if (!days) { GZ.ui.toast('请填写施工工期', 'err'); return; }
+    /* GZ-RB-021 合同编号：必填 + 全库唯一（重复时指出占用项目） */
+    var contractNo = ((document.getElementById('f-contract-no') || {}).value || '').trim();
+    if (!contractNo) { GZ.ui.toast('请填写合同编号', 'err'); return; }
+    var selfId = id === 'new' ? null : id;
+    var conflictMsg = GZ.domain.contractNoConflictMsg(contractNo, selfId);
+    if (conflictMsg) { GZ.ui.toast(conflictMsg, 'err'); return; }
+    /* GZ-RB-021 项目负责人指向原班组字段：select 取对象名与 id，input 取文本 */
+    var mgrEl = document.getElementById('f-manager');
+    var manager = '', managerPartyId = null;
+    if (mgrEl && mgrEl.tagName === 'SELECT') {
+      var opt = mgrEl.options[mgrEl.selectedIndex];
+      manager = opt ? (opt.getAttribute('data-name') || opt.textContent) : '';
+      managerPartyId = mgrEl.value || null;
+    } else if (mgrEl) {
+      manager = (mgrEl.value || '').trim();
+    }
     var db = GZ.store.get();
     var code;
     if (id === 'new') {
@@ -180,13 +265,14 @@
     } else {
       code = (GZ.store.proj(id) || {}).code;
     }
-    var est = addWorkdays(start, days);
+    var est = estimate(start, days, wd);
     var status = statusSel;
     if (id === 'new') {
       var p = {
-        id: GZ.uid('pj'), code: code,
+        id: GZ.uid('pj'), code: code, contract_no: contractNo,
         name: name, short: name.split(' ').slice(-1)[0], owner_name: owner, owner_phone: phone,
-        address: (document.getElementById('f-addr').value || '').trim(), manager: (document.getElementById('f-manager').value || '').trim(),
+        address: (document.getElementById('f-addr').value || '').trim(),
+        manager: manager, manager_party_id: managerPartyId,
         contract_cents: amount, start_on: start, duration_days: days, workday_mode: wd ? 1 : 0,
         planned_end_on: est.end, status: status, archived_at: null, note: '', deleted_at: null
       };
@@ -207,9 +293,10 @@
       var old = GZ.store.proj(id);
       if (old) {
         Object.assign(old, {
-          name: name, code: code, owner_name: owner, owner_phone: phone,
+          name: name, code: code, contract_no: contractNo,
+          owner_name: owner, owner_phone: phone,
           address: (document.getElementById('f-addr').value || '').trim(),
-          manager: (document.getElementById('f-manager').value || '').trim(),
+          manager: manager, manager_party_id: managerPartyId,
           contract_cents: amount, start_on: start, duration_days: days,
           workday_mode: wd ? 1 : 0, planned_end_on: est.end, status: status
         });

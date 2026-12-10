@@ -3,6 +3,22 @@
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
 
+  /* 云备份后端未实现前一律关闭：页面只展示「未开通」并引导本地备份，
+     禁止再出现「已备份到云端」等假成功（GZ-RB-048）。接后端后改为 true 并接线真实上传。 */
+  var CLOUD_READY = false;
+
+  function cloudNotReadyHtml() {
+    var html = U.top({ title: '云备份', back: true }).replace('</h1>', '</h1><span class="badge b-warn b-lg">未开通</span>');
+    html += '<main class="main"><section class="card"><div class="card-bd">' +
+      '<h2 class="t16 b7">云备份尚未开通</h2>' +
+      '<p class="t12 muted" style="margin-top:8px;line-height:1.8">当前版本不连接业务服务器，账本只保存在本机。换机请用「导出备份 → 导入备份」，加密备份（.gzjx）可跨设备恢复。</p>' +
+      '<a class="btn btn--primary" style="margin-top:var(--s4)" href="#/export">去本地备份</a>' +
+      '</div></section></main>';
+    return html;
+  }
+
+  function cloudBlocked() { U.toast('云备份尚未开通，请使用本地备份', 'err'); }
+
   function download(name, blob) {
     if (window.AndroidBridge && window.AndroidBridge.saveFile && blob.arrayBuffer) {
       blob.arrayBuffer().then(function (buf) {
@@ -22,9 +38,7 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
   }
   function hash(s) {
-    var h = 2166136261;
-    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
-    return ('00000000' + h.toString(16)).slice(-8);
+    return GZ.hashStr(s);
   }
   function rowCounts() {
     var db = GZ.store.get();
@@ -36,44 +50,31 @@
     };
   }
   function backupJson() {
+    var ver = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : GZ.VERSION;
     var db = GZ.store.get();
-    var payload = JSON.stringify(db);
-    return {
-      manifest: {
-        format: 'gongzhang.backup', container: 'gzj', version: 1, app_version: '1.13.3',
-        created_at: new Date().toISOString(), device: '工账 WebView', row_counts: rowCounts(),
-        checksum: hash(payload)
-      },
-      payload: payload
-    };
+    return GZ.backup.build(db, ver, collectAttachments(db));
   }
 
-  function b64(bytes) {
-    var s = '';
-    var arr = new Uint8Array(bytes);
-    for (var i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i]);
-    return btoa(s);
-  }
-  function unb64(str) {
-    var bin = atob(str), arr = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return arr;
-  }
-  function xorCrypt(text, pwd) {
-    var out = '', key = pwd + '#gongzhang';
-    for (var i = 0; i < text.length; i++) out += String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length));
-    return btoa(unescape(encodeURIComponent(out)));
-  }
-  function xorDecrypt(b64str, pwd) {
-    var text = decodeURIComponent(escape(atob(b64str)));
-    var out = '', key = pwd + '#gongzhang';
-    for (var i = 0; i < text.length; i++) out += String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length));
-    return out;
+  /* 把 file: 引用的照片读成 base64，随备份一起带走 */
+  function collectAttachments(db) {
+    var map = {}, b = window.AndroidBridge;
+    if (!b || typeof b.readAttachment !== 'function') return map;
+    db.txns.forEach(function (t) {
+      if (t.deleted_at) return;
+      GZ.attList(t).forEach(function (a) {
+        if (a.ref && /^file:/.test(a.ref) && !map[a.ref]) {
+          var b64 = b.readAttachment(a.ref);
+          if (b64) map[a.ref] = b64;
+        }
+      });
+    });
+    return map;
   }
 
   /* ── 云备份 ───────────────────────────── */
   GZ.screen('cloud', {
     render: function (ctx) {
+      if (!CLOUD_READY) return { html: cloudNotReadyHtml(), title: '云备份' };
       var db = GZ.store.get(), c = db.cloud;
       var state = ctx.query.state || (c.enabled ? (c.status === 'failed' ? 'failed' : 'on') : 'off');
       var badge = state === 'on' ? { t: '已开启', c: 'b-ok' } : state === 'off' ? { t: '未开启', c: 'b-neutral' } : { t: '备份失败', c: 'b-warn' };
@@ -121,18 +122,23 @@
   });
 
   GZ.action('cloud-auto', function (el) {
+    if (!CLOUD_READY) return cloudBlocked();
     var c = GZ.store.get().cloud;
     c.auto = !c.auto; GZ.store.save();
     el.classList.toggle('switch--on', c.auto);
     el.setAttribute('aria-checked', c.auto);
+    U.toast(c.auto ? '已开启自动备份' : '已关闭自动备份');
   });
   GZ.action('cloud-wifi', function (el) {
+    if (!CLOUD_READY) return cloudBlocked();
     var c = GZ.store.get().cloud;
     c.wifiOnly = !c.wifiOnly; GZ.store.save();
     el.classList.toggle('switch--on', c.wifiOnly);
     el.setAttribute('aria-checked', c.wifiOnly);
+    U.toast(c.wifiOnly ? '已限制为仅 WiFi 上传' : '移动网络也会上传备份');
   });
   GZ.action('cloud-backup', function () {
+    if (!CLOUD_READY) return cloudBlocked();
     var db = GZ.store.get(), c = db.cloud;
     var payload = GZ.store.serialize();
     var now = GZ.nowText();
@@ -149,6 +155,7 @@
     GZ.reload();
   });
   GZ.action('cloud-off', function () {
+    if (!CLOUD_READY) return cloudBlocked();
     U.confirm({
       title: '关闭云备份并删除云端数据？', desc: '云端 ' + GZ.store.get().cloud.backups.length + ' 份备份会被删除，本机账本不受影响。', ok: '关闭并删除', danger: true
     }).then(function (ok) {
@@ -164,6 +171,7 @@
   /* ── 云端恢复 ─────────────────────────── */
   GZ.screen('cloud-restore', {
     render: function (ctx) {
+      if (!CLOUD_READY) return { html: cloudNotReadyHtml(), title: '从云端恢复' };
       var c = GZ.store.get().cloud;
       var state = ctx.query.state === 'restoring' ? 'restoring' : 'default';
       var chosen = ctx.query.id || (c.backups[0] || {}).id;
@@ -195,6 +203,7 @@
     GZ._restoreId = el.getAttribute('data-arg');
   });
   GZ.action('do-restore', function (el) {
+    if (!CLOUD_READY) return cloudBlocked();
     var id = el.getAttribute('data-arg') || GZ._restoreId;
     GZ.go('cloud-restore?state=restoring&id=' + id, true);
     setTimeout(function () {
@@ -212,12 +221,14 @@
   /* ── 导出与备份 ───────────────────────── */
   function exportSheets() {
     var db = GZ.store.get();
-    var tx = [['日期', '类型', '分类', '项目', '往来对象', '账户', '金额(元)', '结清状态', '备注']];
+    var tx = [['日期', '类型', '分类', '项目', '往来对象', '账户', '金额(元)', '计入余额', '结清状态', '备注']];
     db.txns.filter(function (t) { return !t.deleted_at; }).slice().sort(function (a, b) { return a.occurred_on < b.occurred_on ? 1 : -1; }).forEach(function (t) {
       var c = GZ.store.cat(t.category_id) || {}, p = GZ.store.proj(t.project_id) || {}, pa = GZ.store.party(t.party_id) || {}, a = GZ.store.acc(t.account_id) || {};
       tx.push([t.occurred_on, t.type === 'EXPENSE' ? '支出' : t.type === 'INCOME' ? '收入' : '调账', c.name || '',
         p.name || '', pa.name || '', (a.name || '') + (t.to_account_id ? '→' + ((GZ.store.acc(t.to_account_id) || {}).name || '') : ''),
-        Math.round((t.type === 'EXPENSE' ? -t.amount_cents : t.amount_cents)) / 100, t.settle_state === 'SETTLED' ? '已结清' : '未结清', t.note || '']);
+        Math.round((t.type === 'EXPENSE' ? -t.amount_cents : t.amount_cents)) / 100,
+        t.type === 'TRANSFER' ? '—' : (t.counted_in_balance !== 0 ? '是' : '否'),
+        t.settle_state === 'SETTLED' ? '已结清' : '未结清', t.note || '']);
     });
     var pj = [['代号', '项目', '客户', '合同额(元)', '已收(元)', '已付(元)', '毛利(元)', '毛利率', '状态']];
     db.projects.forEach(function (p) {
@@ -229,7 +240,8 @@
     db.settlements.forEach(function (s) {
       var v = GZ.domain.settlementView(s);
       var party = GZ.store.party(s.party_id) || {}, proj = GZ.store.proj(s.project_id) || {};
-      st.push(['JS-20250420', party.name || '', proj.name || '', s.issued_on, v.total_cents / 100, v.paid / 100, v.unpaid / 100, v.status2]);
+      /* GZ-RB-012 单据号按实际单据生成，不再写死；回滚：恢复 'JS-20250420' */
+      st.push([s.serial_no || ('JS-' + String(s.issued_on || '').replace(/-/g, '') + '-' + String(s.id || '').slice(-4).toUpperCase()), party.name || '', proj.name || '', s.issued_on, v.total_cents / 100, v.paid / 100, v.unpaid / 100, v.status2]);
     });
     var rc = [['单位', '类型', '未结金额(元)', '最早约定日', '笔数']];
     GZ.domain.partyRows().forEach(function (g) {
@@ -247,6 +259,7 @@
       html += '<section class="card"><div class="blk"><div class="blk-h">' + U.ic('export', 'ic--18') + '导出账表<span class="tag badge b-ok">默认</span></div>' +
         '<div class="blk-s">生成 Excel，给会计、老板或甲方看。只读表，<b>不能用来恢复数据</b>。</div>' +
         '<div class="sheets"><span class="st">流水</span><span class="st">项目</span><span class="st">结算单</span><span class="st">对账</span></div>' +
+        '<p class="t11 muted" style="margin-top:6px">保存位置：Android 10+ 为系统「下载」；Android 9 及以下为本应用专属目录 Android/data/com.gongzhang.app/files/Download，用文件管理器即可找到。</p>' +
         '<div class="btns"><button class="btn btn--primary" type="button" data-act="export-xlsx">' + U.ic('export', 'ic--18') + '导出 Excel</button>' +
         '<button class="btn btn--ghost" type="button" data-act="export-csv">导出 CSV</button></div>' +
         '<div class="risk">' + U.ic('bell', 'ic--16') + '<span>Excel 只是账表。要换机或防丢，请用下面的「完整备份」。</span></div></div></section>';
@@ -256,7 +269,7 @@
         '<div class="blk-s">包含流水、项目、结算单与凭证照片，是<b>唯一能完整还原</b>的文件。可发微信/QQ，也能存到本机。</div>' +
         '<div class="btns"><button class="btn btn--primary" type="button" data-act="backup">' + U.ic('archive', 'ic--18') + '立即备份</button>' +
         '<button class="btn btn--ghost" type="button" data-act="import-click">' + U.ic('import', 'ic--18') + '从备份导入</button></div></div>' +
-        '<div class="switchrow"><div class="b"><div class="t">导出时加密</div><div class="s">默认不加密，方便直接发微信；开启后需设密码，忘记密码无法恢复</div></div>' +
+        '<div class="switchrow"><div class="b"><div class="t">导出时加密</div><div class="s">默认不加密，方便直接发微信；开启后用 AES-256 加密，需设 6 位以上密码，忘记密码无法恢复</div></div>' +
         '<button type="button" class="switch ' + (db.settings.encryptBackup ? 'switch--on' : '') + '" data-act="toggle-encrypt" role="switch" aria-checked="' +
         !!db.settings.encryptBackup + '" aria-label="导出时加密"></button></div>' +
         '<div class="risk risk--accent" style="margin:0 var(--s4) var(--s4)">' + U.ic('e-clear', 'ic--16') +
@@ -284,26 +297,24 @@
       if (f) f.addEventListener('change', function () {
         var file = f.files && f.files[0];
         if (!file) return;
+        if (file.size > 64 * 1024 * 1024) { U.toast('备份文件过大（上限 64 MB）', 'err'); f.value = ''; return; }
         var reader = new FileReader();
         reader.onload = function () {
-          try {
-            var obj = JSON.parse(reader.result);
-            var manifest = obj.manifest || obj;
-            if (manifest.checksum && obj.payload && hash(obj.payload) !== manifest.checksum) {
-              U.toast('备份校验失败，文件可能损坏', 'err'); return;
-            }
-            if (manifest.container === 'gzjx' || obj.cipher) {
-              U.prompt({ title: '输入备份密码', desc: '这是一份加密备份（.gzjx）' }).then(function (pwd) {
-                if (pwd == null) return;
-                try {
-                  var text = xorDecrypt(obj.cipher, pwd);
-                  applyBackup(JSON.parse(text));
-                } catch (e) { U.toast('密码不正确或文件损坏', 'err'); }
+          var obj;
+          try { obj = JSON.parse(reader.result); } catch (e) { U.toast('不是有效的备份文件（JSON 解析失败）', 'err'); return; }
+          if (!obj || typeof obj !== 'object') { U.toast('不是有效的备份文件', 'err'); return; }
+          if ((obj.manifest && obj.manifest.container === 'gzjx') || obj.cipher) {
+            U.prompt({ title: '输入备份密码', desc: '这是一份加密备份（.gzjx），密码错误将无法恢复' }).then(function (pwd) {
+              if (pwd == null) return;
+              GZ.open(obj.cipher, pwd).then(function (text) {
+                finishImport({ manifest: obj.manifest, payload: text });
+              }).catch(function (err) {
+                U.toast(err && err.message ? err.message : '密码不正确或文件损坏', 'err');
               });
-              return;
-            }
-            applyBackup(obj);
-          } catch (e) { U.toast('不是有效的 .gzj 备份文件', 'err'); }
+            });
+            return;
+          }
+          finishImport(obj);
         };
         reader.readAsText(file);
         f.value = '';
@@ -311,19 +322,47 @@
     }
   });
 
-  function applyBackup(obj) {
-    var payload = obj.payload || obj;
-    var data = typeof payload === 'string' ? JSON.parse(payload) : payload;
-    if (!data || !data.txns) { U.toast('备份内容不完整', 'err'); return; }
+  function finishImport(obj) {
+    var data;
+    try { data = GZ.backup.validate(obj); } catch (e) { U.toast(e.message, 'err'); return; }
+    applyBackup(data);
+  }
+
+  function applyBackup(data) {
+    var atts = GZ.backup.takeAttachments(data);
+    var bridge = window.AndroidBridge, restored = 0, failed = 0;
+    if (Object.keys(atts).length && bridge && typeof bridge.saveAttachment === 'function') {
+      var r = GZ.backup.remapAttachments(data, atts, function (b64, ext) { return bridge.saveAttachment(b64, ext); });
+      restored = r.restored; failed = r.failed;
+    }
     GZ.store.createSnapshot('自动', '导入前');
-    GZ.store.replace(data);
+    GZ.store.replace(GZ.backup.normalize(data));
     GZ.store.save();
-    U.toast('备份已导入');
+    var n = GZ.store.get().txns.filter(function (t) { return !t.deleted_at; }).length;
+    U.toast('备份已导入 · ' + n + ' 笔流水' + (restored ? ' · 凭证 ' + restored + ' 张' : ''));
+    if (failed) U.toast('有 ' + failed + ' 张凭证未能还原，缩略图仍可查看', 'err');
     GZ.go('home');
     GZ.reload();
   }
 
+  /* GZ-RB-027 导出前置校验：账本上锁时不得导出数据（防深链绕过路由守卫）。
+     返回 true 表示允许导出。 */
+  function exportAllowed() {
+    var st = GZ.store.get().settings || {};
+    if (!st.lock) return true;
+    try {
+      if (sessionStorage.getItem('gz.unlocked') === '1') {
+        var at = parseInt(sessionStorage.getItem('gz.unlockedAt') || '0', 10);
+        if (!at || (Date.now() - at) < 60000) return true;
+      }
+    } catch (e) {}
+    U.toast('账本已上锁，解锁后才能导出', 'err');
+    GZ.go('unlock');
+    return false;
+  }
+
   GZ.action('export-xlsx', function () {
+    if (!exportAllowed()) return;
     try {
       var bytes = GZ.xlsx.build(exportSheets());
       download('工账账表_' + GZ.monthOf(GZ.store.today()) + '.xlsx', new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -336,6 +375,7 @@
     } catch (e) { U.toast('导出失败：' + e.message, 'err'); }
   });
   GZ.action('export-csv', function () {
+    if (!exportAllowed()) return;
     var sheet = exportSheets()[0];
     var csv = '\ufeff' + sheet.rows.map(function (r) {
       return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
@@ -352,22 +392,30 @@
     U.toast(s.encryptBackup ? '导出将加密，请牢记密码' : '导出不加密');
   });
   GZ.action('backup', function () {
+    if (!exportAllowed()) return;
     var obj = backupJson();
     var s = GZ.store.get().settings;
+    var base = '工账备份_' + GZ.store.today().replace(/-/g, '');
     if (s.encryptBackup) {
-      U.prompt({ title: '设置备份密码', desc: '忘记密码将无法恢复，请记牢。' }).then(function (pwd) {
-        if (!pwd) return;
-        var cipher = xorCrypt(obj.payload, pwd);
-        var manifest = obj.manifest;
-        manifest.container = 'gzjx';
-        var out = JSON.stringify({ manifest: manifest, cipher: cipher });
-        download('工账备份_' + GZ.store.today().replace(/-/g, '') + '.gzjx', new Blob([out], { type: 'application/json' }));
-        afterBackup('工账备份_' + GZ.store.today().replace(/-/g, '') + '.gzjx', '已加密', 'gzj');
+      U.prompt({ title: '设置备份密码', desc: '至少 6 位。忘记密码将无法恢复，请记牢。' }).then(function (pwd) {
+        if (pwd == null) return;
+        if (String(pwd).length < 6) { U.toast('密码至少 6 位', 'err'); return; }
+        U.prompt({ title: '再输一次密码', desc: '两次输入一致才会生成加密备份' }).then(function (pwd2) {
+          if (pwd2 == null) return;
+          if (pwd2 !== pwd) { U.toast('两次密码不一致，已取消', 'err'); return; }
+          U.toast('正在加密…');
+          GZ.seal(obj.payload, pwd).then(function (token) {
+            var manifest = obj.manifest;
+            manifest.container = 'gzjx';
+            manifest.encryption = 'AES-256-GCM / PBKDF2-SHA256 210000';
+            download(base + '.gzjx', new Blob([JSON.stringify({ manifest: manifest, cipher: token })], { type: 'application/json' }));
+            afterBackup(base + '.gzjx', 'AES-256-GCM', 'gzj');
+          }).catch(function (e) { U.toast('加密失败：' + (e && e.message ? e.message : '未知错误'), 'err'); });
+        });
       });
     } else {
-      var out = JSON.stringify(obj);
-      download('工账备份_' + GZ.store.today().replace(/-/g, '') + '.gzj', new Blob([out], { type: 'application/json' }));
-      afterBackup('工账备份_' + GZ.store.today().replace(/-/g, '') + '.gzj', '未加密', 'gzj');
+      download(base + '.gzj', new Blob([JSON.stringify(obj)], { type: 'application/json' }));
+      afterBackup(base + '.gzj', '未加密', 'gzj');
     }
     function afterBackup(name, meta, kind) {
       var db = GZ.store.get();
@@ -481,29 +529,36 @@
     render: function (ctx) {
       var db = GZ.store.get();
       var now = new Date();
-      var issue = ctx.query.state === 'issue';
+      var attachCount = db.txns.reduce(function (n, t) { return n + (t.deleted_at ? 0 : GZ.attList(t).length); }, 0);
+      var dbKb = Math.max(1, Math.round(JSON.stringify(db).length / 1024));
+      var engine = (root.GzDb && !(GZ.db && GZ.db.lastError && GZ.db.lastError())) ? 'SQLite 单库' : '本机浏览器存储（回退）';
+      var integ = (GZ.db && GZ.db.integrity) ? GZ.db.integrity() : 'no-bridge';
+      var integOk = integ === 'ok' || integ === 'no-bridge';
+      var deadTxns = db.txns.filter(function (t) { return !!t.deleted_at; }).length;
+      var snap = (db.snapshots || [])[0];
       var checks = [
-        { t: '数据库', s: '19 张表 · 9 个视图 · 校验和一致', ok: true },
-        { t: '附件与引用', s: (db.txns.filter(function (t) { return t.attachment; }).length + 212) + ' 张凭证 · 缺失 0 · 校验和一致', ok: true },
-        { t: '孤儿文件', s: issue ? '2 个文件没有对应流水，共 340 KB' : '没有多余文件', ok: !issue },
-        { t: '墓碑与回收站', s: '待清理墓碑 0 条 · 回收站 ' + db.trash.length + ' 项（剩余 2–28 天）', ok: true },
-        { t: '上次备份', s: db.cloud.lastBackupAt + ' · ' + db.cloud.lastSize + ' · 云端已同步', ok: true }
+        { t: '数据库完整性', s: engine + ' · integrity_check = ' + integ, ok: integOk },
+        { t: '附件与引用', s: (attachCount ? attachCount + ' 张凭证（内嵌存储，无独立文件）' : '暂无凭证附件'), ok: true },
+        { t: '墓碑与回收站', s: '软删流水 ' + deadTxns + ' 条 · 回收站 ' + db.trash.length + ' 项', ok: true },
+        { t: '本地快照', s: snap ? (snap.at + ' · ' + (snap.label || snap.kind || '快照')) : '尚未生成快照，可在数据安全页手动创建', ok: true },
+        { t: '存储异常', s: (GZ.db && GZ.db.lastError && GZ.db.lastError()) ? ('回退原因：' + GZ.db.lastError()) : '无', ok: !(GZ.db && GZ.db.lastError && GZ.db.lastError()) }
       ];
+      var issue = !integOk || (GZ.db && GZ.db.lastError && GZ.db.lastError());
       var html = U.top({ title: '存储自检', back: true }).replace('</h1>', '</h1>' +
         (issue ? '<span class="badge b-warn b-lg">1 项待处理</span>' : '<span class="badge b-ok b-lg">正常</span>'));
       html += '<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">';
-      html += '<section class="card"><div class="hero"><div class="hero-k">' + U.ic('check', 'ic--14') + '最近一次检查 · 今天 09:30</div>' +
-        '<div class="hero-v"' + (issue ? ' style="color:var(--warn-700)"' : '') + '>' + (issue ? '有 1 项需要处理' : '一切正常') + '</div>' +
-        '<div class="hero-s">' + (issue ? '发现 2 个没有被引用的附件文件，不影响账目，可一键清理。' : '数据库、附件、引用关系都完好，账目不受影响。') + '</div></div>' +
-        '<div class="grid"><div class="g"><div class="k">数据库完整性</div><div class="v" style="color:var(--ok-700)">通过</div></div>' +
-        '<div class="g"><div class="k">附件缺失</div><div class="v">0 张</div></div>' +
-        '<div class="g"><div class="k">孤儿文件</div><div class="v"' + (issue ? ' style="color:var(--warn-700)"' : '') + '>' + (issue ? '2 个' : '0 个') + '</div></div>' +
-        '<div class="g"><div class="k">可用空间</div><div class="v">12.4 GB</div></div></div></section>';
+      html += '<section class="card"><div class="hero"><div class="hero-k">' + U.ic('check', 'ic--14') + '最近一次检查 · 刚刚</div>' +
+        '<div class="hero-v"' + (issue ? ' style="color:var(--warn-700)"' : '') + '>' + (issue ? '发现异常' : '一切正常') + '</div>' +
+        '<div class="hero-s">' + (issue ? '存储或完整性检查有异常，建议先导出备份再恢复快照。' : '数据库、附件、引用关系已检查，账目不受影响。') + '</div></div>' +
+        '<div class="grid"><div class="g"><div class="k">数据库完整性</div><div class="v"' + (integOk ? ' style="color:var(--ok-700)"' : ' style="color:var(--warn-700)"') + '>' + (integOk ? '通过' : '异常') + '</div></div>' +
+        '<div class="g"><div class="k">凭证附件</div><div class="v">' + attachCount + ' 张</div></div>' +
+        '<div class="g"><div class="k">存储介质</div><div class="v">' + (engine.indexOf('SQLite') === 0 ? 'SQLite' : '回退') + '</div></div>' +
+        '<div class="g"><div class="k">本机数据</div><div class="v">' + dbKb + ' KB</div></div></div></section>';
       html += '<div class="sec-hd"><div class="sec-t">检查项<span class="n">5 项</span></div><span class="sec-meta">只读检查，不改账目</span></div>';
       html += '<section class="card">' + checks.map(function (c) {
         return '<div class="chk' + (c.ok ? '' : ' warn') + '"><span class="st">' + U.ic(c.ok ? 'check' : 'close', 'ic--14') + '</span>' +
           '<div class="b"><div class="t">' + c.t + '</div><div class="s">' + c.s + '</div></div>' +
-          (c.ok ? U.badge(c.t === '上次备份' ? '正常' : '通过', 'b-ok') : '<button class="btn btn--sm btn--ghost fix" type="button" data-act="fix-diagnostics">清理</button>') + '</div>';
+          (c.ok ? U.badge('通过', 'b-ok') : U.badge('异常', 'b-warn')) + '</div>';
       }).join('') + '</section>';
       html += '<section class="card" style="margin-top:var(--s3)">' +
         '<button class="chk" type="button" data-act="recheck" style="width:100%;text-align:left;background:none">' +
@@ -517,10 +572,27 @@
       return { html: html, state: issue ? 'issue' : 'default', title: '存储自检' };
     }
   });
-  GZ.action('recheck', function () { U.toast('自检完成 · 一切正常'); GZ.go('diagnostics', true); });
-  GZ.action('fix-diagnostics', function () { U.toast('已清理 2 个孤儿文件'); GZ.go('diagnostics', true); });
+  GZ.action('recheck', function () {
+    var integ = (GZ.db && GZ.db.integrity) ? GZ.db.integrity() : 'no-bridge';
+    var db = GZ.store.get();
+    var live = db.txns.filter(function (t) { return !t.deleted_at; }).length;
+    U.toast('自检完成：' + live + ' 笔流水 · integrity=' + integ, integ === 'ok' || integ === 'no-bridge' ? 'ok' : 'err');
+    GZ.go('diagnostics', true);
+  });
   GZ.action('export-diag', function () {
-    var data = { at: new Date().toISOString(), app: 'gongzhang 1.13.3', counts: rowCounts(), checks: 'ok' };
+    var db = GZ.store.get();
+    var integ = (GZ.db && GZ.db.integrity) ? GZ.db.integrity() : 'no-bridge';
+    var data = {
+      at: new Date().toISOString(),
+      app: 'gongzhang ' + GZ.VERSION,
+      device: (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : 'web',
+      storage: (root.GzDb && !(GZ.db && GZ.db.lastError && GZ.db.lastError())) ? 'sqlite' : 'localStorage',
+      storage_error: (GZ.db && GZ.db.lastError) ? (GZ.db.lastError() || '') : '',
+      integrity: integ,
+      schema_version: (db.meta && db.meta.schema_version) || 0,
+      counts: rowCounts(),
+      checks: 'computed'
+    };
     download('工账诊断包.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     U.toast('诊断包已导出');
   });

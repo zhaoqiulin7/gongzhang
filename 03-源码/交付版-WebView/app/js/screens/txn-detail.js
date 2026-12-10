@@ -19,13 +19,16 @@
         (t.review_state === 'PENDING' ? '待确认' : t.settle_state === 'SETTLED' ? '已结清' : '未结清');
       var stateCls = t.type === 'TRANSFER' ? 'b-transfer' : t.review_state === 'PENDING' ? 'b-warn' : t.settle_state === 'SETTLED' ? 'b-ok' : 'b-warn';
 
-      var html = U.top({ title: '流水详情', back: true, right: '<button class="back" type="button" data-act="txn-share" data-arg="' + t.id + '" aria-label="分享这笔流水">' + U.ic('copy', 'ic--22') + '</button>' });
+      /* GZ-RB-006 移除鸡肋的分享入口；回滚：恢复上一提交中带 data-act="txn-share" 的 U.top 调用与动作 */
+      var atts = GZ.attList(t);
+      if (!atts.length && t.id === 't16') atts = [{ ref: 'assets/img/voucher-1.jpg', thumb: 'assets/img/voucher-1.jpg' }];
+      var html = U.top({ title: '流水详情', back: true });
       html += '<main class="main main--withdock">';
 
       html += '<section class="card"><div class="amtcard"><div class="ac-top">' +
         '<span class="badge ' + (isExp ? 'b-accent' : isInc ? 'b-ok' : 'b-transfer') + ' b-lg">' + typeText + '</span>' +
         '<span class="ac-cat">' + GZ.esc(c.name || '') + '</span>' +
-        '<span class="badge b-neutral" style="margin-left:auto">' + (t.counted_in_balance ? '计入余额' : '不计余额') + '</span>' +
+        '<span class="badge b-neutral" style="margin-left:auto">' + (isTr ? '账户调账' : (t.counted_in_balance ? '计入余额' : '不计余额')) + '</span>' +
         '<span class="badge ' + stateCls + '">' + stateText + '</span></div>' +
         '<div class="ac-k">交易金额</div>' +
         '<div class="ac-v ' + (isExp ? 'minus' : isInc ? 'plus' : '') + '">' + sign + GZ.yuan(t.amount_cents) + '</div>' +
@@ -34,11 +37,11 @@
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd">' +
         '<h2>' + U.ic('check', 'ic--18') + '现场核账与结算控制</h2><span class="r">优化不改账 · 实时联动</span></div>' +
-        '<div class="ckrow"><div class="b"><div class="t">确认计入现金余额 <span class="badge ' +
+        (isTr ? '' : '<div class="ckrow"><div class="b"><div class="t">确认计入现金余额 <span class="badge ' +
         (t.counted_in_balance ? 'b-ok' : 'b-warn') + '">' + (t.counted_in_balance ? '已计入' : '不计入') + '</span></div>' +
-        '<div class="s">已确认计入工程现金账本，纳入期末结余统计</div></div>' +
+        '<div class="s">计入后参与余额、月结与对账待办；关闭则该笔只留档，不进任何合计</div></div>' +
         '<button type="button" class="switch ' + (t.counted_in_balance ? 'switch--on' : '') + '" data-act="toggle-counted" data-arg="' + t.id +
-        '" role="switch" aria-checked="' + !!t.counted_in_balance + '" aria-label="确认计入现金余额" style="margin-top:2px"></button></div>' +
+        '" role="switch" aria-checked="' + !!t.counted_in_balance + '" aria-label="确认计入现金余额" style="margin-top:2px"></button></div>') +
         (isTr ? '' : '<div class="ckrow"><div class="b"><div class="t">往来款结清状态 <span class="badge ' + stateCls + '">' +
           (t.review_state === 'PENDING' ? '待确认' : t.settle_state === 'SETTLED' ? '已结清' : '未结清待对账') + '</span></div>' +
           '<div class="s">' + (t.settle_state === 'SETTLED' ? '资金已结清，不再进入对账待办' : '计入对账单［未结应收 / 应付］，可在对账页批量处理') + '</div></div>' +
@@ -51,7 +54,7 @@
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd">' +
         '<h2>' + U.ic('e-book', 'ic--18') + '单据明细字段</h2><span class="r">建单 ' + GZ.nowText(new Date(t.created_at || Date.now())).slice(0, 16) + '</span></div>' +
         '<div class="card-bd--flush">' +
-        kv('tab-me', '往来对象', (party ? GZ.esc(party.name) + U.badge(party.type === 'WORKER' ? '工人' : party.type === 'CREW' ? '班组' : party.type === 'SUPPLIER' ? '供应商' : '业主', 'b-neutral') : '—')) +
+        kv('tab-me', '往来对象', (party ? GZ.esc(party.name) + U.badge(party.type === 'WORKER' ? '工人' : party.type === 'CREW' ? '项目负责人' : party.type === 'SUPPLIER' ? '供应商' : '业主', 'b-neutral') : '—')) +
         kv('copy', '收支分类', GZ.esc(c.name || '')) +
         kv('export', isTr ? '转出账户' : '结算账户', GZ.esc(acc ? acc.name : '—') + (isTr ? ' → ' + GZ.esc(to ? to.name : '') : '')) +
         (p ? '<a class="kv" href="#/project/' + p.id + '"><span class="k">' + U.ic('e-project', 'ic--16') + '归属项目</span>' +
@@ -65,9 +68,11 @@
 
       html += '<section class="card" style="margin-top:var(--s3)"><div class="card-hd">' +
         '<h2>' + U.ic('camera', 'ic--18') + '单据凭证照片</h2><button class="linkbtn" type="button" data-act="view-txn-voucher" data-arg="' + t.id + '">全屏比对' + U.ic('chr-s', 'ic--14') + '</button></div>' +
-        '<div style="padding:0 var(--s4) var(--s4)">' + (t.attachment || t.id === 't16'
-          ? '<button class="vouch vouch--tap" type="button" data-act="view-txn-voucher" data-arg="' + t.id + '"><img src="' + (t.attachment || 'assets/img/voucher-1.jpg') + '" alt="现场凭证照片">' +
-            '<span class="vtag">现场纸质单据留底 · 1 份</span><span class="vmore">查看原图</span></button>'
+        '<div style="padding:0 var(--s4) var(--s4)">' + (atts.length
+          ? '<div class="vouch-grid vouch-grid--detail">' + atts.map(function (a, i) {
+              var src = a.thumb || (/^(data:|assets\/)/.test(a.ref || '') ? a.ref : 'assets/img/voucher-1.jpg');
+              return '<button class="vouch-mini" type="button" data-act="view-txn-voucher" data-arg="' + t.id + '" data-idx="' + i + '"><img src="' + src + '" alt="凭证 ' + (i + 1) + '"></button>';
+            }).join('') + '</div><div class="vtag" style="margin-top:8px">现场纸质单据留底 · ' + atts.length + ' 份 · 点击查看原图</div>'
           : '<a class="vouch vouch--empty" href="#/entry?edit=' + t.id + '">暂无凭证 · 点击补拍</a>') +
         '</div></section>';
 
@@ -87,7 +92,7 @@
 
   GZ.action('toggle-counted', function (el) {
     var t = GZ.store.txn(el.getAttribute('data-arg'));
-    if (!t) return;
+    if (!t || t.type === 'TRANSFER') return;
     GZ.store.updateTxn(t.id, { counted_in_balance: t.counted_in_balance ? 0 : 1 });
     GZ.ui.toast(t.counted_in_balance ? '已不计入现金余额' : '已计入现金余额');
     GZ.reload();
@@ -116,16 +121,14 @@
       GZ.go('ledger', true);
     });
   });
-  GZ.action('txn-share', function (el) {
-    var t = GZ.store.txn(el.getAttribute('data-arg'));
-    if (!t) return;
-    var txt = (GZ.store.cat(t.category_id) || {}).name + ' ' + GZ.signed(t.amount_cents, t.type) + ' ' + t.occurred_on + ' ' + (t.note || '');
-    try { navigator.clipboard.writeText(txt); U.toast('流水摘要已复制'); } catch (e) { U.toast('复制失败', 'err'); }
-  });
 })(window);
 
 
   GZ.action('view-txn-voucher', function (el) {
     var t = GZ.store.txn(el.getAttribute('data-arg'));
-    GZ.ui.viewPhoto((t && t.attachment) || 'assets/img/voucher-1.jpg');
+    var list = GZ.attList(t);
+    if (!list.length && t && t.id === 't16') list = [{ ref: 'assets/img/voucher-1.jpg' }];
+    var idx = parseInt(el.getAttribute('data-idx'), 10) || 0;
+    var ref = (list[idx] || list[0] || {}).ref || 'assets/img/voucher-1.jpg';
+    GZ.attSrc(ref).then(GZ.ui.viewPhoto).catch(function (e) { GZ.ui.toast(e.message || '凭证打不开', 'err'); });
   });

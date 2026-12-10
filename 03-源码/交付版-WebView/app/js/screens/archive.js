@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
-  var TYPE_LABEL = { WORKER: '工人', CREW: '班组', SUPPLIER: '供应商', OWNER: '业主', OTHER: '其他' };
+  var TYPE_LABEL = { WORKER: '工人', CREW: '项目负责人', SUPPLIER: '供应商', OWNER: '业主', OTHER: '其他' };
 
   /* ── 往来对象 ───────────────────────────── */
   GZ.screen('parties', {
@@ -17,7 +17,7 @@
         return (p.name + ' ' + (p.phone || '') + ' ' + (p.note || '')).toLowerCase().indexOf(q) >= 0;
       });
       var groups = [
-        { key: 'WORKERS', label: '工人 / 班组', types: ['WORKER', 'CREW'] },
+        { key: 'WORKERS', label: '工人 / 项目负责人', types: ['WORKER', 'CREW'] },
         { key: 'SUPPLIER', label: '供应商', types: ['SUPPLIER'] },
         { key: 'OWNER', label: '业主', types: ['OWNER'] }
       ];
@@ -33,7 +33,7 @@
       html += '<div class="srch only-data"><i class="ic ic--18 ic-search" style="color:var(--muted)"></i>' +
         '<input id="pt-search" type="search" value="' + GZ.esc(ctx.query.q || '') + '" placeholder="搜姓名、单位、电话" aria-label="搜索往来对象"></div>';
       html += '<div class="chips only-data">' + chip('ALL', '全部', counts.ALL, type) +
-        chip('WORKER', '工人', counts.WORKER, type) + chip('CREW', '班组', counts.CREW, type) +
+        chip('WORKER', '工人', counts.WORKER, type) + chip('CREW', '项目负责人', counts.CREW, type) +
         chip('SUPPLIER', '供应商', counts.SUPPLIER, type) + chip('OWNER', '业主', counts.OWNER, type) + '</div>';
       html += '<div class="only-data">' + groups.map(function (g) {
         var arr = list.filter(function (p) { return g.types.indexOf(p.type) >= 0; });
@@ -84,8 +84,9 @@
       var type = p ? p.type : 'WORKER';
       var txnCount = p ? GZ.store.get().txns.filter(function (t) { return t.party_id === p.id && !t.deleted_at; }).length : 0;
       var unsettled = p ? GZ.domain.unsettled().filter(function (t) { return t.party_id === p.id; }).reduce(function (s, t) { return s + t.amount_cents; }, 0) : 0;
-      var book = p ? GZ.store.get().priceBooks.filter(function (b) { return b.party_id === p.id; })[0] : null;
-      var items = book ? GZ.store.get().priceItems.filter(function (i) { return i.book_id === book.id; }).length : 0;
+      var book = p ? GZ.store.defaultBookOf(p.id) : null;
+      var books = p ? GZ.store.booksOf(p.id) : [];
+      var items = book ? GZ.store.itemsOfBook(book.id).length : 0;
 
       var html = '<div class="top top--paper"><div class="statusbar" aria-hidden="true"></div>' +
         '<header class="appbar"><button class="back" type="button" data-back aria-label="返回">' + U.ic('back', 'ic--24') + '</button>' +
@@ -95,28 +96,33 @@
       html += '<main class="main main--withdock">';
       html += '<section class="card"><div class="card-bd">' +
         '<div class="field"><label class="field-lb">对象类型 <span class="req">*</span></label><div class="types">' +
-        [['WORKER', '工人'], ['CREW', '班组'], ['SUPPLIER', '供应商'], ['OWNER', '业主']].map(function (x) {
+        [['WORKER', '工人'], ['CREW', '项目负责人'], ['SUPPLIER', '供应商'], ['OWNER', '业主']].map(function (x) {
           return '<button class="type' + (type === x[0] ? ' type--on' : '') + '" type="button" data-act="set-type" data-arg="' + x[0] + '">' + x[1] + '</button>';
         }).join('') + '</div></div>' +
         '<div class="field"><label class="field-lb" for="f-name">姓名 / 单位 <span class="req">*</span></label>' +
         '<div class="field-in field-in--lg"><input id="f-name" type="text" value="' + GZ.esc(p ? p.name : '') + '"></div></div>' +
         '<div class="field"><label class="field-lb" for="f-tel">电话</label>' +
         '<div class="field-in">' + U.ic('phone', 'ic--18') + '<input id="f-tel" type="tel" value="' + GZ.esc(p ? p.phone : '') + '"></div></div>' +
-        '<div class="field"><label class="field-lb">工种</label>' +
-        '<div class="chips" style="padding:0;gap:6px;flex-wrap:wrap;overflow:visible">' +
-        GZ.store.get().trades.filter(function (t) { return t.active; }).map(function (t) {
-          return '<button class="chip' + (p && p.trade_id === t.id ? ' chip--on' : '') + '" type="button" data-act="set-trade" data-arg="' + t.id + '">' + t.name + '</button>';
-        }).join('') + '</div></div>' +
-        '<div class="field" style="margin-bottom:0"><label class="field-lb" for="f-book">专属单价体系</label>' +
-        '<div class="field-in"><select id="f-book">' +
-        '<option value="__new">新建「' + GZ.esc(p ? p.name : '本对象') + '」专属单价体系</option>' +
-        GZ.store.get().priceBooks.filter(function (b) { return !b.deleted_at; }).map(function (b) {
-          return '<option value="' + b.id + '"' + (book && book.id === b.id ? ' selected' : '') + '>' + GZ.esc(b.name) + ' · ' + (b.trade_id ? GZ.esc((GZ.store.get().trades.filter(function(t){return t.id===b.trade_id;})[0]||{}).name || '') : '通用') + '</option>';
-        }).join('') + '</select></div>' +
-        '<p class="t11 muted" style="margin-top:6px;line-height:1.6">每个工人/班组/供应商可绑定不同单价体系；新建对象默认创建专属体系，之后在「单价体系」里维护条目。</p></div>' +
+        /* GZ-RB-014 业主不显示工种/单价；供应商用“报价体系”文案。回滚：恢复无条件渲染 */
+        (type === 'OWNER'
+          ? '<div class="field" style="margin-bottom:0"><label class="field-lb">业主档案</label>' +
+            '<p class="t11 muted" style="margin-top:6px;line-height:1.6">业主不参与工种与单价体系；结算以项目合同与节点款为准。</p></div>'
+          : '<div class="field"><label class="field-lb">工种</label>' +
+            '<div class="chips" style="padding:0;gap:6px;flex-wrap:wrap;overflow:visible">' +
+            GZ.store.get().trades.filter(function (t) { return t.active; }).map(function (t) {
+              return '<button class="chip' + (p && p.trade_id === t.id ? ' chip--on' : '') + '" type="button" data-act="set-trade" data-arg="' + t.id + '">' + t.name + '</button>';
+            }).join('') + '</div></div>' +
+            '<div class="field" style="margin-bottom:0"><label class="field-lb" for="f-book">' + (type === 'SUPPLIER' ? '供应商报价体系' : '专属单价体系') + '</label>' +
+            '<div class="field-in"><select id="f-book">' +
+            '<option value="__new"' + (!book ? ' selected' : '') + '>新建「' + GZ.esc(p ? p.name : '本对象') + '」' + (type === 'SUPPLIER' ? '报价体系' : '专属单价体系') + '</option>' +
+            books.map(function (b) {
+              return '<option value="' + b.id + '"' + (book && book.id === b.id ? ' selected' : '') + '>' +
+                GZ.esc(b.name) + (b.is_default ? '（默认）' : '') + ' · ' + GZ.store.itemsOfBook(b.id).length + ' 项</option>';
+            }).join('') + '</select></div>' +
+            '<p class="t11 muted" style="margin-top:6px;line-height:1.6">' + (type === 'SUPPLIER' ? '供应商可绑定报价体系，结算单按报价带价。' : '每个工人/项目负责人可绑定不同单价体系；结算建单时按这个对象的体系自动带价。') + '</p></div>') +
         '</div></section>';
 
-      html += '<section class="card" style="margin-top:var(--s3)"><a class="linkrow" href="#/pricebook/' + (book ? book.id : 'pb1') + '">' +
+      html += '<section class="card" style="margin-top:var(--s3)"><a class="linkrow" href="#/pricebook/' + (book ? book.id : '') + '">' +
         '<span class="icbox">' + U.ic('e-book', 'ic--18') + '</span><div class="grow"><div class="t">单价体系</div>' +
         '<div class="s">' + (book ? GZ.esc(book.name) + ' · ' + items + ' 项 · 结算单自动带价' : '还没有单价体系，点这里去建') + '</div></div>' +
         '<span class="u-chip">管理</span>' + U.ic('chr-s', 'ic--16') + '</a></section>';
@@ -172,19 +178,26 @@
       Object.assign(GZ.store.party(id), data);
       U.toast('对象已保存');
     }
-    /* 单价体系联动：新建专属体系或绑定已有体系 */
+    /* 单价体系联动：绑定本对象的体系，或新建一套并设为默认
+       GZ-RB-020 同一对象有且只有一套默认体系（is_default=1），结算建单按它自动带价 */
     var sel = document.getElementById('f-book');
     var bookId = sel ? sel.value : '__new';
-    var existing = bookId && bookId !== '__new' ? db.priceBooks.filter(function (b) { return b.id === bookId; })[0] : null;
-    if (existing && (!existing.party_id || existing.party_id === partyId)) {
-      existing.party_id = partyId;
+    var mine = db.priceBooks.filter(function (b) { return b.party_id === partyId && !b.deleted_at; });
+    var existing = bookId && bookId !== '__new'
+      ? db.priceBooks.filter(function (b) { return b.id === bookId && b.party_id === partyId; })[0]
+      : null;
+    if (existing) {
       if (data.trade_id) existing.trade_id = data.trade_id;
-    } else if (!existing || existing.party_id !== partyId) {
+      existing.name = existing.name || (data.name + ' 标准价');
+      mine.forEach(function (b) { b.is_default = (b.id === existing.id) ? 1 : 0; });
+    } else {
+      var today = GZ.store.today();
       db.priceBooks.push({
         id: GZ.uid('pb'), party_id: partyId, trade_id: data.trade_id || null,
         name: data.name + ' 标准价', is_default: 1, note: '对象专属单价体系',
-        updated_on: GZ.store.today()
+        created_at: today, updated_at: today, updated_on: today, deleted_at: null
       });
+      mine.forEach(function (b) { b.is_default = 0; });
     }
     GZ.store.save();
     GZ.go('parties');
@@ -378,19 +391,61 @@
     GZ.store.save();
     el.classList.toggle('switch--on', !!c.active);
     el.setAttribute('aria-checked', !!c.active);
+    U.toast((c.active ? '已启用「' : '已停用「') + c.name + '」');
     GZ.reload();
   });
+  /* GZ-RB-028：支出分类新增时可选成本类型（人工/材料/机械/分包/其他），
+     毛利按成本类型拆分依赖这个字段；收入与调账分类不参与成本，不选。 */
   GZ.action('add-category', function (el) {
     var dir = el.getAttribute('data-arg');
-    U.prompt({ title: '新增分类', desc: '填写分类名称', placeholder: '例如：防水材料' }).then(function (v) {
-      if (!v) return;
-      var db = GZ.store.get();
-      db.categories.push({
-        id: GZ.uid('c'), direction: dir === 'in' ? 'IN' : dir === 'transfer' ? 'TRANSFER' : 'OUT',
-        name: v, icon_key: 'tag', sort: db.categories.length + 1, builtin: 0, active: 1
-      });
-      GZ.store.save(); U.toast('分类已创建'); GZ.reload();
+    var direction = dir === 'in' ? 'IN' : dir === 'transfer' ? 'TRANSFER' : 'OUT';
+    var isOut = direction === 'OUT';
+    var types = GZ.domain.COST_TYPES;
+    U.sheet({
+      title: '新增分类',
+      body: '<div class="field"><label class="field-lb" for="ct-name">分类名称</label>' +
+        '<div class="field-in"><input class="inp" id="ct-name" placeholder="例如：防水材料" autocomplete="off"></div></div>' +
+        (isOut
+          ? '<div class="field" style="margin-bottom:0"><label class="field-lb">成本类型</label>' +
+            '<div class="mini-seg" id="ct-types">' + types.map(function (t) {
+              return '<a href="javascript:void 0" data-act="pick-cost-type" data-val="' + t + '"' +
+                (t === 'MATERIAL' ? ' class="on"' : '') + '>' + GZ.domain.costTypeLabel(t) + '</a>';
+            }).join('') + '</div>' +
+            '<p class="t11 muted" style="margin-top:6px">用于毛利按成本类型拆分与预警。</p></div>'
+          : ''),
+      actions: [
+        { key: 'cancel', label: '取消', cls: 'btn--ghost' },
+        {
+          key: 'save', label: '创建', cls: 'ok', run: function () {
+            var nameEl = document.getElementById('ct-name');
+            var name = nameEl ? String(nameEl.value).trim() : '';
+            if (!name) { U.toast('请填写分类名称', 'err'); return; }
+            var db = GZ.store.get();
+            if (db.categories.some(function (c) { return c.name === name && c.direction === direction; })) {
+              U.toast('已有同名分类', 'err'); return;
+            }
+            var costType = null;
+            if (isOut) {
+              var on = document.querySelector('#ct-types a.on');
+              costType = on ? on.getAttribute('data-val') : 'OTHER';
+            }
+            db.categories.push({
+              id: GZ.uid('c'), direction: direction, name: name, icon_key: 'tag',
+              sort: db.categories.length + 1, builtin: 0, active: 1, cost_type: costType
+            });
+            GZ.store.save(); U.toast('分类已创建'); GZ.reload();
+          }
+        }
+      ]
     });
+  });
+
+  /* 弹层内的成本类型单选：只切选中态，保存时统一读取 */
+  GZ.action('pick-cost-type', function (el) {
+    var wrap = el.parentNode;
+    if (!wrap) return;
+    Array.prototype.forEach.call(wrap.children, function (a) { a.classList.remove('on'); });
+    el.classList.add('on');
   });
 
   /* ── 工种库 ─────────────────────────────── */
@@ -403,7 +458,8 @@
         right: '<button class="btn btn--sm btn--ghost" type="button" data-act="add-trade">' + U.ic('plus','ic--14') + '新增</button>'
       });
       html += '<main class="main main--withdock"><section class="card">' + list.map(function (t) {
-        var n = db.parties.filter(function (p) { return p.trade_id === t.id && !p.deleted_at; }).length;
+        /* GZ-RB-013 停用对象不再计入工种使用数；回滚：去掉 active 判定 */
+        var n = db.parties.filter(function (p) { return p.trade_id === t.id && !p.deleted_at && p.active !== 0; }).length;
         return '<div class="tr' + (t.active ? '' : ' off') + '"><span class="grab">' + U.ic('more', 'ic--16') + '</span>' +
           '<div class="b"><div class="t">' + GZ.esc(t.name) + (!t.active ? U.badge('已停用', 'b-neutral') : '') + '</div>' +
           '<div class="s">' + (t.active ? n + ' 个对象在用' : '历史流水仍显示') + '</div></div>' +
@@ -420,14 +476,295 @@
   GZ.action('toggle-trade', function (el) {
     var t = GZ.store.trade(el.getAttribute('data-arg'));
     t.active = t.active ? 0 : 1;
-    GZ.store.save(); GZ.reload();
+    GZ.store.save();
+    U.toast((t.active ? '已启用「' : '已停用「') + t.name + '」');
+    GZ.reload();
   });
   GZ.action('add-trade', function () {
     U.prompt({ title: '新增工种', desc: '填写工种名称', placeholder: '例如：防水' }).then(function (v) {
-      if (!v) return;
+      if (v == null) return;
+      var name = String(v).trim();
+      if (!name) { U.toast('请填写工种名称', 'err'); return; }
       var db = GZ.store.get();
-      db.trades.push({ id: GZ.uid('tr'), name: v, sort: db.trades.length + 1, active: 1 });
+      if (db.trades.some(function (t) { return t.name === name && !t.deleted_at; })) {
+        U.toast('已有同名工种', 'err'); return;
+      }
+      db.trades.push({ id: GZ.uid('tr'), name: name, sort: db.trades.length + 1, active: 1 });
       GZ.store.save(); U.toast('工种已创建'); GZ.reload();
+    });
+  });
+
+  /* ══ GZ-RB-028b 工序类别库与标准成本项 ══════════════════════════
+     预算明细按工序分类；每个工序下维护标准成本项，录预算时可一键套用。
+     回滚：删除本段与 master.js 的档案入口、margin.js 的分组改造。 */
+  GZ.screen('processes', {
+    render: function () {
+      var list = GZ.domain.processList(true);
+      var html = U.top({ title: '工序与成本项', back: true, badge: { text: list.length + ' 类', cls: 'b-neutral' } });
+      html += '<main class="main main--withdock">';
+      html += '<p class="note" style="margin:0 0 var(--s3)">预算明细按这里的工序归类；每个工序下的标准成本项可一键套用到项目预算，套用后可再改数量与单价。</p>';
+      html += '<section class="card">' + list.map(function (p) {
+        var n = GZ.domain.costTemplateCount(p.id);
+        var used = (GZ.store.get().budgets || []).filter(function (b) { return b && b.process_id === p.id; }).length;
+        return '<div class="prow" style="min-height:48px">' +
+          '<div class="grow" style="cursor:pointer" data-act="open-process" data-arg="' + p.id + '">' +
+          '<div class="pr-t">' + GZ.esc(p.name) +
+          (!p.active ? U.badge('已停用', 'b-neutral') : '') + '</div>' +
+          '<div class="pr-s">' + n + ' 项标准成本' +
+          (used ? ' · ' + used + ' 条预算在用' : '') +
+          (p.note ? ' · ' + GZ.esc(p.note) : '') + ' ›</div></div>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-act="edit-process" data-arg="' + p.id + '">改</button>' +
+          '<button type="button" class="switch ' + (p.active ? 'switch--on' : '') + '" role="switch" aria-checked="' + !!p.active +
+          '" data-act="toggle-process" data-arg="' + p.id + '" aria-label="启用' + GZ.esc(p.name) + '"></button></div>';
+      }).join('') + '</section>';
+      html += '<p class="note">点工序名称可维护它的标准成本项；「改」可改工序名称与备注。停用只是不再出现在预算分组，已录入的预算不受影响。</p>';
+      html += '</main><div class="dock"><div class="actionbar"><button class="btn btn--primary" type="button" data-act="add-process">' +
+        U.ic('plus', 'ic--18') + '新增工序类别</button></div></div>';
+      return { html: html, title: '工序与成本项' };
+    }
+  });
+
+  GZ.screen('process-items', {
+    render: function (ctx) {
+      var pid = ctx.seg[1];
+      var pr = (GZ.store.get().processes || []).filter(function (x) { return x && x.id === pid; })[0];
+      if (!pr) {
+        return {
+          html: U.top({ title: '工序', back: true }) +
+            '<main class="main"><div class="empty"><div class="empty-t">工序不存在</div>' +
+            '<div class="empty-s">可能已在档案里删除</div></div></main>',
+          title: '工序'
+        };
+      }
+      var list = GZ.domain.costTemplatesOf(pid, true);
+      var html = U.top({
+        title: pr.name, back: true,
+        badge: { text: list.length + ' 项', cls: 'b-neutral' },
+        right: '<button class="btn btn--sm btn--ghost" type="button" data-act="edit-process" data-arg="' + pr.id + '">' +
+          U.ic('edit', 'ic--14') + '改名</button>'
+      });
+      html += '<main class="main main--withdock">';
+      html += '<section class="card">' + (list.length ? list.map(function (t) {
+        return '<div class="cat-row' + (t.active ? '' : ' off') + '">' +
+          '<div class="b" style="min-width:0"><div class="t">' + GZ.esc(t.name) +
+          '<span class="badge b-neutral" style="margin-left:6px">' + GZ.domain.costTypeLabel(t.cost_type) + '</span>' +
+          (!t.active ? U.badge('已停用', 'b-neutral') : '') + '</div>' +
+          '<div class="s">' + (t.qty_milli / 1000) + ' ' + GZ.esc(t.unit) +
+          ' × ¥' + GZ.money0(t.unit_cost_cents) +
+          ' = ¥' + GZ.money0(GZ.domain.lineAmount(t.qty_milli, t.unit_cost_cents)) + '</div></div>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-act="edit-cost-tpl" data-arg="' + t.id + '">改</button>' +
+          '<button type="button" class="switch ' + (t.active ? 'switch--on' : '') + '" role="switch" aria-checked="' + !!t.active +
+          '" data-act="toggle-cost-tpl" data-arg="' + t.id + '" aria-label="启用' + GZ.esc(t.name) + '"></button></div>';
+      }).join('') : '<p class="t12 muted" style="padding:12px 0">这个工序还没有标准成本项</p>') + '</section>';
+      html += '<p class="note">标准成本项是模板：套用到项目预算后，数量与单价按项目实际情况再改。</p>';
+      html += '</main><div class="dock"><div class="actionbar"><button class="btn btn--primary" type="button" data-act="add-cost-tpl" data-arg="' + pr.id + '">' +
+        U.ic('plus', 'ic--18') + '新增标准成本项</button></div></div>';
+      return { html: html, title: pr.name };
+    }
+  });
+
+  GZ.action('open-process', function (el) { GZ.go('process-items/' + el.getAttribute('data-arg')); });
+
+  GZ.action('toggle-process', function (el) {
+    var id = el.getAttribute('data-arg');
+    var p = (GZ.store.get().processes || []).filter(function (x) { return x && x.id === id; })[0];
+    if (!p) return;
+    p.active = p.active ? 0 : 1;
+    GZ.store.save();
+    U.toast((p.active ? '已启用「' : '已停用「') + p.name + '」');
+    GZ.reload();
+  });
+
+  /* 改工序名称与备注（GZ-RB-028c）。改名后所有项目的预算分组名同步变化，金额不动。 */
+  GZ.action('edit-process', function (el) {
+    var id = el.getAttribute('data-arg');
+    var db = GZ.store.get();
+    var p = (db.processes || []).filter(function (x) { return x && x.id === id; })[0];
+    if (!p) { U.toast('这道工序不存在了', 'err'); return; }
+    var used = (db.budgets || []).filter(function (b) { return b && b.process_id === id; }).length;
+    var tplN = (db.costTemplates || []).filter(function (t) { return t && t.process_id === id; }).length;
+    U.sheet({
+      title: '修改工序类别',
+      desc: used
+        ? '已有 ' + used + ' 条预算挂在这道工序下，改名后它们的分组名会同步变化，金额不受影响。'
+        : '改名后所有项目的预算分组会同步变化。',
+      body: '<div class="field"><label class="field-lb" for="pr2-name">工序名称</label>' +
+        '<div class="field-in"><input class="inp" id="pr2-name" value="' + GZ.esc(p.name) + '" autocomplete="off"></div></div>' +
+        '<div class="field" style="margin-bottom:0"><label class="field-lb" for="pr2-note">备注（可选）</label>' +
+        '<div class="field-in"><input class="inp" id="pr2-note" value="' + GZ.esc(p.note || '') + '" autocomplete="off"></div></div>',
+      actions: [
+        {
+          key: 'del', label: '删除', cls: 'btn--ghost', run: function () {
+            if (used) {
+              U.toast('有 ' + used + ' 条预算在用，不能删除；请改成停用', 'err');
+              return 'keepOpen';
+            }
+            U.confirm({
+              title: '删除这道工序？',
+              desc: '会一并删除它的 ' + tplN + ' 项标准成本。已录入的预算不受影响。',
+              ok: '删除', danger: true
+            }).then(function (ok2) {
+              if (!ok2) return;
+              var d = GZ.store.get();
+              d.processes = (d.processes || []).filter(function (x) { return x.id !== id; });
+              d.costTemplates = (d.costTemplates || []).filter(function (t) { return t.process_id !== id; });
+              GZ.store.save(); U.toast('已删除工序'); GZ.reload();
+            });
+            return 'keepOpen';   /* 确认框已接管弹层 */
+          }
+        },
+        {
+          key: 'save', label: '保存', cls: 'ok', run: function () {
+            var nameEl = document.getElementById('pr2-name');
+            var name = nameEl ? String(nameEl.value).trim() : '';
+            if (!name) { U.toast('请填写工序名称', 'err'); return; }
+            var d = GZ.store.get();
+            var dup = (d.processes || []).some(function (x) {
+              return x && x.id !== id && !x.deleted_at && x.name === name;
+            });
+            if (dup) { U.toast('已有同名工序', 'err'); return; }
+            var cur = (d.processes || []).filter(function (x) { return x.id === id; })[0];
+            if (!cur) return;
+            cur.name = name;
+            cur.short = name.slice(0, 4);
+            cur.note = (document.getElementById('pr2-note') || {}).value || '';
+            GZ.store.save(); U.toast('已保存'); GZ.reload();
+          }
+        }
+      ]
+    });
+  });
+
+  GZ.action('add-process', function () {
+    U.sheet({
+      title: '新增工序类别',
+      body: '<div class="field"><label class="field-lb" for="pr-name">工序名称</label>' +
+        '<div class="field-in"><input class="inp" id="pr-name" placeholder="例如：防水施工" autocomplete="off"></div></div>' +
+        '<div class="field" style="margin-bottom:0"><label class="field-lb" for="pr-note">备注（可选）</label>' +
+        '<div class="field-in"><input class="inp" id="pr-note" placeholder="例如：含闭水试验" autocomplete="off"></div></div>',
+      actions: [
+        { key: 'cancel', label: '取消', cls: 'btn--ghost' },
+        {
+          key: 'save', label: '创建', cls: 'ok', run: function () {
+            var nameEl = document.getElementById('pr-name');
+            var name = nameEl ? String(nameEl.value).trim() : '';
+            if (!name) { U.toast('请填写工序名称', 'err'); return; }
+            var db = GZ.store.get();
+            db.processes = db.processes || [];
+            if (db.processes.some(function (p) { return p && p.name === name && !p.deleted_at; })) {
+              U.toast('已有同名工序', 'err'); return;
+            }
+            db.processes.push({
+              id: 'pr' + Date.now().toString(36), name: name, short: name.slice(0, 4),
+              sort: db.processes.length + 1, active: 1, builtin: 0,
+              note: (document.getElementById('pr-note') || {}).value || ''
+            });
+            GZ.store.save(); U.toast('工序已创建'); GZ.reload();
+          }
+        }
+      ]
+    });
+  });
+
+  GZ.action('toggle-cost-tpl', function (el) {
+    var id = el.getAttribute('data-arg');
+    var t = (GZ.store.get().costTemplates || []).filter(function (x) { return x && x.id === id; })[0];
+    if (!t) return;
+    t.active = t.active ? 0 : 1;
+    GZ.store.save();
+    U.toast((t.active ? '已启用「' : '已停用「') + t.name + '」');
+    GZ.reload();
+  });
+
+  function costTplForm(t) {
+    var typeOpts = GZ.domain.COST_TYPES.map(function (k) {
+      return '<option value="' + k + '"' + ((t ? t.cost_type : 'LABOR') === k ? ' selected' : '') + '>' +
+        GZ.domain.costTypeLabel(k) + '</option>';
+    }).join('');
+    return '<div class="field"><label class="field-lb" for="ct2-name">成本项名称</label>' +
+      '<div class="field-in"><input class="inp" id="ct2-name" placeholder="如：防水材料" value="' +
+      GZ.esc(t ? t.name : '') + '"></div></div>' +
+      '<div class="two"><div class="field"><label class="field-lb">成本类型</label>' +
+      '<div class="field-in"><select class="inp" id="ct2-type">' + typeOpts + '</select></div></div>' +
+      '<div class="field"><label class="field-lb">单位</label>' +
+      '<div class="field-in"><input class="inp" id="ct2-unit" placeholder="项 / ㎡ / 批" value="' +
+      GZ.esc(t ? t.unit : '项') + '"></div></div></div>' +
+      '<div class="two"><div class="field"><label class="field-lb">标准数量</label>' +
+      '<div class="field-in"><input class="inp num" id="ct2-qty" inputmode="decimal" value="' +
+      (t ? String(t.qty_milli / 1000) : '1') + '"></div></div>' +
+      '<div class="field" style="margin-bottom:0"><label class="field-lb">标准单价（元）</label>' +
+      '<div class="field-in"><input class="inp num" id="ct2-price" inputmode="decimal" placeholder="0.00" value="' +
+      (t ? GZ.centsToInput(t.unit_cost_cents) : '') + '"></div></div></div>' +
+      '<p class="t11 muted" style="margin-top:8px">套用到预算时按「数量 × 单价」自动算金额。</p>';
+  }
+
+  function readCostTplForm() {
+    var name = ((document.getElementById('ct2-name') || {}).value || '').trim();
+    var type = (document.getElementById('ct2-type') || {}).value || 'LABOR';
+    var unit = ((document.getElementById('ct2-unit') || {}).value || '').trim() || '项';
+    var qtyRaw = (document.getElementById('ct2-qty') || {}).value || '1';
+    var qtyMilli = Math.round(parseFloat(String(qtyRaw).replace(/[^\d.]/g, '') || '0') * 1000);
+    var priceCents = GZ.parseYuan((document.getElementById('ct2-price') || {}).value || '0');
+    if (!name) return { ok: false, msg: '请填写成本项名称' };
+    if (!(qtyMilli > 0)) return { ok: false, msg: '数量要大于 0' };
+    if (!(priceCents > 0)) return { ok: false, msg: '单价要大于 0' };
+    return { ok: true, patch: { name: name, cost_type: type, unit: unit, qty_milli: qtyMilli, unit_cost_cents: priceCents } };
+  }
+
+  GZ.action('add-cost-tpl', function (el) {
+    var pid = el.getAttribute('data-arg');
+    U.sheet({
+      title: '新增标准成本项',
+      body: costTplForm(null),
+      actions: [
+        { key: 'cancel', label: '取消', cls: 'btn--ghost' },
+        {
+          key: 'save', label: '保存', cls: 'ok', run: function () {
+            var r = readCostTplForm();
+            if (!r.ok) { U.toast(r.msg, 'err'); return; }
+            var db = GZ.store.get();
+            db.costTemplates = db.costTemplates || [];
+            var same = db.costTemplates.filter(function (t) { return t && t.process_id === pid; });
+            db.costTemplates.push(Object.assign({
+              id: 'ct' + Date.now().toString(36), process_id: pid, note: '',
+              sort: same.length + 1, active: 1
+            }, r.patch));
+            GZ.store.save(); U.toast('已添加标准成本项'); GZ.reload();
+          }
+        }
+      ]
+    });
+  });
+
+  GZ.action('edit-cost-tpl', function (el) {
+    var id = el.getAttribute('data-arg');
+    var t = (GZ.store.get().costTemplates || []).filter(function (x) { return x && x.id === id; })[0];
+    if (!t) { U.toast('这条标准项不存在了', 'err'); return; }
+    U.sheet({
+      title: '修改标准成本项',
+      body: costTplForm(t),
+      actions: [
+        {
+          key: 'del', label: '删除', cls: 'btn--ghost', run: function () {
+            U.confirm({ title: '删除这个标准成本项？', desc: '只删档案里的模板，已套用到项目的预算不受影响。', ok: '删除', danger: true })
+              .then(function (ok) {
+                if (!ok) return;
+                var db = GZ.store.get();
+                db.costTemplates = (db.costTemplates || []).filter(function (x) { return x.id !== id; });
+                GZ.store.save(); U.toast('已删除'); GZ.reload();
+              });
+            return 'keepOpen';   /* 确认框已接管弹层 */
+          }
+        },
+        {
+          key: 'save', label: '保存', cls: 'ok', run: function () {
+            var r = readCostTplForm();
+            if (!r.ok) { U.toast(r.msg, 'err'); return; }
+            Object.assign(t, r.patch);
+            GZ.store.save(); U.toast('已保存'); GZ.reload();
+          }
+        }
+      ]
     });
   });
 })(window);
