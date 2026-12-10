@@ -52,8 +52,7 @@
 
       var la = GZ.store.lockAuth();
       var modeText = la.mode === 'SYSTEM' ? '系统锁屏' : (la.mode === 'APP' ? '仅账本密码' : '系统锁屏 + 账本密码');
-      html += '<section><div class="sec-hd"><div class="sec-t">账号与安全</div><span class="sec-meta">登录 · 锁屏 · 云端</span></div><div class="card">' +
-        row('#/login', 'contacts', '账号与登录', cloud.loggedIn ? cloud.phone + ' · 云备份已开启' : '未登录 · 登录后自动备份', cloud.loggedIn ? '已登录' : '去登录') +
+      html += '<section><div class="sec-hd"><div class="sec-t">账号与安全</div><span class="sec-meta">锁屏 · 本机数据</span></div><div class="card">' +
         toggleRow('lock', '', '账本锁屏', '打开 App 时需验证身份，默认用手机系统锁屏', 'toggle-lock', !!db.settings.lock) +
         '<div class="prow" data-act="lock-mode" style="border-top:1px solid var(--line-soft)"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
         '<div class="grow"><div class="pr-t">验证方式</div><div class="pr-s">' +
@@ -79,9 +78,9 @@
 
       html += '<section><div class="sec-hd"><div class="sec-t">数据与安全防护</div>' +
         '<span class="sec-meta">快照 ' + data.snapshots + ' 份 · 回收站 30 天</span></div><div class="card">' +
-        '<a class="prow" href="#/cloud"><span class="pi">' + U.ic('import', 'ic--18') + '</span>' +
-        '<div class="grow"><div class="pr-t">云备份</div><div class="pr-s">' + (cloud.enabled ? cloud.lastBackupAt + ' 已备份 · 换手机登录即可恢复' : '未开启 · 数据仅存本机') + '</div></div>' +
-        '<span class="badge ' + (cloud.enabled ? 'b-ok' : 'b-warn') + '">' + (cloud.enabled ? '已开启' : '未开启') + '</span>' + U.ic('chr-s', 'ic--16') + '</a>' +
+        '<a class="prow" href="#/export"><span class="pi">' + U.ic('import', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">本地备份与换机</div><div class="pr-s">导出 .gzj / 加密 .gzjx，新机导入恢复；云备份尚未开通</div></div>' +
+        '<span class="badge b-neutral">本机</span>' + U.ic('chr-s', 'ic--16') + '</a>' +
         '<a class="prow" href="#/snapshots"><span class="pi">' + U.ic('e-snaps', 'ic--18') + '</span>' +
         '<div class="grow"><div class="pr-t">本地账本快照管理 <span class="u-chip">保留最多 7 份</span></div>' +
         '<div class="pr-s">已存 ' + data.snapshots + ' / 7 份快照 · 支持灾备一键恢复回滚</div></div>' +
@@ -119,7 +118,7 @@
           return '<a href="javascript:void 0" data-act="set-todo-hour" data-arg="' + (h * 60) + '" class="' +
             (tn.minutes === h * 60 ? 'on' : '') + '">' + h + ':00</a>';
         }).join('') + '</div></div>' +
-        '<p class="t11 muted" style="padding:2px var(--s4) var(--s3);line-height:1.7">Android 13 及以上首次开启会请求通知权限；拒绝后不会推送，可到系统设置中重新允许。小米 / 红米机型还需在「应用设置」里允许自启动并关闭省电限制，否则后台提醒可能被系统拦下。</p>' +
+        '<p class="t11 muted" style="padding:2px var(--s4) var(--s3);line-height:1.7">Android 13 及以上首次开启会请求通知权限；拒绝后不会推送，可到系统设置中重新允许。小米 / 红米机型还需在「应用设置」里允许自启动并关闭省电限制，否则后台提醒可能被系统拦下。通知里的数量取自最近一次打开应用时的统计，以应用内待办为准。</p>' +
         '</div></section>';
 
       html += '<section><details class="card" open><summary style="display:flex;align-items:center;gap:var(--s2);padding:13px var(--s4);min-height:48px;list-style:none;cursor:pointer">' +

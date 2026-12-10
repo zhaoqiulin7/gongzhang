@@ -332,7 +332,7 @@
       title: '导出结算单',
       desc: '生成后打开系统分享，可发送到微信、QQ、短信等；PDF 含页眉、页码与末页签名栏。',
       body: '<div style="display:grid;gap:8px;margin-top:14px">' +
-        opt('pdf', '导出并分享 PDF', 'A4 分页，每页页眉，最后一页带签名栏') +
+        opt('pdf', '导出并分享 PDF', 'A4 分页，每页页眉，最后一页带签名栏；图片式排版，文字不可复制') +
         opt('xlsx', '导出并分享 Excel', '.xlsx，一行一项，可直接对账') +
         opt('csv', '导出并分享 CSV', 'UTF-8，Excel / WPS 可直接打开') +
         '</div>',

@@ -101,7 +101,11 @@ if ((Test-Path $ksProp) -and (Test-Path $ks)) {
   $kv['keyAlias'] = 'androiddebugkey'
   $kv['storePassword'] = 'android'
   $kv['keyPassword'] = 'android'
-  Write-Warning '未找到发布 keystore，改用 debug.keystore 签名（仅限本地测试，不可发布）'
+  if (-not $Debuggable) {
+    # 正式包禁止 debug 签名：缺发布 keystore 就失败，避免“看着像正式包、其实是 debug 包”
+    throw '未找到发布 keystore（android\keystore\gongzhang-release.jks + keystore.properties）；正式包不允许 debug 签名。本地测试请加 -Debuggable 并使用 *-test.apk。'
+  }
+  Write-Warning '本次为 debug 签名测试包（-Debuggable），不可对外发布'
 }
 $signed = Join-Path $work $OutName
 & "$bt\apksigner.bat" sign --ks "$ks" --ks-key-alias $kv['keyAlias'] --ks-pass "pass:$($kv['storePassword'])" --key-pass "pass:$($kv['keyPassword'])" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$signed" "$work\aligned.apk"
@@ -111,7 +115,10 @@ if ($usingDebugKs) { Write-Warning '本次产物使用 debug 签名，不是发�
 New-Item -ItemType Directory -Force $out | Out-Null
 $apkOut = Join-Path $out $OutName
 Copy-Item $signed $apkOut -Force
+$sha = (Get-FileHash $apkOut -Algorithm SHA256).Hash.ToLower()
+Set-Content "$apkOut.sha256" ($sha + '  ' + $OutName) -Encoding ASCII
 Write-Host "APK: $apkOut"
+Write-Host "SHA-256: $sha"
 Get-Item $apkOut | Select-Object Name, Length, LastWriteTime
 
 

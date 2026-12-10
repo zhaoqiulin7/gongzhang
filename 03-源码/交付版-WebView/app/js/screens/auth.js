@@ -4,8 +4,23 @@
   var GZ = root.GZ, U = GZ.ui;
   var agree = true;
 
+  /* 云备份未开通时的统一提示页（登录/云备份路由共用文案风格） */
+  function cloudLoginNotice() {
+    var html = U.top({ title: '云备份', back: true }).replace('</h1>', '</h1><span class="badge b-warn b-lg">未开通</span>');
+    html += '<main class="main"><div class="lg-top"><img class="lg-mark" src="assets/brand/gz-logo-icon.svg" alt="工账" width="64" height="64">' +
+      '<div class="lg-t">云备份尚未开通</div><div class="lg-s">当前版本不连接业务服务器，账本只保存在本机。<br>换机请用「导出备份 → 导入备份」，加密备份可跨设备恢复。</div></div>' +
+      '<div class="lg-body"><a class="btn btn--primary btn--lg btn--block" href="#/export">去本地备份</a>' +
+      '<a class="skip" href="#/home">回到首页</a></div></main>';
+    return html;
+  }
+
   GZ.screen('login', {
     render: function (ctx) {
+      /* GZ-RB-048：云备份后端未实现，登录入口统一显示「未开通」，不再写入假登录态。
+         接后端后删除本行并恢复下方旧界面。 */
+      return { html: cloudLoginNotice(), title: '云备份', pin: true };
+      /* eslint-disable no-unreachable */
+      /* ↓ 以下为接后端后可恢复的旧登录/账号界面，当前不可达，勿单独启用 */
       var db0 = GZ.store.get(), c0 = db0.cloud;
       if (c0.loggedIn && ctx.query.switch !== '1') {
         var lh = U.top({ title: '账号与登录', back: true });
@@ -51,16 +66,7 @@
     el.classList.toggle('on', agree);
   });
   GZ.action('do-login', function () {
-    var tel = document.getElementById('f-tel').value.replace(/\s/g, '');
-    var code = document.getElementById('f-code').value.trim();
-    if (!/^1\d{10}$/.test(tel)) { U.toast('请填写正确的手机号', 'err'); return; }
-    if (code.length !== 6) { U.toast('请填写 6 位验证码', 'err'); return; }
-    if (!agree) { U.toast('请先同意用户协议与隐私政策', 'err'); return; }
-    var c = GZ.store.get().cloud;
-    c.enabled = true; c.loggedIn = true; c.phone = tel.slice(0, 3) + '****' + tel.slice(7);
-    GZ.store.save();
-    U.toast('登录成功，云备份已开启');
-    GZ.go('profile', true);
+    U.toast('云备份尚未开通，换机请用「导出备份 → 导入备份」', 'err');
   });
   GZ.action('switch-account', function () { GZ.go('login?switch=1', true); });
   GZ.action('logout', function () {
@@ -77,7 +83,7 @@
   GZ.action('show-privacy', function () {
     U.sheet({
       title: '隐私政策（摘要）',
-      desc: '本机存：流水、项目、对象、结算单、凭证，加密存在这台手机上。云备份上传：手机号、账本数据库、凭证照片，传输 TLS、云端加密，保留 10 份 / 90 天。不采集通讯录、位置、设备标识。',
+      desc: '本机存：流水、项目、对象、结算单、凭证，加密存在这台手机上。当前版本不连接业务服务器、不上传数据；换机用导出/导入备份。不采集通讯录、位置、设备标识。',
       actions: [{ key: 'ok', label: '我知道了', cls: 'ok' }]
     });
   });
@@ -534,7 +540,7 @@
       html += '<section class="card"><div class="app-id"><img class="app-mark" src="assets/brand/gz-logo-icon-badge.svg" alt="工账" width="52" height="52">' +
         '<div class="grow"><div class="app-n">工账 GONGZHANG</div><div class="app-v">v' + GZ.VERSION + ' · 工程账本 · 数据默认存本机</div></div></div></section>';
       html += '<section class="card" style="margin-top:var(--s3)">' +
-        prow('隐私政策', '本机存什么、云备份上传什么、怎么删', 'about-privacy') +
+        prow('隐私政策', '本机存什么、是否上传、怎么删', 'about-privacy') +
         prow('用户协议', '账本数据的归属与责任', 'about-terms') +
         prow('权限说明', '相机、通知、生物识别，以及为什么不需要存储权限', 'about-perm') +
         prow('开源许可', 'Android WebView · 原生 JavaScript · 无第三方追踪', 'about-license') +
@@ -542,13 +548,11 @@
       html += '<section class="card" style="margin-top:var(--s3)">' +
         '<a class="prow" href="#/export"><div class="grow"><div class="pr-t">导出我的数据</div><div class="pr-s">Excel 账表 + 完整备份，随时带走</div></div>' + U.ic('chr-s', 'ic--16') + '</a>' +
         '<button class="prow" type="button" data-act="clear-all" style="width:100%;text-align:left;background:none"><div class="grow"><div class="pr-t">清空全部数据</div>' +
-        '<div class="pr-s">删除本机账本，不可恢复</div></div>' + U.ic('chr-s', 'ic--16') + '</button>' +
-        '<button class="prow" type="button" data-act="delete-account" style="width:100%;text-align:left;background:none"><div class="grow"><div class="pr-t">注销账号并删除云端数据</div>' +
-        '<div class="pr-s">7 天内完成云端物理删除，不影响本机账本</div></div>' + U.ic('chr-s', 'ic--16') + '</button></section>';
+        '<div class="pr-s">删除本机账本，不可恢复</div></div>' + U.ic('chr-s', 'ic--16') + '</button></section>';
       html += '<section class="card" style="margin-top:var(--s3)"><div class="pv"><h3>本机存什么</h3>' +
         '<p>流水、项目、往来对象、结算单、凭证照片，加密存在这台手机上。不登录、不联网也能完整使用。</p>' +
-        '<h3>云备份上传什么</h3><p>开启后上传：手机号、账本数据库、凭证照片。传输用 TLS，云端加密存储，保留最近 10 份 / 90 天。不采集通讯录、位置、设备标识。</p>' +
-        '<h3>怎么删除</h3><p>本机数据：App 内「清空全部数据」或卸载。云端数据：注销账号，7 天内物理删除并给出回执。</p></div></section>';
+        '<h3>是否上传云端</h3><p>当前版本不连接业务服务器，账本与凭证不会上传。换机请用「导出备份 → 导入备份」；导出的文件由你自己保管。</p>' +
+        '<h3>怎么删除</h3><p>本机数据：App 内「清空全部数据」或卸载应用。已导出的备份文件请在文件管理/网盘中自行删除。</p></div></section>';
       html += '<p class="ver">工账 GONGZHANG · 现场工程账本<br>客服：support@gongzhang.app</p>';
       html += '</main>';
       return { html: html, title: '关于与隐私' };
@@ -561,9 +565,9 @@
   }
 
   var INFO = {
-    'about-privacy': ['隐私政策', '本机存：流水、项目、对象、结算单、凭证。云备份上传：手机号、账本数据库、凭证照片。不采集通讯录、位置、设备标识。'],
-    'about-terms': ['用户协议', '账本数据归用户所有；本应用只提供本地记账与可选云备份，不对经营决策负责。删除前请导出备份。'],
-    'about-perm': ['权限说明', '相机：拍凭证；通知：到期提醒；生物识别：解锁。账本存应用私有目录，不需要存储权限。'],
+    'about-privacy': ['隐私政策', '本机存：流水、项目、对象、结算单、凭证。当前版本不连接业务服务器、不上传数据；换机用导出/导入备份。不采集通讯录、位置、设备标识。'],
+    'about-terms': ['用户协议', '账本数据归用户所有；本应用只提供本地记账，不对经营决策负责。删除前请导出备份。'],
+    'about-perm': ['权限说明', '通知：待办提醒；精确闹钟：每日定时提醒；生物识别：解锁；相册/文件：你主动选择的凭证与导出。账本存应用私有目录。'],
     'about-license': ['开源许可', '本应用为混合实现：原生 JavaScript（无第三方运行时）、Android WebView。字体使用系统字体。']
   };
   GZ.action('about-info', function (el) {

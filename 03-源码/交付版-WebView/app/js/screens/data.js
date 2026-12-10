@@ -3,6 +3,22 @@
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
 
+  /* 云备份后端未实现前一律关闭：页面只展示「未开通」并引导本地备份，
+     禁止再出现「已备份到云端」等假成功（GZ-RB-048）。接后端后改为 true 并接线真实上传。 */
+  var CLOUD_READY = false;
+
+  function cloudNotReadyHtml() {
+    var html = U.top({ title: '云备份', back: true }).replace('</h1>', '</h1><span class="badge b-warn b-lg">未开通</span>');
+    html += '<main class="main"><section class="card"><div class="card-bd">' +
+      '<h2 class="t16 b7">云备份尚未开通</h2>' +
+      '<p class="t12 muted" style="margin-top:8px;line-height:1.8">当前版本不连接业务服务器，账本只保存在本机。换机请用「导出备份 → 导入备份」，加密备份（.gzjx）可跨设备恢复。</p>' +
+      '<a class="btn btn--primary" style="margin-top:var(--s4)" href="#/export">去本地备份</a>' +
+      '</div></section></main>';
+    return html;
+  }
+
+  function cloudBlocked() { U.toast('云备份尚未开通，请使用本地备份', 'err'); }
+
   function download(name, blob) {
     if (window.AndroidBridge && window.AndroidBridge.saveFile && blob.arrayBuffer) {
       blob.arrayBuffer().then(function (buf) {
@@ -58,6 +74,7 @@
   /* ── 云备份 ───────────────────────────── */
   GZ.screen('cloud', {
     render: function (ctx) {
+      if (!CLOUD_READY) return { html: cloudNotReadyHtml(), title: '云备份' };
       var db = GZ.store.get(), c = db.cloud;
       var state = ctx.query.state || (c.enabled ? (c.status === 'failed' ? 'failed' : 'on') : 'off');
       var badge = state === 'on' ? { t: '已开启', c: 'b-ok' } : state === 'off' ? { t: '未开启', c: 'b-neutral' } : { t: '备份失败', c: 'b-warn' };
@@ -105,6 +122,7 @@
   });
 
   GZ.action('cloud-auto', function (el) {
+    if (!CLOUD_READY) return cloudBlocked();
     var c = GZ.store.get().cloud;
     c.auto = !c.auto; GZ.store.save();
     el.classList.toggle('switch--on', c.auto);
@@ -112,6 +130,7 @@
     U.toast(c.auto ? '已开启自动备份' : '已关闭自动备份');
   });
   GZ.action('cloud-wifi', function (el) {
+    if (!CLOUD_READY) return cloudBlocked();
     var c = GZ.store.get().cloud;
     c.wifiOnly = !c.wifiOnly; GZ.store.save();
     el.classList.toggle('switch--on', c.wifiOnly);
@@ -119,6 +138,7 @@
     U.toast(c.wifiOnly ? '已限制为仅 WiFi 上传' : '移动网络也会上传备份');
   });
   GZ.action('cloud-backup', function () {
+    if (!CLOUD_READY) return cloudBlocked();
     var db = GZ.store.get(), c = db.cloud;
     var payload = GZ.store.serialize();
     var now = GZ.nowText();
@@ -135,6 +155,7 @@
     GZ.reload();
   });
   GZ.action('cloud-off', function () {
+    if (!CLOUD_READY) return cloudBlocked();
     U.confirm({
       title: '关闭云备份并删除云端数据？', desc: '云端 ' + GZ.store.get().cloud.backups.length + ' 份备份会被删除，本机账本不受影响。', ok: '关闭并删除', danger: true
     }).then(function (ok) {
@@ -150,6 +171,7 @@
   /* ── 云端恢复 ─────────────────────────── */
   GZ.screen('cloud-restore', {
     render: function (ctx) {
+      if (!CLOUD_READY) return { html: cloudNotReadyHtml(), title: '从云端恢复' };
       var c = GZ.store.get().cloud;
       var state = ctx.query.state === 'restoring' ? 'restoring' : 'default';
       var chosen = ctx.query.id || (c.backups[0] || {}).id;
@@ -181,6 +203,7 @@
     GZ._restoreId = el.getAttribute('data-arg');
   });
   GZ.action('do-restore', function (el) {
+    if (!CLOUD_READY) return cloudBlocked();
     var id = el.getAttribute('data-arg') || GZ._restoreId;
     GZ.go('cloud-restore?state=restoring&id=' + id, true);
     setTimeout(function () {
@@ -506,32 +529,36 @@
     render: function (ctx) {
       var db = GZ.store.get();
       var now = new Date();
-      var issue = ctx.query.state === 'issue';
       var attachCount = db.txns.reduce(function (n, t) { return n + (t.deleted_at ? 0 : GZ.attList(t).length); }, 0);
       var dbKb = Math.max(1, Math.round(JSON.stringify(db).length / 1024));
-      var engine = (root.GzDb ? 'SQLite 单库' : '本机浏览器存储');
+      var engine = (root.GzDb && !(GZ.db && GZ.db.lastError && GZ.db.lastError())) ? 'SQLite 单库' : '本机浏览器存储（回退）';
+      var integ = (GZ.db && GZ.db.integrity) ? GZ.db.integrity() : 'no-bridge';
+      var integOk = integ === 'ok' || integ === 'no-bridge';
+      var deadTxns = db.txns.filter(function (t) { return !!t.deleted_at; }).length;
+      var snap = (db.snapshots || [])[0];
       var checks = [
-        { t: '数据库', s: engine + ' · gz_entity 单表写入正常', ok: true },
-        { t: '附件与引用', s: (attachCount ? attachCount + ' 张凭证 · 引用关系正常' : '暂无凭证附件'), ok: true },
-        { t: '孤儿文件', s: issue ? '2 个文件没有对应流水，共 340 KB' : '没有多余文件', ok: !issue },
-        { t: '墓碑与回收站', s: '待清理墓碑 0 条 · 回收站 ' + db.trash.length + ' 项（剩余 2–28 天）', ok: true },
-        { t: '上次备份', s: db.cloud.lastBackupAt + ' · ' + db.cloud.lastSize + ' · 云端已同步', ok: true }
+        { t: '数据库完整性', s: engine + ' · integrity_check = ' + integ, ok: integOk },
+        { t: '附件与引用', s: (attachCount ? attachCount + ' 张凭证（内嵌存储，无独立文件）' : '暂无凭证附件'), ok: true },
+        { t: '墓碑与回收站', s: '软删流水 ' + deadTxns + ' 条 · 回收站 ' + db.trash.length + ' 项', ok: true },
+        { t: '本地快照', s: snap ? (snap.at + ' · ' + (snap.label || snap.kind || '快照')) : '尚未生成快照，可在数据安全页手动创建', ok: true },
+        { t: '存储异常', s: (GZ.db && GZ.db.lastError && GZ.db.lastError()) ? ('回退原因：' + GZ.db.lastError()) : '无', ok: !(GZ.db && GZ.db.lastError && GZ.db.lastError()) }
       ];
+      var issue = !integOk || (GZ.db && GZ.db.lastError && GZ.db.lastError());
       var html = U.top({ title: '存储自检', back: true }).replace('</h1>', '</h1>' +
         (issue ? '<span class="badge b-warn b-lg">1 项待处理</span>' : '<span class="badge b-ok b-lg">正常</span>'));
       html += '<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">';
       html += '<section class="card"><div class="hero"><div class="hero-k">' + U.ic('check', 'ic--14') + '最近一次检查 · 刚刚</div>' +
-        '<div class="hero-v"' + (issue ? ' style="color:var(--warn-700)"' : '') + '>' + (issue ? '有 1 项需要处理' : '一切正常') + '</div>' +
-        '<div class="hero-s">' + (issue ? '发现 2 个没有被引用的附件文件，不影响账目，可一键清理。' : '数据库、附件、引用关系都完好，账目不受影响。') + '</div></div>' +
-        '<div class="grid"><div class="g"><div class="k">数据库完整性</div><div class="v" style="color:var(--ok-700)">通过</div></div>' +
-        '<div class="g"><div class="k">附件缺失</div><div class="v">0 张</div></div>' +
-        '<div class="g"><div class="k">孤儿文件</div><div class="v"' + (issue ? ' style="color:var(--warn-700)"' : '') + '>' + (issue ? '2 个' : '0 个') + '</div></div>' +
+        '<div class="hero-v"' + (issue ? ' style="color:var(--warn-700)"' : '') + '>' + (issue ? '发现异常' : '一切正常') + '</div>' +
+        '<div class="hero-s">' + (issue ? '存储或完整性检查有异常，建议先导出备份再恢复快照。' : '数据库、附件、引用关系已检查，账目不受影响。') + '</div></div>' +
+        '<div class="grid"><div class="g"><div class="k">数据库完整性</div><div class="v"' + (integOk ? ' style="color:var(--ok-700)"' : ' style="color:var(--warn-700)"') + '>' + (integOk ? '通过' : '异常') + '</div></div>' +
+        '<div class="g"><div class="k">凭证附件</div><div class="v">' + attachCount + ' 张</div></div>' +
+        '<div class="g"><div class="k">存储介质</div><div class="v">' + (engine.indexOf('SQLite') === 0 ? 'SQLite' : '回退') + '</div></div>' +
         '<div class="g"><div class="k">本机数据</div><div class="v">' + dbKb + ' KB</div></div></div></section>';
       html += '<div class="sec-hd"><div class="sec-t">检查项<span class="n">5 项</span></div><span class="sec-meta">只读检查，不改账目</span></div>';
       html += '<section class="card">' + checks.map(function (c) {
         return '<div class="chk' + (c.ok ? '' : ' warn') + '"><span class="st">' + U.ic(c.ok ? 'check' : 'close', 'ic--14') + '</span>' +
           '<div class="b"><div class="t">' + c.t + '</div><div class="s">' + c.s + '</div></div>' +
-          (c.ok ? U.badge(c.t === '上次备份' ? '正常' : '通过', 'b-ok') : '<button class="btn btn--sm btn--ghost fix" type="button" data-act="fix-diagnostics">清理</button>') + '</div>';
+          (c.ok ? U.badge('通过', 'b-ok') : U.badge('异常', 'b-warn')) + '</div>';
       }).join('') + '</section>';
       html += '<section class="card" style="margin-top:var(--s3)">' +
         '<button class="chk" type="button" data-act="recheck" style="width:100%;text-align:left;background:none">' +
@@ -545,10 +572,27 @@
       return { html: html, state: issue ? 'issue' : 'default', title: '存储自检' };
     }
   });
-  GZ.action('recheck', function () { U.toast('自检完成 · 一切正常'); GZ.go('diagnostics', true); });
-  GZ.action('fix-diagnostics', function () { U.toast('已清理 2 个孤儿文件'); GZ.go('diagnostics', true); });
+  GZ.action('recheck', function () {
+    var integ = (GZ.db && GZ.db.integrity) ? GZ.db.integrity() : 'no-bridge';
+    var db = GZ.store.get();
+    var live = db.txns.filter(function (t) { return !t.deleted_at; }).length;
+    U.toast('自检完成：' + live + ' 笔流水 · integrity=' + integ, integ === 'ok' || integ === 'no-bridge' ? 'ok' : 'err');
+    GZ.go('diagnostics', true);
+  });
   GZ.action('export-diag', function () {
-    var data = { at: new Date().toISOString(), app: 'gongzhang ' + GZ.VERSION, counts: rowCounts(), checks: 'ok' };
+    var db = GZ.store.get();
+    var integ = (GZ.db && GZ.db.integrity) ? GZ.db.integrity() : 'no-bridge';
+    var data = {
+      at: new Date().toISOString(),
+      app: 'gongzhang ' + GZ.VERSION,
+      device: (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : 'web',
+      storage: (root.GzDb && !(GZ.db && GZ.db.lastError && GZ.db.lastError())) ? 'sqlite' : 'localStorage',
+      storage_error: (GZ.db && GZ.db.lastError) ? (GZ.db.lastError() || '') : '',
+      integrity: integ,
+      schema_version: (db.meta && db.meta.schema_version) || 0,
+      counts: rowCounts(),
+      checks: 'computed'
+    };
     download('工账诊断包.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     U.toast('诊断包已导出');
   });
