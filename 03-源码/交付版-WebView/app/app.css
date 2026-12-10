@@ -459,8 +459,10 @@ ul{margin:0;padding:0;list-style:none}
   display:grid;place-items:center;background:var(--world-800);color:var(--on-green);
   border:1px solid var(--world-700);
   box-shadow:0 12px 28px -8px rgba(22,56,40,.55),0 2px 8px rgba(22,56,40,.25);
-  transition:transform .16s var(--ease),box-shadow .16s var(--ease);
+  transition:transform .16s var(--ease),box-shadow .16s var(--ease),opacity .2s var(--ease);
 }
+/* GZ-RB-047：向下滚动时收起，避免遮挡金额与月份行；回滚：删除 .fab--away 规则与 router 中的滚动监听 */
+.fab--away{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(16px)}
 .fab:active{transform:translateX(-50%) scale(.94)}
 .fab .ic{width:24px;height:24px;background:currentColor}
 .tabbar{

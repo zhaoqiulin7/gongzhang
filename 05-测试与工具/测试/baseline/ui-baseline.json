@@ -44,10 +44,10 @@
   "hashes": {
     "index.html": "bf76b3042907d9e3c9f16a17b22ceebb20a7197febb4245aaa75e8f9216cff1b",
     "tokens.css": "c54aac494c6589121cbbe770c6b4d6eb3ba81aabbca6a791e13b5cf26e41a8a5",
-    "app.css": "b81fd6036cb727d4ff439b562fe721b3ea2062a29e2fe4fa56c93a27127c4ac2",
+    "app.css": "abde9e80d652b95a83670f3386a0a1ed17f0d650e632f494398061d1f48847a8",
     "screens.css": "2b745b42a0bdcf942ad04d72babdd9ea26efb83f3fe7fdf3060f23062d709315",
     "js/domain.js": "65ad64ce0c8e0ad430fdf6f28a3ae90d51cf25bd05a835aae47868f4e05bd986",
-    "js/router.js": "68b6d6f209342967ed566a8abf8506944a73e5ddcc14d5a34c1e92c3f6152edd",
+    "js/router.js": "a32c451bdb6eb8ccc9ffda64fc1fed9cf9d538d963423d8edb280ca2cd812597",
     "js/store.js": "d7b20a0bc4a24773585bd32c63531b96859a4aa98d4bf36f63d2dc8a136238a7",
     "js/db.js": "715135796ff33d26ed21f89d3180dc200adf346912ec86eb06278666e25caf01"
   }

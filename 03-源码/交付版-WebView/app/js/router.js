@@ -208,6 +208,20 @@
     GZ.render();
   });
 
+  /* GZ-RB-047：悬浮「记一笔」向下滚动时收起，向上滚动或回到顶部时恢复，
+     避免遮挡金额与月份行；回滚：删除本段与 app.css 的 .fab--away。 */
+  var _fabLastY = 0;
+  window.addEventListener('scroll', function () {
+    var fab = document.querySelector('.fab');
+    if (!fab) return;
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var dy = y - _fabLastY;
+    if (Math.abs(dy) < 4) return;
+    _fabLastY = y;
+    if (y <= 4 || dy < 0) fab.classList.remove('fab--away');
+    else fab.classList.add('fab--away');
+  }, { passive: true });
+
   document.addEventListener('click', function (e) {
     var navA = e.target.closest('a[href^="#/"]');
     if (navA && !e.metaKey && !e.ctrlKey && !e.shiftKey && navA.target !== '_blank') GZ.remember();
