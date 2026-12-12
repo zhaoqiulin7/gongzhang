@@ -19,7 +19,8 @@ const EXPECTED_SCREENS = [
   'accounts', 'account-form', 'categories', 'trades', 'pickers', 'project-nodes',
   'cloud', 'cloud-restore', 'export', 'snapshots', 'trash', 'diagnostics',
   'settings', 'login', 'unlock', 'about', 'search',
-  'project-margin', 'project-budget', 'processes', 'process-items'
+  'project-margin', 'project-budget', 'processes', 'process-items',
+  'memo', 'memo-form'
 ];
 const CORE_SCRIPTS = ['util.js', 'seed-settlement.js', 'seed.js', 'db.js', 'store.js', 'domain.js', 'xlsx.js', 'icons.js', 'ui.js', 'router.js'];
 const CORE_FILES = ['index.html', 'tokens.css', 'app.css', 'screens.css', 'js/domain.js', 'js/router.js', 'js/store.js', 'js/db.js'];

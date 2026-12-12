@@ -7,7 +7,8 @@ const path = require('path');
 const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe']
   .find(p => fs.existsSync(p));
 const PORT = 9340;
-const BASE = 'file:///D:/deepseek工作区域/工账APP/app/index.html#/';
+const APP_DIR = path.resolve(__dirname, '..', '..', '03-源码', '交付版-WebView', 'app');
+const BASE = 'file:///' + APP_DIR.replace(/\\/g, '/') + '/index.html#/';
 const routes = [
   'home', 'ledger', 'projects', 'project/pj1', 'project-form/new', 'recon', 'recon/todo',
   'txn/t16', 'profile', 'entry?type=expense', 'settlement/st1', 'pricebook/pb1',
@@ -15,7 +16,7 @@ const routes = [
   'categories', 'trades', 'pickers/project', 'project-nodes/pj1', 'cloud', 'cloud-restore',
   'export', 'snapshots', 'trash', 'diagnostics', 'settings/display', 'login', 'unlock',
   'about', 'search?q=保利', 'project-margin/pj1', 'project-budget/pj1',
-  'processes', 'process-items/pr1'
+  'processes', 'process-items/pr1', 'memo', 'memo-form'
 ];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.gongzhang.app"
-    android:versionCode="1230200"
-    android:versionName="1.23.2">
+    android:versionCode="1240000"
+    android:versionName="1.24.0">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -35,6 +35,8 @@
 
         <!-- GZ-RB-045：今日待办通知 -->
         <receiver android:name=".TodoAlarmReceiver" android:exported="false" />
+        <!-- GZ-RB-052：现场记事的到点提醒 -->
+        <receiver android:name=".MemoAlarmReceiver" android:exported="false" />
         <receiver android:name=".TodoBootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

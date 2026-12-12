@@ -24,6 +24,8 @@ import android.app.KeyguardManager;
 import android.os.CancellationSignal;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.app.AlarmManager;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -234,7 +236,10 @@ public class MainActivity extends Activity {
             boolean ok = grantResults.length > 0
                     && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
             evaluate("GZ.onNotifyPermission&&GZ.onNotifyPermission(" + ok + ")");
-            if (ok) TodoNotify.schedule(this);
+            if (ok) {
+                TodoNotify.schedule(this);
+                try { MemoAlarms.syncAll(this); } catch (Exception ignored) {}
+            }
         }
     }
 
@@ -784,6 +789,61 @@ public class MainActivity extends Activity {
             }
             TodoNotify.ensureChannel(act);
             return true;
+        }
+
+        /* GZ-RB-052：事项到点提醒（每条记事独立 Alarm；数据仍在 WebView 账本） */
+        @JavascriptInterface
+        public boolean memoAlarmSet(String json) {
+            try {
+                JSONObject o = new JSONObject(json == null ? "{}" : json);
+                String id = o.optString("id", "");
+                long at = o.optLong("at", 0);
+                String text = o.optString("text", "");
+                String project = o.optString("project", "");
+                return MemoAlarms.set(MainActivity.this, id, at, text, project);
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void memoAlarmCancel(String id) {
+            MemoAlarms.cancel(MainActivity.this, id);
+        }
+
+        @JavascriptInterface
+        public void memoAlarmSync() {
+            try { MemoAlarms.syncAll(MainActivity.this); } catch (Exception ignored) {}
+        }
+
+        /* GZ-RB-052：Android 14+ 默认不授予精确闹钟，未授权时提醒会被系统延迟。
+           JS 侧据此显示「精确到点提醒」状态并引导去系统设置开启。 */
+        @JavascriptInterface
+        public boolean memoExactAlarmOk() {
+            if (Build.VERSION.SDK_INT < 31) return true;
+            try {
+                AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+                return am != null && am.canScheduleExactAlarms();
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void memoExactAlarmSettings() {
+            if (Build.VERSION.SDK_INT < 31) return;
+            /* JS 桥在 WebView 的 JavaBridge 线程回调，跳系统页必须回主线程，否则部分 ROM 静默丢弃 */
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Exception e) {
+                        try {
+                            Intent i2 = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:" + getPackageName()));
+                            startActivity(i2);
+                        } catch (Exception ignored) {}
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

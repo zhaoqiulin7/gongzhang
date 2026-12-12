@@ -8,7 +8,7 @@
   var memory = null;
   /* 集合型数据表：读库后必须存在（可为空），否则页面直接读 .length 会崩
      （与 seed 的 24 个顶层键口径一致：19 个数组集合 + 5 个单对象） */
-  var COLLECTIONS = ['txns', 'projects', 'nodes', 'budgets', 'processes', 'costTemplates',
+  var COLLECTIONS = ['txns', 'memos', 'projects', 'nodes', 'budgets', 'processes', 'costTemplates',
     'parties', 'categories', 'accounts', 'trades',
     'settlements', 'settlementLines', 'priceBooks', 'priceItems', 'snapshots', 'trash',
     'exports', 'templates', 'audit'];
@@ -278,7 +278,7 @@
     replace: function (next) { db = next; write(db); },
     clearAll: function () {
       var keep = GZ.seed.build();
-      keep.txns = []; keep.projects = []; keep.nodes = []; keep.budgets = []; keep.settlements = []; keep.settlementLines = [];
+      keep.txns = []; keep.memos = []; keep.projects = []; keep.nodes = []; keep.budgets = []; keep.settlements = []; keep.settlementLines = [];
       keep.parties = []; keep.priceBooks = []; keep.priceItems = []; keep.snapshots = []; keep.trash = [];
       keep.cloud.backups = []; keep.cloud.enabled = false; keep.cloud.loggedIn = false; keep.cloud.lastBackupAt = ''; keep.cloud.used = '0 MB';
       keep.accounts.forEach(function (a) { a.opening_cents = 0; a.closed_at = null; });
@@ -489,7 +489,7 @@
     /* 快照 */
     serialize: function () {
       return JSON.stringify({
-        accounts: db.accounts, projects: db.projects, nodes: db.nodes, txns: db.txns,
+        accounts: db.accounts, memos: db.memos || [], projects: db.projects, nodes: db.nodes, txns: db.txns,
         settlements: db.settlements, settlementLines: db.settlementLines, priceBooks: db.priceBooks,
         priceItems: db.priceItems, parties: db.parties, categories: db.categories, trades: db.trades
       });
@@ -497,6 +497,8 @@
     applySnapshot: function (payload) {
       var o = typeof payload === 'string' ? JSON.parse(payload) : payload;
       Object.keys(o).forEach(function (k) { db[k] = o[k]; });
+      /* GZ-RB-052：旧快照没有 memos，恢复时清空，避免记事指向已回滚的项目/账目 */
+      if (!('memos' in o)) db.memos = [];
       S.save();
     },
     createSnapshot: function (kind, label) {
@@ -531,6 +533,8 @@
       var it = S.trashItem(id); if (!it) return;
       if (it.entity === 'txn') {
         db.txns = db.txns.filter(function (t) { return t.id !== it.entity_id; });
+        /* GZ-RB-052：流水被彻底删除时断开记事引用，避免备份出现悬空 txn_id */
+        (db.memos || []).forEach(function (m) { if (m.txn_id === it.entity_id) m.txn_id = null; });
       } else if (it.entity === 'project') {
         db.projects = db.projects.filter(function (p) { return p.id !== it.entity_id; });
       } else if (it.entity === 'category') {

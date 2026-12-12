@@ -331,6 +331,7 @@
         processes: GZ.clone(processes),
         costTemplates: GZ.clone(costTemplates),
         txns: GZ.clone(txns),
+        memos: [],
         settlements: GZ.clone(settlements),
         settlementLines: GZ.clone(settlementLines),
         priceBooks: GZ.clone(priceBooks),

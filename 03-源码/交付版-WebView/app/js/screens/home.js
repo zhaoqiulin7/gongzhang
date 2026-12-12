@@ -77,6 +77,9 @@
           '</section>';
       }
 
+      /* GZ-RB-052：现场记事入口（独立于账本待办；金额仍由流水承担） */
+      html += GZ.memo.homeCard();
+
       /* 空账本 */
       html += '<section class="only-empty"><div class="card" style="margin-top:var(--s6)">' +
         U.empty('book', '账本还是空的', '记下第一笔工人工费或进度款，本月收支与待办会自动汇总。',

@@ -27,7 +27,8 @@
       '</header></div>';
   };
 
-  U.tabbar = function (active) {
+  U.tabbar = function (active, opts) {
+    opts = opts || {};
     var todos = GZ.store ? GZ.domain.todos().length : 0;
     var tabs = [
       ['home', '首页', 'home'],
@@ -36,7 +37,7 @@
       ['recon', '对账', 'rec'],
       ['profile', '我的', 'me']
     ];
-    var showFab = active === 'home' || active === 'ledger';
+    var showFab = opts.fab !== false && (active === 'home' || active === 'ledger');
     return '<nav class="tabbar" aria-label="主导航">' + tabs.map(function (t) {
       var on = active === t[0] ? ' on' : '';
       var icoKey = { home: 'home', flow: 'ledger', pj: 'projects', rec: 'recon', me: 'me' }[t[2]];

@@ -1,14 +1,46 @@
 # HANDOFF · 工账项目交接说明
 
-> 更新：2026-12-10　分支：`w1-sqlite`　最新版本：**1.23.2**（源码 / 正式包 / 测试包一致）
-> 远端状态：`6284289` 已推送；本轮信息架构调整与标签 `v1.23.2` 待推送
-> 正式包：`06-发布产物/release-v1.23.2/gongzhang-webview-1.23.2.apk`（505,295 B，`CN=GONGZHANG`，SHA-256 `755471b6…f1ad0f`）
-> 测试包：`05-测试与工具/dist/gongzhang-webview-1.23.2-test.apk`（debug 签名 + debuggable，仅内测）
+> 更新：2026-12-12　分支：`w1-sqlite`　最新版本：**1.24.0**（源码 / 正式包 / 测试包一致）
+> 远端状态：`70bc95f` 本地提交；1.24.0 改动待提交，标签 `v1.24.0` 待打
+> 正式包：`06-发布产物/release-v1.24.0/gongzhang-webview-1.24.0.apk`（521,821 B，`CN=GONGZHANG`，SHA-256 `af7b0ddf…819f98`）
+> 测试包：`05-测试与工具/dist/gongzhang-webview-1.24.0-test.apk`（debug 签名 + debuggable，仅内测）
 > 测试材料：`05-测试与工具/真机验证/`（含 `变更报告-1.22.23-启动页图标与待办通知.md`、`缺陷修复报告-1.22.20-全年看板金额隐私.md`）、`05-测试与工具/adb工具/`
 
 ---
 
-## 零、2026-12-09 会话交接（最新）
+## 零、2026-12-12 会话交接（最新）
+
+本轮把「现场记事与到点提醒」（GZ-RB-052）并入交付包，版本统一到 1.24.0，并完成双真机验证。
+
+| 项 | 结论 |
+|---|---|
+| 版本核对 | 动手前 HEAD `70bc95f` 为 1.23.2；仅文档中 1.13.6 / 1.23.0 基线滞后，已统一为 1.24.0（Manifest 1240000、`GZ.VERSION`、`build-apk.ps1` 默认包名） |
+| 数据模型 | 新增 `memos` 集合（不含金额），store / seed / backup / applySnapshot / purgeTrash 全部接入；旧快照无该集合时清空，避免悬空 |
+| 页面 | `#/memo`、`#/memo/:id`、`#/memo-form`；首页「现场记事」卡片；我的 →「现场记事与提醒」；记账 FAB 在记事页隐藏 |
+| 原生 | `MemoAlarms`（`setAlarmClock` 精确排程）、`MemoAlarmReceiver`、`MemoNotify`（渠道 `gz_memo`）、MainActivity 三个桥方法 + 精确闹钟状态/跳转、开机对齐 |
+| 门禁 | 187 + 81 + 39 + 61 + 20 = 388 项单测；UI 44 屏；路由 38 条；19 表/9 视图；纯度 PASS |
+| 真机 | Mi 10（Android 13）14 项全通过；24129PN74C（Android 17）14 项全通过；脚本 `05-测试与工具/真机验证/记事提醒真机验证-1.24.0.js` |
+| 正式包 | `release-v1.24.0/`（APK + `.sha256` + 变更说明 + 回滚说明），521,821 B，非 debuggable |
+| 临时材料 | 发布 keystore 构建时从 `d:/deepseek工作区域/工账APP/android/keystore/` 临时复制到 `05-测试与工具/android/keystore/`，出包后已删除 |
+
+### 0.1 本轮踩到并已修的坑
+
+1. **WAL 只读打不开**：Android 16/17 上 `SQLiteDatabase.openDatabase(..., OPEN_READONLY)` 读不到未 checkpoint 的新记事，导致到点静默无通知。改为先 `OPEN_READWRITE`，失败再退回只读；读不到时用排程携带文本兜底发通知。
+2. **后台被丢弃**：`setExactAndAllowWhileIdle` 在 Android 17 + 后台时可能不投递广播。改用 `setAlarmClock()`（系统最高优先级），两台真机后台均准时。
+3. **精确闹钟默认关闭**：Android 14+ 未授权时提醒会晚几分钟；「我的」页新增「精确到点提醒未开启」一行，`runOnUiThread` 跳系统「闹钟和提醒」页（JS 桥在 JavaBridge 线程，非主线程 `startActivity` 会被 ROM 静默吞掉）。
+4. **MIUI 拦截重启**：`am force-stop` 后 `am start` 会被自启动管理拦住，真机脚本改用 `monkey -p ... LAUNCHER 1` 拉起。
+5. **appops 是 uid 级**：`SCHEDULE_EXACT_ALARM` 必须 `cmd appops set --uid ...` 才对 `canScheduleExactAlarms()` 生效。
+6. **测试判定**：通知匹配不能只看渠道名（`事项提醒` 会误中渠道定义），要匹配 `android.text=String (...)` 里的记事片段；`adb push/pull` 到含中文的仓库路径会失败，改 `exec-out cat` 写本地。
+
+### 0.2 遗留
+
+- 1.24.0 改动未提交、标签未打；
+- 记事暂无重复提醒与「延后再提醒」，列入 1.1；
+- Android 14+ 精确闹钟与国产 ROM 后台限制属系统行为，已在应用内给引导，但无法代码绕过。
+
+---
+
+## 零、2026-12-09 会话交接
 
 ### 0.1 本轮完成
 

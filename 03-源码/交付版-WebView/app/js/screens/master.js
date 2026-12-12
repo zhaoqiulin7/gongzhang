@@ -60,6 +60,9 @@
       html += '<section><div class="sec-hd"><div class="sec-t">提醒与显示</div><span class="sec-meta">新装即用 · 即时生效</span></div><div class="card">' +
         toggleRow('bell', 'pi--warn', '今日待办提醒',
           '有今日待办时推送；每日 ' + (tn.minutes / 60) + ':00 · 免打扰 22:00–07:00', 'toggle-todo-notify', !!tn.enabled) +
+        rowTop('#/memo', 'bell', '现场记事与提醒',
+          '临时事项、到点通知；关联账目进流水', GZ.memo.openCount() + ' 项') +
+        exactAlarmRow() +
         toggleRowTop('eye-off', '', '深色模式', '浅色 / 深色立即切换；夜里核账不刺眼', 'toggle-theme', db.settings.theme === 'dark') +
         rowTop('#/display-hub', 'gear', '更多显示与提醒', '户外强光、金额隐私、触觉反馈、到期提醒时间', '') +
         '</div></section>';
@@ -215,6 +218,21 @@
       '<span class="a-t">' + label + '</span><span class="a-n">' + count + '</span></a>';
   }
 
+  /* GZ-RB-052：Android 14+ 精确闹钟默认关闭，未开启时提醒会被系统延迟；
+     只在这类机型、且确实未授权时出现一行引导，已开启则完全不出现。 */
+  function exactAlarmRow() {
+    var br = window.AndroidBridge;
+    if (!br || !br.memoExactAlarmOk) return '';
+    var ok = false;
+    try { ok = !!br.memoExactAlarmOk(); } catch (e) { ok = true; }
+    if (ok) return '';
+    return '<a class="prow" role="button" tabindex="0" data-act="memo-exact-alarm" style="border-top:1px solid var(--line-soft)">' +
+      '<span class="pi pi--warn">' + U.ic('bell', 'ic--18') + '</span>' +
+      '<div class="grow"><div class="pr-t">精确到点提醒未开启</div>' +
+      '<div class="pr-s">点此去系统设置允许，否则通知可能晚几分钟</div></div>' +
+      U.ic('chr-s', 'ic--16') + '</a>';
+  }
+
   /* GZ-RB-045：待办通知开关 / 时间；权限被拒绝时给出降级提示 */
   function syncTodoNotify(tn, askPermission) {
     if (!window.AndroidBridge || !AndroidBridge.todoNotifyConfigure) return;
@@ -240,6 +258,10 @@
     syncTodoNotify(tn, true);
     GZ.reload();
     U.toast(tn.enabled ? '已开启今日待办提醒' : '已关闭待办提醒');
+  });
+
+  GZ.action('memo-exact-alarm', function () {
+    try { AndroidBridge.memoExactAlarmSettings(); } catch (e) {}
   });
 
   GZ.action('set-todo-hour', function (el) {

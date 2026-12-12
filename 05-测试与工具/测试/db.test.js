@@ -156,7 +156,7 @@ console.log('7. 迁移保真：全字段往返');
     }
     return JSON.stringify(o);
   };
-  eq(canon(GZ.store.get()), canon(seed), '24 个顶层集合与全部字段一致');
+  eq(canon(GZ.store.get()), canon(seed), '25 个顶层集合与全部字段一致');
 }
 
 console.log('8. 空库首次启动写入桥');

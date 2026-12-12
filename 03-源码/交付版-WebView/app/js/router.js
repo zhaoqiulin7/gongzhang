@@ -126,16 +126,17 @@
     if (oldBar) oldBar.parentNode.removeChild(oldBar);
     document.body.classList.remove('has-gtab');
     app.classList.remove('has-gtab');
-    var full = { login: 1, unlock: 1, forget: 1, entry: 1, settlement: 1, pickers: 1 };
+    var full = { login: 1, unlock: 1, forget: 1, entry: 1, 'memo-form': 1, settlement: 1, pickers: 1 };
     if (!full[name] && !app.querySelector('.tabbar') && !app.querySelector('.actionbar')) {
       var active = name === 'home' || name === 'ledger' || name === 'projects' || name === 'recon' || name === 'profile'
         ? name
+        : (name === 'memo') ? 'home'
         : (name.indexOf('project') === 0 || name.indexOf('pricebook') === 0) ? 'projects'
         : (name === 'txn' || name === 'search') ? 'ledger'
         : 'profile';
       var gbar = document.createElement('div');
       gbar.className = 'gtab';
-      gbar.innerHTML = GZ.ui.tabbar(active);
+      gbar.innerHTML = GZ.ui.tabbar(active, { fab: name !== 'memo' });
       document.body.appendChild(gbar);
       document.body.classList.add('has-gtab');
       app.classList.add('has-gtab');
@@ -253,6 +254,7 @@
     try { sessionStorage.setItem('gz.hiddenAt', String(Date.now())); } catch (e) {}
   };
   GZ.onAppResume = function () {
+    if (GZ.memo) { try { GZ.memo.sync(); } catch (e) {} }
     try {
       var st = GZ.store.get().settings || {};
       if (!st.lock) return;
@@ -285,6 +287,11 @@
     /* GZ-RB-027：旧版明文 PIN 的哈希补算（异步、幂等，不阻断首屏渲染） */
     if (GZ.store.resolveLegacyPin) {
       try { GZ.store.resolveLegacyPin(); } catch (e) {}
+    }
+    if (GZ.memo) {
+      try { GZ.memo.sync(); } catch (e) {}
+      try { GZ.memo.startFallback(); } catch (e) {}
+      try { GZ.memo.noticeDue(); } catch (e) {}
     }
     GZ.render();
   };

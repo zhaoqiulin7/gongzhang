@@ -8,5 +8,7 @@ import android.content.Intent;
 public class TodoBootReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         if (TodoNotify.enabled(context)) TodoNotify.schedule(context);
+        /* GZ-RB-052：重启后恢复每条记事的到点提醒 */
+        try { MemoAlarms.syncAll(context); } catch (Exception ignored) {}
     }
 }

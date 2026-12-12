@@ -8,7 +8,7 @@
 
   /* 备份白名单：必须与 store.js 的 COLLECTIONS 一一对应（历史上漏过 trades，
      GZ-RB-028 一并补齐并加 budgets；backup.test 有完整性断言防再次分叉）。 */
-  var LISTS = ['txns', 'projects', 'nodes', 'budgets', 'processes', 'costTemplates',
+  var LISTS = ['txns', 'memos', 'projects', 'nodes', 'budgets', 'processes', 'costTemplates',
     'parties', 'categories', 'accounts', 'trades',
     'settlements', 'settlementLines', 'priceBooks', 'priceItems', 'snapshots', 'trash',
     'exports', 'templates', 'audit'];
@@ -25,6 +25,7 @@
   B.rowCounts = function (db) {
     return {
       txns: live(db.txns).length,
+      memos: live(db.memos || []).length,
       projects: live(db.projects).length,
       parties: (db.parties || []).length,
       accounts: (db.accounts || []).length,
@@ -127,6 +128,7 @@
     index(data.parties, 'party');
     index(data.settlements, 'stl');
     index(data.txns, 'txn');
+    index(data.memos, 'memo');
 
     var badRef = 0, badRow = 0;
     live(data.txns).forEach(function (t) {
@@ -141,7 +143,13 @@
       if (t.due_on != null && !GZ.isRealDate(t.due_on)) badRow++;
       if (t.settled_on != null && !GZ.isRealDate(t.settled_on)) badRow++;
     });
-    if (badRef) fail('有 ' + badRef + ' 条流水引用了不存在的分类 / 项目 / 账户，已取消导入');
+    live(data.memos || []).forEach(function (m) {
+      if (!m || !m.id) badRow++;
+      if (m.project_id != null && !ids.proj[String(m.project_id)]) badRef++;
+      if (m.txn_id != null && !ids.txn[String(m.txn_id)]) badRef++;
+      if (m.remind_ms != null && (typeof m.remind_ms !== 'number' || !isFinite(m.remind_ms))) badRow++;
+    });
+    if (badRef) fail('有 ' + badRef + ' 条流水或记事引用了不存在的分类 / 项目 / 账户 / 账目，已取消导入');
     if (badRow) fail('有 ' + badRow + ' 条流水的金额或日期不合法，已取消导入');
 
     return data;

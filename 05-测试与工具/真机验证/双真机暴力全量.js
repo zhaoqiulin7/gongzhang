@@ -63,7 +63,8 @@ const SCREENS = [
   ['settings', '#/settings'], ['about', '#/about'], ['search', '#/search'],
   ['pickers-project', '#/pickers/project'], ['pickers-party', '#/pickers/party'],
   ['login', '#/login'], ['unlock', '#/unlock'], ['forget', '#/forget'],
-  ['txn', '#/txn/t1'], ['profile', '#/profile'], ['profile-edit', '#/profile-edit']
+  ['txn', '#/txn/t1'], ['profile', '#/profile'], ['profile-edit', '#/profile-edit'],
+  ['memo', '#/memo'], ['memo-form', '#/memo-form']
 ];
 const REDIRECT_OK = new Set(['login', 'unlock', 'forget', 'settlement', 'cloud-restore']);
 
