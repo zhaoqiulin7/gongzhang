@@ -413,6 +413,16 @@
   "artifacts": {
     "screenshots_1232": "06-发布产物/商店截图-1.23.2/ (14 张 1080x1920)",
     "screenshots_124": "05-测试与工具/真机验证/截图-1.24.0/",
+    "screenshots_124_usb": {
+      "path": "06-发布产物/界面截图-1.24.0/",
+      "count": 36,
+      "resolution": "1080x2340",
+      "device": "Mi 10 / Android 13 / API 33 / USB",
+      "app_version": "1.24.0",
+      "index": "06-发布产物/界面截图-1.24.0/INDEX.json",
+      "readme": "06-发布产物/界面截图-1.24.0/README.md",
+      "method": "adb exec-out screencap + am start --es gz_route"
+    },
     "release_dir": "06-发布产物/",
     "latest_release": "06-发布产物/release-v1.24.0/gongzhang-webview-1.24.0.apk"
   }
