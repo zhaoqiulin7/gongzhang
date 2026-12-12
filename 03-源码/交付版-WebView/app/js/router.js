@@ -168,6 +168,8 @@
     }
 
     if (def.mount) { try { def.mount(ctx); } catch (e) { console.error(e); } }
+    /* 分段加载「加载更多」后保持滚动位置，避免每次追加内容跳回顶部 */
+    if (GZ._keepScrollNext) { out.keepScroll = true; GZ._keepScrollNext = false; }
     if (!out.keepScroll) window.scrollTo(0, 0);
     /* 页面入场：切页时重置动画 */
     app.classList.remove('page-in');

@@ -2,6 +2,9 @@
 (function (root) {
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
+  /* P0 性能：项目卡分段渲染（默认 30 张，点「加载更多」+30） */
+  var PAGE = 30, STEP = 30;
+  var limit = PAGE, sig = '', total = 0;
 
   function money0(c) { return c % 100 === 0 ? GZ.money(c).replace('.00', '') : GZ.money(c); }
   function pct(p) {
@@ -23,6 +26,10 @@
         return ((p.contract_no || '') + ' ' + (p.code || '') + ' ' + p.name + ' ' + p.owner_name + ' ' + (p.address || '')).toLowerCase().indexOf(kw) >= 0;
       });
       var empty = all.length === 0;
+      total = list.length;
+      var sk = status + '|' + kw + '|' + all.length;
+      if (sk !== sig) { sig = sk; limit = PAGE; }
+      var shown = list.slice(0, Math.min(limit, total));
       var counts = { ALL: all.length, ACTIVE: 0, DONE: 0, CLOSED: 0 };
       all.forEach(function (p) { counts[p.status] = (counts[p.status] || 0) + 1; });
       var t = GZ.domain.projectTotals();
@@ -49,7 +56,8 @@
         '<div class="c c--out"><div class="k">实付支出</div><div class="v num minus">-¥' + money0(t.expense) + '</div></div></div></section>';
 
       html += '<section class="only-data" style="margin-top:var(--s3)">' +
-        list.map(card).join('') +
+        shown.map(card).join('') +
+        (total > limit ? '<button class="loadmore" type="button" data-act="projects-more">加载更多（还有 ' + (total - limit) + ' 个项目）</button>' : '') +
         '<p class="foot-note">余额与收支按实际收付计算，毛利按合同额减实际支出计算。<br>工账 · 现场工簿系统</p></section>';
 
       html += '<section class="only-empty"><div class="card mt3">' +
@@ -70,6 +78,12 @@
       inp.addEventListener('input', run);
       if (ctx.query.q) { inp.focus(); var v = inp.value; inp.value = ''; inp.value = v; }
     }
+  });
+
+  GZ.action('projects-more', function () {
+    limit = Math.min(total, limit + STEP);
+    GZ._keepScrollNext = true;
+    GZ.reload();
   });
 
   function chip(key, label, n, active) {

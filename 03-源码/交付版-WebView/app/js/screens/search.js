@@ -2,6 +2,9 @@
 (function (root) {
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
+  /* P0 性能：搜索结果分段渲染（默认 100 条，点「显示更多」+100） */
+  var PAGE = 100, STEP = 100;
+  var limit = PAGE, sig = '', total = 0;
 
   GZ.screen('search', {
     render: function (ctx) {
@@ -20,6 +23,10 @@
         }).sort(function (a, b) { return a.occurred_on < b.occurred_on ? 1 : -1; });
       }
       var html = U.top({ title: '搜索流水', back: true });
+      total = list.length;
+      var sk = q + '|' + total;
+      if (sk !== sig) { sig = sk; limit = PAGE; }
+      var shown = list.slice(0, Math.min(limit, total));
       html += '<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">' +
         '<div class="searchbar"><span class="icb" style="width:34px;height:34px;border:0;background:none">' + U.ic('search', 'ic--18') + '</span>' +
         '<input id="search-input" type="search" value="' + GZ.esc(q) + '" placeholder="项目 / 分类 / 对象 / 金额" autocomplete="off" enterkeyhint="search">' +
@@ -30,8 +37,8 @@
       } else if (!list.length) {
         html += '<div class="empty" style="padding-top:40px"><p class="empty-t">没有找到「' + GZ.esc(q) + '」</p><p class="empty-s">换个关键词试试，或检查是否已删除。</p></div>';
       } else {
-        html += '<div class="sec-hd"><div class="sec-t">找到 <span class="n">' + list.length + '</span> 笔</div><span class="sec-meta">按日期倒序</span></div>';
-        html += '<section class="card">' + list.map(function (t) {
+        html += '<div class="sec-hd"><div class="sec-t">找到 <span class="n">' + total + '</span> 笔</div><span class="sec-meta">按日期倒序</span></div>';
+        html += '<section class="card">' + shown.map(function (t) {
           var cat = GZ.store.cat(t.category_id), pj = GZ.store.proj(t.project_id), party = GZ.store.party(t.party_id);
           var sign = t.type === 'INCOME' ? 'plus' : t.type === 'TRANSFER' ? '' : 'minus';
           var amt = (t.type === 'INCOME' ? '+' : t.type === 'TRANSFER' ? '' : '-') + GZ.money0(t.amount_cents);
@@ -39,7 +46,9 @@
             '<div class="b"><div class="t">' + GZ.esc(cat ? cat.name : '未分类') + (pj ? ' · ' + GZ.esc(pj.short || pj.name) : '') + '</div>' +
             '<div class="s">' + t.occurred_on + ' · ' + GZ.esc(party ? party.name : '—') + (t.note ? ' · ' + GZ.esc(t.note) : '') + '</div></div>' +
             '<div class="r"><b class="num ' + sign + '">' + amt + '</b></div></a>';
-        }).join('') + '</section>';
+        }).join('') +
+          (total > limit ? '<button class="loadmore" type="button" data-act="search-more">显示更多（还有 ' + (total - limit) + ' 笔）</button>' : '') +
+          '</section>';
       }
       html += '</main>';
       return { html: html, title: '搜索流水' };
@@ -64,5 +73,11 @@
     var input = document.getElementById('search-input');
     var q = input ? input.value.trim() : '';
     GZ.go('search' + (q ? '?q=' + encodeURIComponent(q) : ''), true);
+  });
+
+  GZ.action('search-more', function () {
+    limit = Math.min(total, limit + STEP);
+    GZ._keepScrollNext = true;
+    GZ.reload();
   });
 })(window);

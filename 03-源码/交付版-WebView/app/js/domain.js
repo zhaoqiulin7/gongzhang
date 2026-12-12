@@ -169,17 +169,52 @@
     };
   };
 
+  /* 一次遍历算出「项目 → 现金收支」，供列表/汇总复用。
+     旧实现 projectPnl 每个项目扫一遍全表，1000 项目 × 30000 流水 = 3000 万次。 */
+  function pnlIndex() {
+    var m = {};
+    GZ.store.live().forEach(function (t) {
+      if (!t.project_id || !cash(t)) return;
+      var o = m[t.project_id] || (m[t.project_id] = { income: 0, expense: 0 });
+      if (t.type === 'INCOME') o.income += t.amount_cents;
+      else if (t.type === 'EXPENSE') o.expense += t.amount_cents;
+    });
+    return m;
+  }
+  function pnlFrom(p, a) {
+    var income = (a && a.income) || 0, expense = (a && a.expense) || 0;
+    var gross = p.contract_cents - expense;
+    return {
+      contract: p.contract_cents, income: income, expense: expense,
+      gross: gross, margin: p.contract_cents ? gross / p.contract_cents : null,
+      unreceived: p.contract_cents - income, cashNet: income - expense,
+      over: income > p.contract_cents
+    };
+  }
+  function nodeIndex() {
+    var m = {};
+    GZ.store.get().nodes.forEach(function (n) {
+      if (!n || n.deleted_at) return;
+      var o = m[n.project_id] || (m[n.project_id] = { done: 0, total: 0 });
+      o.total++;
+      if (n.state === 'DONE') o.done++;
+    });
+    return m;
+  }
+
   D.projectTotals = function () {
-    var contract = 0, income = 0, expense = 0;
+    var agg = pnlIndex(), contract = 0, income = 0, expense = 0;
     GZ.store.liveProjects().forEach(function (p) {
-      var x = D.projectPnl(p.id);
-      contract += x.contract; income += x.income; expense += x.expense;
+      contract += p.contract_cents;
+      var a = agg[p.id];
+      if (a) { income += a.income; expense += a.expense; }
     });
     return { contract: contract, income: income, expense: expense };
   };
 
   D.projectList = function (status) {
     var order = { ACTIVE: 0, DONE: 1, CLOSED: 2 };
+    var agg = pnlIndex(), nodes = nodeIndex();
     return GZ.store.liveProjects().filter(function (p) {
       if (status && status !== 'ALL' && p.status !== status) return false;
       return true;
@@ -188,12 +223,11 @@
       if (d) return d;
       return a.start_on < b.start_on ? 1 : -1;
     }).map(function (p) {
-      var nodes = D.projectNodes(p.id);
-      var done = nodes.filter(function (n) { return n.state === 'DONE'; }).length;
+      var na = nodes[p.id] || { done: 0, total: 0 };
       return Object.assign({}, p, {
-        pnl: D.projectPnl(p.id),
-        nodeDone: done, nodeTotal: nodes.length,
-        progress: nodes.length ? done / nodes.length : 0
+        pnl: pnlFrom(p, agg[p.id]),
+        nodeDone: na.done, nodeTotal: na.total,
+        progress: na.total ? na.done / na.total : 0
       });
     });
   };
@@ -203,11 +237,26 @@
       .sort(function (a, b) { return a.seq - b.seq; });
   };
 
-  D.nodeView = function (n) {
-    var received = 0;
+  /* 节点已收：一次遍历建索引，避免每个节点都扫一遍全表（3000 节点 × 30000 流水）。 */
+  function nodeReceivedIndex() {
+    var m = {};
     GZ.store.live().forEach(function (t) {
-      if (t.project_node_id === n.id && t.type === 'INCOME' && counted(t)) received += t.amount_cents;
+      if (t.type !== 'INCOME' || !t.project_node_id || !counted(t)) return;
+      m[t.project_node_id] = (m[t.project_node_id] || 0) + t.amount_cents;
     });
+    return m;
+  }
+
+  D.nodeView = function (n, receivedMap) {
+    var received;
+    if (receivedMap) {
+      received = receivedMap[n.id] || 0;
+    } else {
+      received = 0;
+      GZ.store.live().forEach(function (t) {
+        if (t.project_node_id === n.id && t.type === 'INCOME' && counted(t)) received += t.amount_cents;
+      });
+    }
     var unreceived = Math.max(n.amount_cents - received, 0);
     var today = GZ.store.today();
     return Object.assign({}, n, {
@@ -694,8 +743,9 @@
         target: 'recon/todo?focus=' + t.id
       });
     });
+    var recMap = nodeReceivedIndex();
     GZ.store.get().nodes.forEach(function (n) {
-      var v = D.nodeView(n);
+      var v = D.nodeView(n, recMap);
       if (v.unreceived <= 0) return;
       if (!n.due_on) return;
       var np = GZ.store.proj(n.project_id);

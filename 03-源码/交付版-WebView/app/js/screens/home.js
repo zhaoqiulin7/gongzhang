@@ -2,6 +2,10 @@
 (function (root) {
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
+  /* P0 性能：待办默认只渲染 TODO_PAGE 条（其中前 3 条可见），
+     「展开」时再按 TODO_STEP 增量渲染，避免万条待办一次性建 DOM。 */
+  var TODO_PAGE = 20, TODO_STEP = 50;
+  var todoLimit = TODO_PAGE, todoOpen = false, todoSig = '', todoTotal = 0;
 
   GZ.screen('home', {
     render: function (ctx) {
@@ -14,12 +18,17 @@
       var avail = GZ.domain.available();
       var lastEnd = GZ.domain.lastMonthEnd(ym);
       var todos = GZ.domain.todos();
-      var projects = GZ.domain.projectList();
+      var projectCount = GZ.store.liveProjects().length;
       /* GZ-RB-028：毛利预警（规则开启且命中时才有内容） */
       var marginAlerts = GZ.domain.marginAlerts();
       var recent = recentFlows(ym);
       var realToday = GZ.iso(new Date());
       var d = GZ.parseISO(realToday);
+
+      todoTotal = todos.length;
+      var sig = ym + '|' + todoTotal + '|' + today;
+      if (sig !== todoSig) { todoSig = sig; todoLimit = TODO_PAGE; todoOpen = false; }
+      var shownTodos = todos.slice(0, Math.min(todoLimit, todoTotal));
 
       var html = '';
       html += '<div class="top top--brand"><div class="statusbar" aria-hidden="true"></div>' +
@@ -27,17 +36,19 @@
         '<img class="brandmark" src="assets/brand/gz-logo-icon-small.svg" alt="工账 Logo" width="32" height="32">' +
         '<div class="grow"><div class="apptitle">工账<span class="hdr-chip">' + GZ.esc(db.profile.name) + '</span></div>' +
         '<div class="appsub">' + d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + GZ.week(realToday) + '<span class="sub-extra"> · 现场施工中</span></div></div></div>' +
-        '<div class="appbar-r"><a class="hdr-btn" href="#/projects">' + U.ic('e-project', 'ic--14') + projects.length + ' 个项目</a></div>' +
+        '<div class="appbar-r"><a class="hdr-btn" href="#/projects">' + U.ic('e-project', 'ic--14') + projectCount + ' 个项目</a></div>' +
         '</header></div>';
 
       html += '<main class="main main--withtab">';
 
-      /* 今日待办 */
-      html += '<section class="card card--todo only-data" aria-labelledby="todo-h">' +
+      /* 今日待办（分段渲染：默认 20 条，展开时 +50） */
+      var moreLabel = !todoOpen ? '展开待办（共 ' + todoTotal + ' 项）'
+        : (todoLimit < todoTotal ? '展开更多（还有 ' + (todoTotal - todoLimit) + ' 项）' : '收起待办');
+      html += '<section class="card card--todo only-data" aria-labelledby="todo-h"' + (todoOpen ? ' data-open' : '') + '>' +
         '<div class="card-hd"><h2 id="todo-h">' + U.ic('bell', 'ic--16') + '今日待办' +
-        '<span class="badge b-accent">' + todos.length + ' 项</span></h2>' +
+        '<span class="badge b-accent">' + todoTotal + ' 项</span></h2>' +
         '<a class="r" href="#/recon/todo">收付款待办' + U.ic('chr-s', 'ic--14') + '</a></div>' +
-        todos.map(function (t, i) {
+        shownTodos.map(function (t, i) {
           var cls = i >= 3 ? ' is-extra' : '';
           var amtCls = t.type === 'INCOME' ? 'plus' : (t.type === 'NODE' ? '' : 'minus');
           var amt = t.type === 'INCOME' ? '+' + GZ.money(t.amount) : GZ.yuan(t.amount);
@@ -48,7 +59,7 @@
             '<div class="todo-bot"><span class="todo-meta">' + t.metaHtml + '</span>' +
             '<span class="btn btn--sm btn--ghost">处理</span></div></a>';
         }).join('') +
-        (todos.length > 3 ? '<button class="todo-more" type="button" data-act="todo-more"><span>展开另外 ' + (todos.length - 3) + ' 项</span><i class="ic ic--14 ic-chd chev"></i></button>' : '') +
+        (todoTotal > 3 ? '<button class="todo-more" type="button" data-act="todo-more"><span>' + moreLabel + '</span><i class="ic ic--14 ic-chd chev"></i></button>' : '') +
         '</section>';
 
       /* 毛利预警（GZ-RB-028）：规则在「我的 → 显示与提醒 → 更多设置」里开启 */
@@ -158,12 +169,18 @@
       '<span class="flow-s">' + GZ.esc(s) + '</span>' + U.txnBadge(t) + '</div></a>';
   }
 
-  GZ.action('todo-more', function (el) {
-    var card = el.closest('.card--todo');
-    var open = card.hasAttribute('data-open');
-    if (open) card.removeAttribute('data-open'); else card.setAttribute('data-open', '');
-    el.querySelector('span').textContent = open ? '展开另外 ' + (card.querySelectorAll('.todo').length - 3) + ' 项' : '收起待办';
+  GZ.action('todo-more', function () {
+    if (!todoOpen) {
+      todoOpen = true;
+    } else if (todoLimit < todoTotal) {
+      todoLimit = Math.min(todoTotal, todoLimit + TODO_STEP);
+    } else {
+      todoOpen = false;
+      todoLimit = TODO_PAGE;
+    }
     GZ.haptic(8);
+    GZ._keepScrollNext = true;
+    GZ.reload();
   });
 
   GZ.action('privacy', function () { GZ.ui.privacyToggle(); });

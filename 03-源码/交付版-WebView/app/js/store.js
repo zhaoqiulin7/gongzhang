@@ -264,6 +264,28 @@
   }
 
   var db = read();
+  /* id → 实体 的懒索引：账本变大后，逐行渲染时 proj/cat/party/acc 的线性查找
+     会退化成 O(行数 × 项目数)。按数组长度建索引，长度不变即复用；
+     replace() 会换成新的 db 对象，因此对象引用变化也会重建。 */
+  var LOOK = null, LOOK_DB = null, LOOK_SIG = '';
+  function lookup() {
+    if (!db) return { p: {}, pa: {}, c: {}, a: {}, t: {}, n: {}, s: {}, b: {}, i: {}, tx: {} };
+    var sig = [db.projects, db.parties, db.categories, db.accounts, db.trades,
+      db.nodes, db.settlements, db.priceBooks, db.priceItems, db.txns]
+      .map(function (a) { return a ? a.length : -1; }).join(',');
+    if (LOOK && LOOK_DB === db && LOOK_SIG === sig) return LOOK;
+    var m = { p: {}, pa: {}, c: {}, a: {}, t: {}, n: {}, s: {}, b: {}, i: {}, tx: {} };
+    function fill(list, map) {
+      (list || []).forEach(function (x) { if (x && x.id != null) map[String(x.id)] = x; });
+    }
+    fill(db.projects, m.p); fill(db.parties, m.pa); fill(db.categories, m.c);
+    fill(db.accounts, m.a); fill(db.trades, m.t); fill(db.nodes, m.n);
+    fill(db.settlements, m.s); fill(db.priceBooks, m.b); fill(db.priceItems, m.i);
+    fill(db.txns, m.tx);
+    LOOK = m; LOOK_DB = db; LOOK_SIG = sig;
+    return m;
+  }
+
   if (!db) { db = GZ.seed.build(); write(db); GZ.db.init(db); }
   else { GZ.db.init(db); if (migrate(db)) write(db); }
 
@@ -392,19 +414,19 @@
       var n = (db.txns || []).filter(function (t) { return t.serial_no && t.serial_no.indexOf('TX-' + d) === 0; }).length + 31;
       return 'TX-' + d + '-' + String(n).padStart(4, '0');
     },
-    /* 基础查找 */
-    cat: function (id) { return db.categories.filter(function (x) { return x.id === id; })[0]; },
+    /* 基础查找（走 id 索引，O(1)） */
+    cat: function (id) { return lookup().c[String(id)]; },
     catByName: function (name, dir) {
       return db.categories.filter(function (x) { return x.name === name && (!dir || x.direction === dir); })[0];
     },
-    acc: function (id) { return db.accounts.filter(function (x) { return x.id === id; })[0]; },
-    proj: function (id) { return db.projects.filter(function (x) { return x.id === id; })[0]; },
-    party: function (id) { return db.parties.filter(function (x) { return x.id === id; })[0]; },
-    trade: function (id) { return db.trades.filter(function (x) { return x.id === id; })[0]; },
-    node: function (id) { return db.nodes.filter(function (x) { return x.id === id; })[0]; },
-    stl: function (id) { return db.settlements.filter(function (x) { return x.id === id; })[0]; },
-    book: function (id) { return db.priceBooks.filter(function (x) { return x.id === id; })[0]; },
-    item: function (id) { return db.priceItems.filter(function (x) { return x.id === id; })[0]; },
+    acc: function (id) { return lookup().a[String(id)]; },
+    proj: function (id) { return lookup().p[String(id)]; },
+    party: function (id) { return lookup().pa[String(id)]; },
+    trade: function (id) { return lookup().t[String(id)]; },
+    node: function (id) { return lookup().n[String(id)]; },
+    stl: function (id) { return lookup().s[String(id)]; },
+    book: function (id) { return lookup().b[String(id)]; },
+    item: function (id) { return lookup().i[String(id)]; },
     /* 单价体系按结算对象归属：默认体系排最前，其次按更新时间倒序 */
     booksOf: function (partyId) {
       if (!partyId) return [];
@@ -426,7 +448,7 @@
       return db.priceItems.filter(function (i) { return i.book_id === bookId && !i.deleted_at; })
         .sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
     },
-    txn: function (id) { return db.txns.filter(function (x) { return x.id === id; })[0]; },
+    txn: function (id) { return lookup().tx[String(id)]; },
     snap: function (id) { return db.snapshots.filter(function (x) { return x.id === id; })[0]; },
     backup: function (id) { return db.cloud.backups.filter(function (x) { return x.id === id; })[0]; },
     trashItem: function (id) { return db.trash.filter(function (x) { return x.id === id; })[0]; },

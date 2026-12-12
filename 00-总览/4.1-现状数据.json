@@ -383,10 +383,36 @@
   "unverified": [
     "1.24.0 正式签名包安装/冷启动/记事提醒全链路",
     "API 26-28 与 720x1280 短屏",
-    "5000+ 流水性能与 2 小时 soak",
+    "2 小时 soak（单档压力已测：3k 可用 / 30k 不崩但不可用）",
     "备份→清空→导入的附件往返（大图/多图）",
     "原生 Room 与 WebView 字段一致性"
   ],
+  "stress_test": {
+    "date": "2026-12-13",
+    "device": "Mi 10 / Android 13 / API 33 / USB",
+    "app": "1.24.0 (1240000) release",
+    "report": "05-测试与工具/压力测试/报告-1.24.0/README.md",
+    "result_json": "05-测试与工具/压力测试/报告-1.24.0/result.json",
+    "tiers": [
+      {"txns": 3000, "projects": 100, "unsettled": 1453, "verdict": "usable", "import_ms": 3400, "first_frame_ms": 364, "jank_pct": 1.09, "pss_mb": 209, "crashes": 0, "anr": 0},
+      {"txns": 30000, "projects": 1000, "unsettled": 10082, "verdict": "no_crash_unusable", "import_ms": 29800, "home_ready_s": 18.2, "projects_ready_s": 51.7, "recon_ready_s": 68.7, "search_ready_s": 110, "pss_mb": 574, "swap_mb": 292, "crashes": 0, "anr": 0}
+    ],
+    "p0_after": {
+      "date": "2026-12-13",
+      "build": "1.24.1-perf-test（debug 签名，用于 WebView CDP 计时）",
+      "route_ms_30000": {"projects": 259, "recon": 472, "recon_todo": 275, "margin": 183, "home": 299, "search_29980": 328},
+      "cold_start_to_home_ms": [5400, 5800],
+      "pss_mb": [183, 193],
+      "swap_mb": [67, 110],
+      "jank_pct": 0.89,
+      "lmkd_kills": 0,
+      "crashes": 0,
+      "anr": 0,
+      "remaining": ["导入 3 万仍 24-30s 无进度", "冷启动剩余 ~5.5s 为 SQLite→JSON→WebView 解析", "大额金额截断未改"]
+    },
+    "honest_limit_between": [3000, 30000],
+    "root_cause": "全量 DOM 渲染（首页待办 / 搜索 / 项目卡 / 对账）+ domain 每次全量扫 txns + nodeView 逐节点全表扫描；无分页与虚拟列表"
+  },
   "questions": [
     {"id": "Q01", "topic": "产品", "text": "工事簿原型（语音/拍照/定位/板块化）并入主 App 还是保持独立？"},
     {"id": "Q02", "topic": "产品", "text": "云备份是隐藏入口还是接后端？"},
@@ -423,6 +449,7 @@
       "readme": "06-发布产物/界面截图-1.24.0/README.md",
       "method": "adb exec-out screencap + am start --es gz_route"
     },
+    "stress_test": "05-测试与工具/压力测试/报告-1.24.0/",
     "release_dir": "06-发布产物/",
     "latest_release": "06-发布产物/release-v1.24.0/gongzhang-webview-1.24.0.apk"
   }

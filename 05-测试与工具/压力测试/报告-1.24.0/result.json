@@ -1,0 +1,233 @@
+{
+  "schema": "gongzhang.stress/1",
+  "report": "./README.md",
+  "generated_at": "2026-12-13",
+  "device": {
+    "serial": "970c4e0a",
+    "model": "Mi 10",
+    "android": "13",
+    "api": 33,
+    "resolution": "1080x2340",
+    "density_dpi": 440,
+    "connection": "USB"
+  },
+  "app": {
+    "package": "com.gongzhang.app",
+    "versionName": "1.24.0",
+    "versionCode": 1240000,
+    "debuggable": false,
+    "signature": "release"
+  },
+  "method": {
+    "fixture": "App 自身 seed.js + backup.js 生成，GZ.backup.validate PASS",
+    "inject": "adb push → App 内「从备份导入」→ adb shell input tap（按 WebView 无障碍文本定位）",
+    "navigate": "am start -n com.gongzhang.app/.MainActivity --es gz_route <route>",
+    "metrics": [
+      "am start -W TotalTime",
+      "uiautomator 文本轮询（上界）",
+      "dumpsys gfxinfo",
+      "dumpsys meminfo",
+      "logcat -b crash"
+    ]
+  },
+  "tiers": [
+    {
+      "id": "T1",
+      "label": "用户原始要求",
+      "dataset": {
+        "txns": 3000,
+        "projects": 100,
+        "nodes": 302,
+        "unsettled": 1453,
+        "parties": 60,
+        "memos": 50,
+        "backup_mb": 1.77,
+        "checksum": "f3540ce1"
+      },
+      "result": "passed",
+      "import_to_home_ms": 3400,
+      "cold_start_total_ms": [
+        364,
+        364,
+        371
+      ],
+      "content_ready_s": null,
+      "jank": {
+        "frames": 1749,
+        "pct": 1.09,
+        "p99_ms": 21
+      },
+      "pss_mb": [
+        157,
+        209
+      ],
+      "swap_pss_mb": null,
+      "crashes": 0,
+      "anr": 0
+    },
+    {
+      "id": "T2",
+      "label": "10 倍加压（delusional）",
+      "dataset": {
+        "txns": 30000,
+        "projects": 1000,
+        "nodes": 3002,
+        "unsettled": 10082,
+        "parties": 60,
+        "memos": 50,
+        "backup_mb": 17.35,
+        "checksum": "ed4f36dc"
+      },
+      "result": "no_crash_but_unusable",
+      "import_to_home_ms": 29800,
+      "cold_start_total_ms": [
+        407,
+        350,
+        354
+      ],
+      "content_ready_s": [
+        18.2,
+        16.3,
+        16.1
+      ],
+      "page_ready_s": {
+        "ledger_year": 6.4,
+        "ledger_month": 2.7,
+        "projects": 51.7,
+        "recon": 68.7,
+        "recon_todo": 41.4,
+        "margin": 63.5,
+        "search_29980": 110
+      },
+      "jank": {
+        "frames": 1993,
+        "pct": 0.2,
+        "p99_ms": 11
+      },
+      "pss_mb": [
+        325,
+        531,
+        557,
+        574
+      ],
+      "swap_pss_mb_max": 292,
+      "excel_export": {
+        "file_bytes": 18570178,
+        "completed_within_s": 20,
+        "ok": true
+      },
+      "system_pressure": {
+        "lmkd_thrashing_pct": 92,
+        "killed_background_apps": [
+          "com.android.calendar:widgetProvider",
+          "com.miui.notes:widgetProvider",
+          "com.miui.securitycore",
+          "com.miui.touchassistant",
+          "com.miui.accessibility",
+          "com.miui.accessibility.common",
+          "com.miui.miinput",
+          "com.xiaomi.security.onetrack"
+        ],
+        "app_survived": true
+      },
+      "crashes": 0,
+      "anr": 0
+    }
+  ],
+  "findings": [
+    {
+      "id": "A1",
+      "severity": "critical",
+      "type": "performance",
+      "title": "T2 页面进入 41-69s，首页 16-18s",
+      "evidence": [
+        "04-projects.png",
+        "09-recon.png"
+      ]
+    },
+    {
+      "id": "A2",
+      "severity": "critical",
+      "type": "memory",
+      "title": "PSS 574MB + SWAP 292MB，触发 lmkd thrashing 92%，杀 7+ 后台应用",
+      "evidence": [
+        "logcat-关键行.txt"
+      ]
+    },
+    {
+      "id": "A3",
+      "severity": "medium",
+      "type": "ui",
+      "title": "大额金额省略号截断/溢出（资金总览、项目卡、未结净额）",
+      "evidence": [
+        "04-projects.png",
+        "09-recon.png"
+      ]
+    },
+    {
+      "id": "A4",
+      "severity": "medium",
+      "type": "ux",
+      "title": "3 万行导入 29.8s 无进度反馈",
+      "evidence": []
+    },
+    {
+      "id": "A5",
+      "severity": "medium",
+      "type": "performance",
+      "title": "搜索 29,980 条一次性渲染，80-110s",
+      "evidence": [
+        "15-search-29980.png"
+      ]
+    },
+    {
+      "id": "A6",
+      "severity": "medium",
+      "type": "performance",
+      "title": "首页渲染 10,088 条待办 DOM（CSS 隐藏不减少节点）",
+      "evidence": []
+    },
+    {
+      "id": "A7",
+      "severity": "info",
+      "type": "test-artifact",
+      "title": "uiautomator 触发 Chromium 无障碍树暂停，放大测量耗时",
+      "evidence": []
+    }
+  ],
+  "crash_checks": {
+    "logcat_crash_buffer": "empty",
+    "fatal_exception": 0,
+    "anr": 0,
+    "out_of_memory": 0,
+    "render_process_gone": 0
+  },
+  "honest_ceiling": {
+    "verified_ok": "3000 txns / 100 projects / 1453 unsettled",
+    "verified_bad": "30000 / 1000 / 10082（不崩但不可用）",
+    "true_limit_between": [
+      3000,
+      30000
+    ],
+    "recommended_public_claim": "万笔以内"
+  },
+  "root_causes": [
+    "app/js/screens/home.js：todos.map 全量生成（is-extra 仅 CSS 隐藏）",
+    "app/js/screens/search.js：结果全量 map",
+    "app/js/screens/projects.js：1,000 张项目卡全量渲染",
+    "app/js/screens/recon.js：单位分组 + 全部未结行一次性输出",
+    "app/js/domain.js：available/todos/monthAgg 每次全量扫 txns",
+    "全局：无分页、无虚拟列表、无分段渲染"
+  ],
+  "artifacts": {
+    "evidence_dir": "./证据",
+    "fixture_generator": "../gen-stress-fixture.js",
+    "ui_automation": "../device-ui.js",
+    "fixtures_in_repo": false,
+    "fixture_regen": "node gen-stress-fixture.js --txns 30000 --projects 1000 --unsettled 10500 --seed 20261213 --out stress-t30000-p1000-u10500.gzj"
+  },
+  "device_restored": {
+    "restored_from": "工账备份_20261213.gzj.json",
+    "final_home": "4 个项目 / 9 条待办"
+  }
+}

@@ -1,0 +1,55 @@
+Applications Graphics Acceleration Info:
+Uptime: 177585760 Realtime: 967094697
+
+** Graphics info for pid 22556 [com.gongzhang.app] **
+
+Stats since: 177533398352014ns
+Total frames rendered: 338
+Janky frames: 15 (4.44%)
+Janky frames (legacy): 27 (7.99%)
+50th percentile: 7ms
+90th percentile: 11ms
+95th percentile: 15ms
+99th percentile: 57ms
+Number Missed Vsync: 6
+Number High input latency: 315
+Number Slow UI thread: 5
+Number Slow bitmap uploads: 1
+Number Slow issue draw commands: 7
+Number Frame deadline missed: 15
+Number Frame deadline missed (legacy): 13
+HISTOGRAM: 5ms=98 6ms=51 7ms=37 8ms=43 9ms=63 10ms=7 11ms=11 12ms=5 13ms=2 14ms=4 15ms=1 16ms=2 17ms=0 18ms=1 19ms=1 20ms=1 21ms=2 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=1 28ms=1 29ms=0 30ms=0 31ms=1 32ms=0 34ms=0 36ms=1 38ms=0 40ms=0 42ms=0 44ms=0 46ms=0 48ms=0 53ms=1 57ms=1 61ms=1 65ms=1 69ms=0 73ms=0 77ms=0 81ms=0 85ms=0 89ms=1 93ms=0 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0
+50th gpu percentile: 3ms
+90th gpu percentile: 6ms
+95th gpu percentile: 7ms
+99th gpu percentile: 8ms
+GPU HISTOGRAM: 1ms=9 2ms=145 3ms=94 4ms=22 5ms=27 6ms=24 7ms=11 8ms=4 9ms=2 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 4950ms=0
+
+Pipeline=Skia (OpenGL)
+CPU Caches:
+  Glyph Cache: 0.00 bytes (1 entry)
+  Glyph Count: 0 
+Total CPU memory usage:
+  0 bytes, 0.00 bytes (0.00 bytes is purgeable)
+GPU Caches:
+  Other:
+    Other: 0.00 bytes (1 entry)
+  Scratch:
+    Texture: 5.34 MB (1 entry)
+    Buffer Object: 48.00 KB (1 entry)
+Total GPU memory usage:
+  5649152 bytes, 5.39 MB (5.34 MB is purgeable)
+
+Profile data in ms:
+
+	com.gongzhang.app/com.gongzhang.app.MainActivity/android.view.ViewRootImpl@cec7a69 (visibility=0)
+View hierarchy:
+
+  com.gongzhang.app/com.gongzhang.app.MainActivity/android.view.ViewRootImpl@cec7a69
+  8 views, 20.44 kB of render nodes
+
+
+Total ViewRootImpl   : 1
+Total attached Views : 8
+Total RenderNode     : 20.44 kB (used) / 63.88 kB (capacity)
+

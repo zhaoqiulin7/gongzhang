@@ -3,6 +3,13 @@
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
   var sel = {};
+  /* P0 性能：对账页两张清单都分段渲染。
+     单位卡默认 20 家、每家默认 20 笔；待办默认 100 笔；点「加载更多」增量追加。 */
+  var PARTY_PAGE = 12, PARTY_STEP = 20;
+  var ROW_PAGE = 12, ROW_STEP = 50;
+  var TODO_PAGE = 60, TODO_STEP = 100;
+  var pLimit = PARTY_PAGE, tLimit = TODO_PAGE, rowLimits = {};
+  var sig = '', pTotal = 0, tTotal = 0;
 
   GZ.screen('recon', {
     render: function (ctx) {
@@ -13,12 +20,19 @@
       var focus = q.focus || '';
       var todos = GZ.domain.todos();
       var pid = q.project || '';
-      var parties = GZ.domain.partyRows().filter(function (g) {
+      var partiesAll = GZ.domain.partyRows();
+      var parties = partiesAll.filter(function (g) {
         if (type !== 'ALL' && g.party.type !== type) return false;
         if (pid && !g.rows.some(function (t) { return t.project_id === pid; })) return false;
         if (!kw) return true;
         return (g.party.name + ' ' + (g.rows.map(function (t) { return t.note + ' ' + (GZ.store.cat(t.category_id) || {}).name; }).join(' '))).toLowerCase().indexOf(kw) >= 0;
       });
+      /* 分段状态：筛选/搜索/数据量变化时回到第一页 */
+      var sk = tab + '|' + type + '|' + kw + '|' + pid + '|' + todos.length + '|' + partiesAll.length;
+      if (sk !== sig) { sig = sk; pLimit = PARTY_PAGE; tLimit = TODO_PAGE; rowLimits = {}; }
+      pTotal = parties.length; tTotal = todos.length;
+      var partyShown = parties.slice(0, Math.min(pLimit, pTotal));
+      var todoShown = todos.slice(0, Math.min(tLimit, tTotal));
       var rt = GZ.domain.reconTotals();
       var payable = todos.filter(function (t) { return t.source !== 'node'; }).reduce(function (s, t) { return s + t.amount; }, 0);
       var payableCount = todos.filter(function (t) { return t.source !== 'node'; }).length;
@@ -35,14 +49,15 @@
       html += '<main class="main main--withtab main--tight">';
       html += '<div class="seg seg-2" style="margin-bottom:var(--s3)">' +
         '<a class="seg-i seg-rc" href="#/recon">' + U.ic('contacts', 'ic--16') + '往来对账 <span class="c">' +
-        GZ.domain.partyRows().length + '</span></a>' +
+        partiesAll.length + '</span></a>' +
         '<a class="seg-i seg-td" href="#/recon/todo">' + U.ic('e-clock', 'ic--16') + '收付款待办 <span class="c">' +
         todos.length + '</span></a></div>';
 
       /* 往来对账 */
       html += '<div class="only-default">';
+      if (tab === 'party') {
       html += '<section class="card"><div class="card-hd"><h2>' + U.ic('e-book', 'ic--18') + '未结清对账总览</h2>' +
-        '<span class="r">未结单位 ' + GZ.domain.partyRows().length + ' 家</span></div>' +
+        '<span class="r">未结单位 ' + partiesAll.length + ' 家</span></div>' +
         '<div class="card-bd" style="padding:var(--s3) var(--s4)"><div class="tiles" style="margin-top:0">' +
         '<div class="tile"><div class="tile-k"><i class="ic ic--14 ic-arr" style="transform:rotate(45deg)"></i>总应收</div>' +
         '<div class="tile-v num ' + (rt.receivable ? 'plus' : 'muted') + '">' + GZ.yuan(rt.receivable) + '</div></div>' +
@@ -61,8 +76,10 @@
         '<div class="field-in" style="flex:1">' + U.ic('search', 'ic--16') + '<input id="rc-search" type="search" value="' +
         GZ.esc(q.q || '') + '" placeholder="搜单位 / 项目" aria-label="搜索对账"></div></div></section>';
 
-      html += parties.map(function (g) {
+      html += partyShown.map(function (g) {
         var p = g.party, total = g.payable + g.receivable;
+        var rowLimit = rowLimits[p.id] || ROW_PAGE;
+        var rowShown = g.rows.slice(0, rowLimit);
         var overdue = g.earliest && g.earliest < GZ.store.today() ? GZ.diffDays(GZ.store.today(), g.earliest) : 0;
         var sub = '未结 ' + g.rows.length + ' 笔 · ' +
           (g.rows[0].review_state === 'PENDING' ? '待业主确认' :
@@ -76,7 +93,7 @@
           (p.type === 'OWNER'
             ? '<button class="btn btn--sm btn--ghost" type="button" data-act="dun" data-arg="' + p.id + '" style="flex-shrink:0">催收</button>'
             : '<button class="btn btn--sm btn--ghost" type="button" data-act="settle-party" data-arg="' + p.id + '" style="flex-shrink:0">结清</button>') + '</div>' +
-          g.rows.map(function (t) {
+          rowShown.map(function (t) {
             var c = GZ.store.cat(t.category_id) || {};
             var pr = GZ.store.proj(t.project_id);
             return '<a class="cp-item" href="#/txn/' + t.id + '">' +
@@ -86,23 +103,33 @@
               '<div class="ci-s">' + GZ.esc(pr ? pr.name.split(' ').slice(0, 2).join(' ') : '未归属') + ' · ' +
               GZ.esc(t.note || '') + '</div></div>' +
               '<div class="ci-r"><span class="v num minus">' + GZ.yuan(t.amount_cents) + '</span>' + U.ic('chr-s', 'ic--16') + '</div></a>';
-          }).join('') + '</section>';
-      }).join('');
+          }).join('') +
+          (g.rows.length > rowLimit
+            ? '<button class="loadmore loadmore--sm" type="button" data-act="cp-more" data-arg="' + p.id + '">还有 ' +
+              (g.rows.length - rowLimit) + ' 笔未结（展开更多）</button>'
+            : '') +
+          '</section>';
+      }).join('') +
+        (pTotal > pLimit
+          ? '<button class="loadmore" type="button" data-act="recon-parties-more">加载更多单位（还有 ' + (pTotal - pLimit) + ' 家）</button>'
+          : '');
 
       if (!parties.length && !empty) {
         html += '<div class="card mt3">' + U.empty('clear', '没有匹配的往来单位', '换个筛选条件或搜索词试试。', '') + '</div>';
       }
       html += '<p class="t11 muted" style="text-align:center;padding:var(--s2) 0 var(--s1)">对账只算未结清收付 · 转账与已结清款项不参与</p></div>';
+      }
 
       /* 收付款待办 */
       html += '<div class="only-todo">';
+      if (tab === 'todo') {
       html += '<section class="card"><div class="card-bd" style="padding:var(--s3) var(--s4)"><div class="stat-grid">' +
         '<div class="stat stat--out"><div class="k">待付 ' + payableCount + ' 笔 <span class="tag">含结算单</span></div>' +
         '<div class="v num">' + GZ.yuan(payable) + '</div></div>' +
         '<div class="stat stat--in"><div class="k">待收 ' + receivableCount + ' 笔 </div>' +
         '<div class="v num">' + GZ.yuan(receivable) + '</div></div></div></div></section>';
 
-      html += '<section class="card" style="margin-top:var(--s3)">' + todos.map(function (t) {
+      html += '<section class="card" style="margin-top:var(--s3)">' + todoShown.map(function (t) {
         var badge = t.source === 'node' ? (t.badge === '已逾期' ? U.badge('逾期', 'b-accent') : U.badge('待收', 'b-neutral')) :
           t.source === 'bill' ? U.badge('结算单', 'b-warn') :
             t.txn.review_state === 'PENDING' ? U.badge('待确认', 'b-neutral') :
@@ -135,7 +162,12 @@
           '<div class="b"><button class="btn btn--sm btn--ghost" type="button" data-act="todo-act" data-arg="' +
           GZ.esc(t.key) + '@@' + t.source + '">' + action + '</button></div></div></div>';
       }).join('') + '</section>';
+      if (tTotal > tLimit) {
+        html += '<button class="loadmore" type="button" data-act="recon-todo-more">加载更多待办（还有 ' +
+          (tTotal - tLimit) + ' 笔）</button>';
+      }
       html += '<p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s1)">结清后自动移出待办，流水与损益同步更新</p></div>';
+      }
 
       /* 空 */
       html += '<section class="only-empty"><div class="card mt2">' +
@@ -175,6 +207,23 @@
     return '<a class="chip' + (active === key ? ' chip--on' : '') + '" href="#/recon?type=' + key + '">' + label + '</a>';
   }
 
+  GZ.action('cp-more', function (el) {
+    var id = el.getAttribute('data-arg');
+    rowLimits[id] = (rowLimits[id] || ROW_PAGE) + ROW_STEP;
+    GZ._keepScrollNext = true;
+    GZ.reload();
+  });
+  GZ.action('recon-parties-more', function () {
+    pLimit = Math.min(pTotal, pLimit + PARTY_STEP);
+    GZ._keepScrollNext = true;
+    GZ.reload();
+  });
+  GZ.action('recon-todo-more', function () {
+    tLimit = Math.min(tTotal, tLimit + TODO_STEP);
+    GZ._keepScrollNext = true;
+    GZ.reload();
+  });
+
   GZ.action('cp-check', function (el) {
     var g = el.closest('.cp');
     g.classList.toggle('sel');
@@ -186,6 +235,7 @@
     var arg = el.getAttribute('data-arg').split('@@');
     var id = arg[0], pid = arg[1];
     if (sel[id]) delete sel[id]; else sel[id] = pid;
+    GZ._keepScrollNext = true;
     GZ.reload();
   });
 
@@ -199,6 +249,7 @@
       ids.forEach(function (id) { GZ.store.updateTxn(id, { settle_state: 'SETTLED', settled_on: GZ.store.today() }); });
       sel = {};
       U.toast('已结清 ' + ids.length + ' 笔');
+      GZ._keepScrollNext = true;
       GZ.reload();
     });
   });
@@ -212,6 +263,7 @@
       if (!ok) return;
       rows.forEach(function (t) { GZ.store.updateTxn(t.id, { settle_state: 'SETTLED', settled_on: GZ.store.today() }); });
       U.toast('已结清 ' + rows.length + ' 笔');
+      GZ._keepScrollNext = true;
       GZ.reload();
     });
   });
@@ -256,6 +308,7 @@
         GZ.store.updateTxn(t.id, { settle_state: 'SETTLED', settled_on: GZ.store.today() });
         U.toast('已结清 ¥' + GZ.money(t.amount_cents));
       }
+      GZ._keepScrollNext = true;
       GZ.reload();
     } else if (source === 'node') {
       GZ.go('project/' + (GZ.store.node(key.replace('node-', '')) || {}).project_id);

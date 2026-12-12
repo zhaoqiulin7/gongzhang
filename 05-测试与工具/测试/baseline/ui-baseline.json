@@ -50,11 +50,11 @@
   "hashes": {
     "index.html": "ac5b8b356fad2e7e4f0b8515fc6d26e20d2a6d468a4b5059f62b1f09ba931755",
     "tokens.css": "c54aac494c6589121cbbe770c6b4d6eb3ba81aabbca6a791e13b5cf26e41a8a5",
-    "app.css": "6b00109b732d675eb626747041dc274f13be443248458040f14dad0a015fc724",
+    "app.css": "320b1375b9af5b3d026a846d592f96c93cc52f987a75d35143059e754c8c5630",
     "screens.css": "2b745b42a0bdcf942ad04d72babdd9ea26efb83f3fe7fdf3060f23062d709315",
-    "js/domain.js": "65ad64ce0c8e0ad430fdf6f28a3ae90d51cf25bd05a835aae47868f4e05bd986",
-    "js/router.js": "c557998aebffc7a21c96b4e6f254744332c768d5c97104448215f0b05be59a99",
-    "js/store.js": "f86bbe19438e3753b7ab6d0b65fc75da7c9197a4e5324d0cadba59554b85f572",
+    "js/domain.js": "2b9d8aad1380faa9982cdb0ad78d35eea348ba4cf5183bf1b2436e8c206d9557",
+    "js/router.js": "ba7a967563a1814a157f2367b4dea0fceddcfc5ec696db887f69de06b00db918",
+    "js/store.js": "f2ee648a09085e1f0e46626841a6250b4d9ff692f665545caa629eba66029f24",
     "js/db.js": "715135796ff33d26ed21f89d3180dc200adf346912ec86eb06278666e25caf01"
   }
 }

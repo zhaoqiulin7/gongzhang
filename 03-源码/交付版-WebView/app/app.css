@@ -1147,3 +1147,10 @@ html[data-theme="dark"] .memo-link{color:var(--world-200)}
 .m-quick .chip--on{background:var(--world-800);border-color:var(--world-800);color:var(--on-green)}
 /* 三键操作条：图标+四字按钮在 360px 宽下不折行 */
 .memo-acts .btn{white-space:nowrap;gap:4px;padding-left:6px;padding-right:6px}
+
+/* P0 性能：长列表分段加载（首页待办 / 项目 / 流水 / 对账 / 搜索共用） */
+.loadmore{display:block;width:100%;margin:var(--s3) 0 0;padding:12px var(--s4);border:1px dashed var(--line-strong);
+  border-radius:var(--r-sm);background:var(--surface);color:var(--link);font:inherit;font-size:var(--t-12);
+  line-height:1.4;text-align:center;cursor:pointer}
+.loadmore--sm{margin:var(--s2) 0 0;padding:9px var(--s4);font-size:var(--t-11)}
+.loadmore:active{background:var(--surface-3)}

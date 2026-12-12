@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
+  /* P0 性能：月/区间明细分段渲染（默认 100 笔，点「加载更多」+100） */
+  var PAGE = 100, STEP = 100;
+  var limit = PAGE, sig = '', totalShown = 0;
 
   GZ.screen('ledger', {
     render: function (ctx) {
@@ -81,6 +84,13 @@
       });
       var unsettledSum = unsettled.reduce(function (s, t) { return s + t.amount_cents; }, 0);
       var empty = view === 'year' ? summary.count === 0 : shown.length === 0;
+
+      /* 明细分段：签名变化（视图/月份/筛选/项目）时回到第一页 */
+      totalShown = shown.length;
+      var sg = view + '|' + (month || '') + '|' + (rangeFrom || '') + '|' + (rangeTo || '') +
+        '|' + filter + '|' + projId + '|' + totalShown;
+      if (sg !== sig) { sig = sg; limit = PAGE; }
+      var visible = shown.slice(0, Math.min(limit, totalShown));
 
       /* ── 链接构造 ── */
       function qs(o) {
@@ -217,11 +227,16 @@
           chip('all', '全部') + chip('expense', '支出') + chip('income', '收入') + chip('transfer', '转账') +
           chip('unsettled', '未结清', unsettled.length, true) + '</div>';
 
-        html += '<div data-month-body>' + renderDayGroups(shown) + '</div>';
+        html += '<div data-month-body>' + renderDayGroups(visible) + '</div>';
+
+        if (totalShown > limit) {
+          html += '<button class="loadmore" type="button" data-act="ledger-more">加载更多（还有 ' +
+            (totalShown - limit) + ' 笔）</button>';
+        }
 
         if (!empty) {
-          html += '<p class="t11 muted only-data" style="text-align:center;padding:var(--s4) 0 0">已载入 ' +
-            shown.length + ' 笔流水记录 · 转账不计入收支</p>';
+          html += '<p class="t11 muted only-data" style="text-align:center;padding:var(--s4) 0 0">已显示 ' +
+            visible.length + ' / ' + totalShown + ' 笔流水记录 · 转账不计入收支</p>';
         }
       }
 
@@ -241,6 +256,12 @@
       };
     },
     mount: function () { bindSwipe(); }
+  });
+
+  GZ.action('ledger-more', function () {
+    limit = Math.min(totalShown, limit + STEP);
+    GZ._keepScrollNext = true;
+    GZ.reload();
   });
 
   /* 按日分组渲染（月视图与范围视图共用） */
@@ -339,6 +360,7 @@
     var id = el.getAttribute('data-arg');
     GZ.store.updateTxn(id, { settle_state: 'SETTLED', settled_on: GZ.store.today() });
     GZ.ui.toast('已结清 ¥' + GZ.money((GZ.store.txn(id) || {}).amount_cents || 0));
+    GZ._keepScrollNext = true;
     GZ.reload();
   });
   GZ.action('row-del', function (el) {
@@ -347,6 +369,7 @@
       if (!ok) return;
       GZ.store.softDeleteTxn(id);
       GZ.ui.toast('已移入回收站');
+      GZ._keepScrollNext = true;
       GZ.reload();
     });
   });
