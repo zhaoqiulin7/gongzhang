@@ -37,7 +37,7 @@
       ['recon', '对账', 'rec'],
       ['profile', '我的', 'me']
     ];
-    var showFab = opts.fab !== false && (active === 'home' || active === 'ledger');
+    var showFab = opts.fab === true;
     return '<nav class="tabbar" aria-label="主导航">' + tabs.map(function (t) {
       var on = active === t[0] ? ' on' : '';
       var icoKey = { home: 'home', memo: 'book', pj: 'projects', rec: 'recon', me: 'me' }[t[2]];
@@ -53,7 +53,8 @@
   };
 
   U.dock = function (active) {
-    /* dock 只包 tabbar；记一笔按钮已并入 tabbar，所有页面共享同一底栏 */
+    /* dock 只包 tabbar；流水/搜索不属于独立 Tab，统一高亮首页 */
+    if (active === 'ledger' || active === 'search' || active === 'txn') active = 'home';
     return '<div class="dock">' + U.tabbar(active) + '</div>';
   };
 

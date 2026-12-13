@@ -4,7 +4,7 @@
    回滚：删除本文件的三视图分支，恢复"只有单月视图"的旧实现。 */
 (function (root) {
   'use strict';
-  var GZ = root.GZ, U = GZ.ui;
+  var GZ = root.GZ, U = GZ.ui, CH = GZ.chart;
   /* P0 性能：月/区间明细分段渲染（默认 100 笔，点「加载更多」+100） */
   var PAGE = 100, STEP = 100;
   var limit = PAGE, sig = '', totalShown = 0;
@@ -146,7 +146,8 @@
             : '<span class="hdr-ic off">' + U.ic('chl', 'ic--18') + '</span>') +
             (nextHref ? '<a class="hdr-ic" href="' + nextHref + '" aria-label="下一' + (view === 'year' ? '年' : '月') + '">' + U.ic('chr', 'ic--18') + '</a>'
               : '<span class="hdr-ic off">' + U.ic('chr', 'ic--18') + '</span>')) +
-        '<button class="hdr-ic" type="button" data-act="ledger-filter" aria-label="按项目筛选">' + U.ic('tags', 'ic--18') + '</button></div>';
+        '<button class="hdr-filter' + (projId ? ' is-on' : '') + '" type="button" data-act="ledger-filter" aria-label="按项目筛选">' +
+        '筛选' + (projId ? ' · ' + GZ.esc(((GZ.store.proj(projId) || {}).short || '项目').slice(0, 4)) : '') + '</button></div>';
       var html = U.top({
         title: '流水明细',
         badge: { text: (view === 'year' ? summary.count : shown.length) + ' 笔', cls: 'b-neutral' },
@@ -179,6 +180,39 @@
         '<span class="v num plus">+' + GZ.money(summary.income) + '</span></div>' +
         '<div class="c"><span class="k"><i class="ic ic--14 ic-arr" style="transform:rotate(-45deg)"></i>总支出</span>' +
         '<span class="v num minus">-' + GZ.money(summary.expense) + '</span></div></div></section>';
+
+      /* ── 图表：年视图按月趋势；月/区间按分类占比 ── */
+      if (view === 'year' && !empty) {
+        html += '<section class="card only-data" style="margin-top:var(--s3);padding:var(--s3) var(--s4)">' +
+          '<div class="sec-hd" style="margin:0 0 var(--s2);padding:0"><div class="sec-t">全年收支趋势</div>' +
+          '<span class="sec-meta">按月</span></div>' +
+          CH.columns(months.map(function (x) { return { label: x.month + '月' }; }), [
+            { name: '收入', values: months.map(function (x) { return x.income; }), color: 'var(--money-in)' },
+            { name: '支出', values: months.map(function (x) { return x.expense; }), color: 'var(--accent)' }
+          ], { height: 150, title: '全年收入与支出' }) + '</section>';
+      } else if (view !== 'year' && !empty) {
+        var catMap = {}, expTotal = 0;
+        list.forEach(function (t) {
+          if (t.type !== 'EXPENSE') return;
+          var c = GZ.store.cat(t.category_id) || {};
+          var k = c.name || '未分类';
+          catMap[k] = (catMap[k] || 0) + t.amount_cents;
+          expTotal += t.amount_cents;
+        });
+        var items = Object.keys(catMap).map(function (k) { return { label: k, value: catMap[k] }; })
+          .sort(function (a, b) { return b.value - a.value; });
+        if (items.length > 6) {
+          var rest = items.slice(6).reduce(function (s2, x) { return s2 + x.value; }, 0);
+          items = items.slice(0, 6);
+          if (rest) items.push({ label: '其他', value: rest });
+        }
+        if (items.length) {
+          html += '<section class="card only-data" style="margin-top:var(--s3);padding:var(--s3) var(--s4)">' +
+            '<div class="sec-hd" style="margin:0 0 var(--s2);padding:0"><div class="sec-t">支出构成</div>' +
+            '<span class="sec-meta">按分类</span></div>' +
+            CH.donut(items, { title: '支出构成', centerSub: '支出合计' }) + '</section>';
+        }
+      }
 
       /* ── 全年视图：12 个月汇总 ── */
       if (view === 'year' && !empty) {

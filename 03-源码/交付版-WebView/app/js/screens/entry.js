@@ -224,15 +224,15 @@
         '<div class="pad-keys">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0'].map(function (k) {
           return '<button class="key" type="button" data-key="' + k + '">' + k + '</button>';
         }).join('') + '<button class="key key--fn" type="button" data-key="back" aria-label="退格">' + U.ic('bs', 'ic--22') + '</button></div>' +
-        '<div class="pad-act"><button type="button" class="btn btn--ghost" data-save-again>保存并继续</button>' +
-        '<button type="button" class="btn btn--primary" data-save>保存</button></div></div>';
+        '<div class="pad-act"><button type="button" class="btn btn--ghost" data-save-again>保存并再记</button>' +
+        '<button type="button" class="btn btn--primary" data-save>保存本笔</button></div></div>';
 
       /* 成功浮层 */
       html += '<div class="save-done" id="save-done" role="dialog" aria-modal="true"><div class="sd-card">' +
         '<span class="sd-check">' + U.ic('check', 'ic--24') + '</span>' +
         '<p class="sd-title" id="sd-title">已记为支出</p><p class="sd-amt num" id="sd-amt">¥0.00</p>' +
         '<p class="sd-meta" id="sd-meta"></p><p class="sd-tally" id="sd-tally"></p>' +
-        '<div class="sd-acts"><button type="button" class="btn btn--ghost" data-again>再记一笔</button>' +
+        '<div class="sd-acts"><button type="button" class="btn btn--ghost" data-again>继续记一笔</button>' +
         '<a class="btn btn--primary" href="#/ledger" data-done>完成，看流水</a></div></div></div>';
 
       return { html: html, state: type.toLowerCase(), title: '记一笔' };

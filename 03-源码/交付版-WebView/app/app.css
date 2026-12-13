@@ -1204,3 +1204,9 @@ html[data-theme="dark"] .memo-link{color:var(--world-200)}
 .hdr-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;
   background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
 .hdr-ic.off{opacity:.35}
+
+/* 流水页头筛选：文字按钮比图标更易发现 */
+.hdr-filter{height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface-2);font:inherit;font-size:var(--t-12);font-weight:600;color:var(--ink-2);
+  white-space:nowrap;max-width:112px;overflow:hidden;text-overflow:ellipsis}
+.hdr-filter.is-on{background:var(--world-50);border-color:var(--world-200);color:var(--world-800)}

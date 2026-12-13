@@ -162,17 +162,14 @@ function getJSON(p) {
   if (!cntOk) failed++;
   console.log((cntOk ? 'PASS' : 'FAIL') + '  count-inuse-total       ' + JSON.stringify(cntV));
 
-  // 行为断言：FAB 下滚缩成 44px（UX-306）
+  // 行为断言：首页已取消 FAB（UX 请求）
   await send('Runtime.evaluate', { expression: `location.hash = '#/home'` });
   await sleep(250);
-  const fab = await send('Runtime.evaluate', {
-    expression: `(function(){var f=document.querySelector('.fab');var b=f?f.getBoundingClientRect():null;return {w:b?Math.round(b.width):0,h:b?Math.round(b.height):0,mid:b?Math.round(b.left+b.width/2):-1,center:Math.round(window.innerWidth/2)};})()`,
-    awaitPromise: true, returnByValue: true
-  });
-  const fabV = fab.result.value || {};
-  const fabOk = fabV.w === 52 && fabV.h === 52 && Math.abs(fabV.mid - fabV.center) <= 2;
+  const fab = await send('Runtime.evaluate', { expression: `!!document.querySelector('.fab')`, returnByValue: true });
+  const fabV = { exists: !!fab.result.value };
+  const fabOk = fabV.exists === false;
   if (!fabOk) failed++;
-  console.log((fabOk ? 'PASS' : 'FAIL') + '  fab-52-center           ' + JSON.stringify(fabV));
+  console.log((fabOk ? 'PASS' : 'FAIL') + '  home-no-fab             ' + JSON.stringify(fabV));
 
   // 行为断言：流水汇总卡吸顶并收成细条（UX-308）
   await send('Runtime.evaluate', { expression: `GZ.go('ledger?month=2026-12', true)` });
@@ -222,11 +219,11 @@ function getJSON(p) {
   await send('Runtime.evaluate', { expression: `GZ.go('ledger', true)` });
   await sleep(300);
   const lgf = await send('Runtime.evaluate', {
-    expression: `(function(){var b=document.querySelector('[data-act="ledger-filter"]');if(b)b.click();return new Promise(function(r){setTimeout(function(){r({btn:!!b,sheet:!!document.querySelector('#gz-sheet .gz-sheet'),noRange:!document.querySelector('.lgrange'),nav:document.querySelectorAll('.hdr-ic').length});},200);});})()`,
+    expression: `(function(){var b=document.querySelector('[data-act="ledger-filter"]');if(b)b.click();return new Promise(function(r){setTimeout(function(){r({btn:!!b,sheet:!!document.querySelector('#gz-sheet .gz-sheet'),noRange:!document.querySelector('.lgrange'),nav:document.querySelectorAll('.hdr-ic').length,text:(document.querySelector('.hdr-filter')||{}).textContent});},200);});})()`,
     awaitPromise: true, returnByValue: true
   });
   const lgfV = lgf.result.value || {};
-  const lgfOk = lgfV.btn && lgfV.sheet && lgfV.noRange && lgfV.nav >= 3;
+  const lgfOk = lgfV.btn && lgfV.sheet && lgfV.noRange && lgfV.nav >= 2 && String(lgfV.text || '').indexOf('筛选') === 0;
   if (!lgfOk) failed++;
   console.log((lgfOk ? 'PASS' : 'FAIL') + '  ledger-project-filter   ' + JSON.stringify(lgfV));
 
@@ -420,7 +417,30 @@ function getJSON(p) {
   if (!qaOk) failed++;
   console.log((qaOk ? 'PASS' : 'FAIL') + '  home-quick-4            ' + JSON.stringify(qaV));
 
+  // 行为断言：流水图表（年视图柱图 / 月视图环形图）
+  await send('Runtime.evaluate', { expression: `GZ.go('ledger?year=2026', true)` });
+  await sleep(350);
+  const chY = await send('Runtime.evaluate', {
+    expression: `({cols:!!document.querySelector('.chart--cols'),bars:document.querySelectorAll('.chart--cols rect').length,ax:Array.from(document.querySelectorAll('.chart--cols .chart-ax')).map(function(x){return x.textContent}).join('|')})`,
+    returnByValue: true
+  });
+  const chYV = chY.result.value || {};
+  const chYOk = chYV.cols && chYV.bars > 0 && chYV.ax.indexOf('undefined') < 0 && chYV.ax.indexOf('月') >= 0;
+  if (!chYOk) failed++;
+  console.log((chYOk ? 'PASS' : 'FAIL') + '  ledger-chart-year       ' + JSON.stringify(chYV));
+
+  await send('Runtime.evaluate', { expression: `GZ.go('ledger?month=2026-12', true)` });
+  await sleep(350);
+  const chM = await send('Runtime.evaluate', {
+    expression: `({donut:!!document.querySelector('.chart--donut'),on:(document.querySelector('.tab.on .tab-lb')||{}).textContent,labels:Array.from(document.querySelectorAll('.chart--donut .chart-lg-lb')).map(function(x){return x.textContent}).join('|')})`,
+    returnByValue: true
+  });
+  const chMV = chM.result.value || {};
+  const chMOk = chMV.donut === true && chMV.on === '首页' && chMV.labels.length > 2;
+  if (!chMOk) failed++;
+  console.log((chMOk ? 'PASS' : 'FAIL') + '  ledger-chart-month      ' + JSON.stringify(chMV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 30 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 32 项行为'));
   process.exit(failed ? 1 : 0);
 })();

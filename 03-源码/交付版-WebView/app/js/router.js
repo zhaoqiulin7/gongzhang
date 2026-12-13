@@ -146,7 +146,7 @@
         : 'profile';
       var gbar = document.createElement('div');
       gbar.className = 'gtab';
-      gbar.innerHTML = GZ.ui.tabbar(active, { fab: name !== 'memo' });
+      gbar.innerHTML = GZ.ui.tabbar(active, { fab: name === 'ledger' });
       document.body.appendChild(gbar);
       document.body.classList.add('has-gtab');
       app.classList.add('has-gtab');

@@ -316,7 +316,7 @@ html.no-anim .card .flow{animation:none !important}
 .settle b{font-weight:600;color:var(--ink-2)}
 .pad{position:fixed;bottom:0;left:0;right:0;margin:0;width:100%;max-width:100%;z-index:40;background:var(--surface);
   border-top:1px solid var(--line);padding:7px var(--pad) calc(7px + var(--safe-bottom));
-  display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px;box-shadow:0 -8px 24px -14px rgba(22,56,40,.18)}
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;box-shadow:0 -8px 24px -14px rgba(22,56,40,.18)}
 .pad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:0}
 .pad .quick-amt{grid-column:1/-1;min-width:0;padding:0 0 6px;gap:6px}
 /* GZ-RB-034：备注输入聚焦唤起系统键盘时，隐藏自定义数字键盘，避免键盘与键盘叠加 */
@@ -326,12 +326,12 @@ html[data-ime="1"] .pad{display:none}
 .key:active{background:var(--surface-3)}
 .key--fn{background:transparent}
 .key .ic{background:var(--ink-2)}
-.pad-act{display:grid;grid-template-rows:1fr 1fr;gap:6px}
+.pad-act{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:48px;gap:8px}
 .pad-act .btn{height:100%;min-height:0;font-size:var(--t-14);line-height:1.2;padding:0 4px;text-align:center;border-radius:var(--r-sm)}
 /* P0 UX-301：键盘可收起，收起后露出备注 / 往来款 / 凭证；两保存按钮同高 */
 .pad-toggle{position:absolute;right:14px;top:-30px;height:30px;padding:0 12px;border:1px solid var(--line);border-bottom:0;
   border-radius:8px 8px 0 0;background:var(--surface);color:var(--muted);font-size:var(--t-11);font-weight:600;z-index:41}
-.entry-main{padding-bottom:292px}
+.entry-main{padding-bottom:332px}
 html[data-kb="off"] .pad .quick-amt,
 html[data-kb="off"] .pad .pad-keys{display:none}
 html[data-kb="off"] .pad{grid-template-columns:1fr;padding-top:8px}
