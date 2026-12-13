@@ -102,7 +102,19 @@ function getJSON(p) {
   if (!mgrOk) failed++;
   console.log((mgrOk ? 'PASS' : 'FAIL') + '  project-manager-default ' + JSON.stringify(mgrV));
 
+  // 行为断言：项目详情主指标为成本执行率 + 收款进度（Q1 口径）
+  await send('Runtime.evaluate', { expression: `location.hash = '#/project/pj1'` });
+  await sleep(220);
+  const q1 = await send('Runtime.evaluate', {
+    expression: `(function(){var ks=Array.from(document.querySelectorAll('.stat .k')).map(function(x){return x.textContent;}).join('|');return {costExec:ks.indexOf('成本执行率')>=0,collect:ks.indexOf('收款进度')>=0,old:document.body.textContent.indexOf('毛利润')>=0};})()`,
+    returnByValue: true
+  });
+  const q1V = q1.result.value || {};
+  const q1Ok = q1V.costExec && q1V.collect && !q1V.old;
+  if (!q1Ok) failed++;
+  console.log((q1Ok ? 'PASS' : 'FAIL') + '  project-q1-metrics      ' + JSON.stringify(q1V));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 2 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 3 项行为'));
   process.exit(failed ? 1 : 0);
 })();

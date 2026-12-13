@@ -86,7 +86,7 @@
       html += '<div class="seg seg-3" style="margin-top:var(--s3)">' +
         segItem(p.id, 'budget', '预算毛利', tab) +
         segItem(p.id, 'exec', '执行毛利', tab) +
-        segItem(p.id, 'review', '结项毛利', tab) +
+        segItem(p.id, 'review', '结项复盘', tab) +
         '</div>';
 
       if (tab === 'budget') html += renderBudget(p, m, v);
@@ -160,7 +160,7 @@
       '<div class="stat stat--out"><div class="k">发生成本</div><div class="v num">' + GZ.yuan(m.incurredCost) + '</div></div>' +
       '<div class="stat stat--in"><div class="k">执行毛利</div><div class="v num">' + GZ.yuan(m.actualGross) + '</div></div>' +
       '<div class="stat stat--key"><div class="k">执行毛利率</div><div class="v num">' + pct1(m.actualMargin) + '</div></div>' +
-      '<div class="stat"><div class="k">现金口径毛利</div><div class="v num">' + pct1(m.cashMargin) + '</div></div>' +
+      '<div class="stat"><div class="k">现金口径毛利率</div><div class="v num">' + pct1(m.cashMargin) + '</div></div>' +
       '</div>';
 
     /* 毛利虚高：本次需求的核心分析点 */

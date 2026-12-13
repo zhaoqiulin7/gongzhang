@@ -184,7 +184,7 @@
       db.meta.schema_version = 8;
       changed = true;
     }
-    /* GZ-RB-028 毛利管控：预算毛利 / 执行毛利 / 结项毛利三层体系
+    /* GZ-RB-028 毛利管控：预算毛利 / 执行毛利 / 结项复盘三层体系
        v9：① 项目补报价字段（quote_state / target_margin_bp / quote_note）；
            ② 支出分类补 cost_type（LABOR/MATERIAL/MACHINE/SUBCONTRACT/OTHER），
               流水通过 category_id 继承成本类型，**不给 txns 加字段**（避免原生 24 列变 25 列）；

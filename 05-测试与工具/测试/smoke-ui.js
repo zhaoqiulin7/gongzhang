@@ -96,6 +96,15 @@ if (fs.existsSync(MANIFEST)) {
   check(stale.length === 0, '无写死版本号' + (stale.length ? '：' + stale.slice(0, 5).join(', ') : ''));
 }
 
+/* Q1 口径：毛利只允许「预算毛利 / 执行毛利 / 现金口径毛利」三种固定写法 */
+const FORBIDDEN_MARGIN_TERMS = ['毛利润', '预估毛利', '预计毛利率', '结项毛利'];
+const marginHits = [];
+for (const f of fs.readdirSync(SCREENS_DIR).filter(x => x.endsWith('.js'))) {
+  const text = fs.readFileSync(path.join(SCREENS_DIR, f), 'utf8');
+  for (const w of FORBIDDEN_MARGIN_TERMS) if (text.indexOf(w) >= 0) marginHits.push(f + ':' + w);
+}
+check(marginHits.length === 0, '毛利口径命名统一' + (marginHits.length ? '：' + marginHits.join(', ') : ''));
+
 const hashes = {};
 for (const f of CORE_FILES) hashes[f] = sha256(path.join(APP, f));
 const payload = { version: 1, screens: Array.from(registered).sort(), previews: previews.length, hashes };

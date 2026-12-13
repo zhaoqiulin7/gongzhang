@@ -62,33 +62,40 @@
         '<p class="t11 muted" style="margin-top:8px;line-height:1.7">该收含本月到期节点未收与未结清收入；该付含本月开出未付结算单与到期未结清支出。与余额（已收已付）分开看。</p>' +
         '</div></section>';
 
+      /* Q1：主指标 = 成本执行率 + 收款进度；毛利率降为结论行，只保留三种固定口径名 */
+      var costExec = mg.budgetCost > 0 ? mg.incurredCost / mg.budgetCost : null;
+      var collectRate = x.contract > 0 ? x.income / x.contract : null;
       /* 1 损益看板 */
       html += '<section class="card" style="margin-top:var(--s3)"><div class="collapsed-hd">' +
         '<span class="n">1</span><span class="t">损益看板</span>' +
-        '<span class="m">毛利 <b class="num plus">' + GZ.yuan(x.gross) + '</b></span>' +
+        '<span class="m">执行毛利 <b class="num plus">' + GZ.yuan(mg.actualGross) + '</b></span>' +
         U.ic('chd', 'ic--18') + '</div>' +
         '<div class="card-bd" style="padding-top:0"><div class="stat-grid">' +
-        '<div class="stat"><div class="k">合同总额 </div><div class="v num">' + GZ.yuan(x.contract) + '</div></div>' +
-        '<div class="stat stat--out"><div class="k">实际支出 </div><div class="v num">' + GZ.yuan(x.expense) + '</div></div>' +
-        '<div class="stat stat--in"><div class="k">已收进度款 </div><div class="v num">' + GZ.yuan(x.income) + '</div></div>' +
-        '<div class="stat"><div class="k">毛利润 </div><div class="v num">' + GZ.yuan(x.gross) + '</div></div>' +
+        '<div class="stat"><div class="k">合同总额</div><div class="v num">' + GZ.yuan(x.contract) + '</div></div>' +
+        '<div class="stat stat--out"><div class="k">实际支出</div><div class="v num">' + GZ.yuan(x.expense) + '</div></div>' +
+        '<div class="stat stat--in"><div class="k">已收进度款</div><div class="v num">' + GZ.yuan(x.income) + '</div></div>' +
         '<div class="stat stat--out"><div class="k">发生成本 <span class="tag">含未结</span></div><div class="v num">' + GZ.yuan(mg.incurredCost) + '</div></div>' +
-        '<div class="stat stat--key"><div class="k">执行毛利率</div><div class="v num">' + (mg.actualMargin == null ? '—' : GZ.pct(mg.actualMargin)) + '</div></div>' +
+        '<div class="stat stat--key"><div class="k">成本执行率</div><div class="v num">' + (costExec == null ? '—' : GZ.pct(costExec)) + '</div></div>' +
+        '<div class="stat stat--key"><div class="k">收款进度</div><div class="v num">' + (collectRate == null ? '—' : GZ.pct(collectRate)) + '</div></div>' +
         '</div>' +
-        '<div class="row" style="margin-top:var(--s4)"><span class="t12 muted">预计毛利率（现金口径）</span>' +
-        '<b class="t12 num" style="margin-left:auto">' + (x.margin == null ? '—' : GZ.pct(x.margin)) + '</b></div>' +
-        '<div class="bar mt2"><i style="width:' + (x.margin == null ? 0 : Math.min(x.margin * 100, 100)) + '%"></i></div>' +
+        '<div class="row" style="margin-top:var(--s4)"><span class="t12 muted">收款进度</span>' +
+        '<b class="t12 num" style="margin-left:auto">' + (collectRate == null ? '—' : GZ.pct(collectRate)) + '</b></div>' +
+        '<div class="bar mt2"><i style="width:' + (collectRate == null ? 0 : Math.min(collectRate * 100, 100)) + '%"></i></div>' +
         '<div class="row mt2" style="justify-content:space-between">' +
         '<span class="t12 muted">未收款额（合同待收）<b class="num ink2" style="display:block;color:var(--ink);font-size:var(--t-14)">' +
         (x.unreceived < 0 ? '超收 ' + GZ.yuan(-x.unreceived) : GZ.yuan(x.unreceived)) + '</b></span>' +
         '<span class="t12 muted" style="text-align:right">现场现金净结余<b class="num plus" style="display:block;font-size:var(--t-14)">' +
         GZ.yuan(x.cashNet) + '</b></span></div>' +
+        '<div class="row" style="margin-top:var(--s4);justify-content:space-between">' +
+        '<span class="t12 muted">执行毛利（含未结成本）<b class="num" style="display:block;color:var(--ink);font-size:var(--t-14)">' +
+        GZ.yuan(mg.actualGross) + ' · ' + (mg.actualMargin == null ? '—' : GZ.pct(mg.actualMargin)) + '</b></span>' +
+        '<span class="t12 muted" style="text-align:right">现金口径毛利（只算已付）<b class="num plus" style="display:block;font-size:var(--t-14)">' +
+        GZ.yuan(mg.cashGross) + ' · ' + (mg.cashMargin == null ? '—' : GZ.pct(mg.cashMargin)) + '</b></span></div>' +
         '<div class="notice mt3"><i class="ic ic--16 ic-bell"></i>' +
-        '<span><b>两个毛利率：</b>现金口径 ' + (x.margin == null ? '—' : GZ.pct(x.margin)) +
-        '（只算已付），发生成本口径 ' + (mg.actualMargin == null ? '—' : GZ.pct(mg.actualMargin)) +
-        '（含未结清与未付结算单）。' +
+        '<span><b>指标口径：</b>成本执行率 = 发生成本 / 预算成本；收款进度 = 已收进度款 / 合同额。' +
+        '执行毛利按发生成本（含未结清与未付结算单）算，现金口径毛利只算已付。' +
         (mg.overstateCents > 0
-          ? '差额即毛利虚高 ' + GZ.yuan(mg.overstateCents) + '。'
+          ? '两者差额 ' + GZ.yuan(mg.overstateCents) + ' 即尚未付出的成本。'
           : '当前两者一致。') + '</span></div>' +
         '<a class="btn btn--block btn--ghost" href="#/project-margin/' + p.id + '" style="margin-top:var(--s3)">' +
         U.ic('snaps', 'ic--16') + ' 查看毛利看板（预算 / 执行 / 结项）</a>' +

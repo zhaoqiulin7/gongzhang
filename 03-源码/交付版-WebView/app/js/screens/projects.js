@@ -116,7 +116,7 @@
       '<div><div class="k">已付 <span class="u-tag">现</span></div><div class="v num minus">¥' + money0(x.expense) + '</div></div>' +
       '<div><div class="k">结余</div><div class="v num">¥' + money0(x.cashNet) + '</div></div></div>' +
       '<div class="pj-foot">' +
-      '<span>预估毛利 ¥' + money0(x.gross) + '（' + (x.margin == null ? '—' : pct(x.margin)) + '）</span>' +
+      '<span>现金口径毛利 ¥' + money0(x.gross) + '（' + (x.margin == null ? '—' : pct(x.margin)) + '）</span>' +
       '<span class="r"><span class="pj-more">详情</span>' + U.ic('chr-s', 'ic--14') + '</span></div></a>';
   }
 })(window);
