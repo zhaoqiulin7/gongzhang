@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工账 App · 优化方案待确认稿（2026-12-13）</title>
+<style>
+/* ============================================================
+   评审页 · 复用 03-源码/交付版-WebView/app/tokens.css 的色板
+   仅用于方案展示，不参与 App 构建
+   ============================================================ */
+:root{
+  --world-950:#0F2A1D; --world-900:#163828; --world-800:#1E4A38;
+  --world-700:#2A5A45; --world-600:#3C7058; --world-400:#79A08C;
+  --world-200:#C9D8CE; --world-100:#E4EDE6; --world-50:#EFF4EF;
+
+  --canvas:#F3EEE3; --surface:#FDFAF3; --surface-2:#F8F3E7;
+  --surface-3:#EFE7D6; --grid:#CDBB98;
+
+  --accent:#C0392B; --accent-700:#9E2E22; --accent-100:#F4DBD4; --accent-50:#FAEAE6;
+  --ok:#1F6B4C; --ok-50:#EAF3ED; --ok-100:#D8E8DE;
+  --warn:#8A6116; --warn-50:#F8EFD9; --warn-100:#EEDCBB;
+
+  --ink:#23302A; --ink-2:#46544B; --muted:#64685F;
+  --line:rgba(30,74,56,.14); --line-soft:rgba(30,74,56,.08); --line-strong:rgba(30,74,56,.26);
+
+  --r-xl:24px; --r-lg:16px; --r-md:12px; --r-sm:10px;
+  --shadow-1:0 1px 2px rgba(30,40,32,.05);
+  --shadow-2:0 2px 6px rgba(30,40,32,.06), 0 12px 26px -14px rgba(22,56,40,.22);
+  --shadow-3:0 18px 44px -16px rgba(22,56,40,.32), 0 2px 8px rgba(22,56,40,.08);
+
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{
+  margin:0;color:var(--ink);font-family:var(--font);
+  font-size:15px;line-height:1.68;-webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1100px 520px at 12% -8%, #FFFDF8 0%, rgba(255,253,248,0) 62%),
+    repeating-linear-gradient(to bottom, rgba(205,187,152,0) 0 31px, rgba(205,187,152,.16) 31px 32px),
+    var(--canvas);
+}
+h1,h2,h3,h4,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+b,strong{font-weight:700}
+a{color:var(--world-800)}
+button{font:inherit;color:inherit}
+
+:focus-visible{outline:2px solid var(--world-800);outline-offset:2px;border-radius:3px}
+.skip{position:absolute;left:-9999px;top:0;background:var(--surface);padding:8px 12px;z-index:99}
+.skip:focus{left:8px;top:8px}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+/* ── 页头 ───────────────────────────────────── */
+.masthead{
+  position:relative;overflow:hidden;color:var(--on-green,#FDFAF3);
+  background:linear-gradient(158deg,#163828 0%,#1E4A38 54%,#2A5A45 100%);
+  padding:38px 0 46px;
+}
+.masthead::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(115deg, rgba(253,250,243,.05) 0 1px, rgba(253,250,243,0) 1px 9px);
+  opacity:.6;
+}
+.masthead .wrap{position:relative}
+.mh-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{
+  width:34px;height:34px;border-radius:9px;background:var(--surface);color:var(--world-800);
+  display:grid;place-items:center;font-weight:800;font-size:17px;letter-spacing:0;
+}
+.brand-t{font-size:12.5px;letter-spacing:.14em;font-weight:700;line-height:1.5}
+.brand-t small{display:block;font-size:10px;letter-spacing:.06em;font-weight:500;opacity:.62}
+.stamp{
+  font-size:10.5px;letter-spacing:.16em;font-weight:700;color:#E8604A;
+  border:1.5px solid rgba(232,96,74,.72);border-radius:6px;padding:5px 9px;
+  transform:rotate(-2deg);white-space:nowrap;
+}
+.eyebrow{margin-top:30px;font-size:11px;letter-spacing:.24em;font-weight:700;color:rgba(253,250,243,.66)}
+h1{margin-top:10px;font-size:clamp(28px,4.4vw,42px);line-height:1.22;letter-spacing:-.01em;font-weight:800;max-width:18em}
+h1 span{display:block;margin-top:10px;font-size:clamp(13px,1.6vw,16px);font-weight:500;letter-spacing:.01em;color:rgba(253,250,243,.74);line-height:1.6}
+.lede{margin-top:14px;max-width:60ch;font-size:14px;color:rgba(253,250,243,.8)}
+.lede b{color:#FDFAF3}
+.mh-metrics{display:flex;flex-wrap:wrap;gap:0;margin-top:26px;border-top:1px solid rgba(253,250,243,.16);padding-top:18px}
+.mh-metrics li{display:flex;align-items:baseline;gap:7px;padding-right:22px;margin-right:22px;border-right:1px solid rgba(253,250,243,.14)}
+.mh-metrics li:last-child{border-right:0;margin-right:0;padding-right:0}
+.mh-metrics strong{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.mh-metrics span{font-size:11.5px;color:rgba(253,250,243,.66)}
+
+/* ── 目录 ───────────────────────────────────── */
+.toc{
+  position:sticky;top:0;z-index:50;
+  background:rgba(243,238,227,.92);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.toc-in{display:flex;align-items:center;gap:4px;height:54px;overflow-x:auto;scrollbar-width:none}
+.toc-in::-webkit-scrollbar{display:none}
+.toc a{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+  padding:6px 10px;border-radius:8px;text-decoration:none;
+  font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;
+  border:1px solid transparent;transition:background .18s var(--ease),color .18s var(--ease);
+}
+.toc a i{font-style:normal;font-size:10px;font-variant-numeric:tabular-nums;color:var(--world-400);font-weight:700}
+.toc a:hover{background:rgba(30,74,56,.06);color:var(--ink)}
+.toc a[aria-current="true"]{background:var(--world-800);color:#FDFAF3;border-color:var(--world-800)}
+.toc a[aria-current="true"] i{color:rgba(253,250,243,.7)}
+.btn-print{
+  flex:0 0 auto;margin-left:auto;padding:6px 12px;border-radius:8px;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line-strong);font-size:12px;font-weight:600;color:var(--ink-2);
+}
+.btn-print:hover{background:var(--surface-2)}
+
+/* ── 区块 ───────────────────────────────────── */
+main{padding-bottom:40px}
+section{padding:52px 0 8px}
+.sec-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:22px}
+.sec-no{
+  flex:0 0 auto;font-size:30px;line-height:1;font-weight:800;color:var(--world-200);
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding-top:2px;
+}
+.sec-head h2{font-size:23px;line-height:1.35;letter-spacing:-.01em;font-weight:800}
+.sec-head p{margin-top:5px;font-size:13.5px;color:var(--muted);max-width:74ch}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-1)}
+
+/* ── 01 主线 ─────────────────────────────────── */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mainline{
+  position:relative;padding:20px 20px 18px;overflow:hidden;
+  border-top:3px solid var(--world-800);
+  transition:transform .2s var(--ease),box-shadow .2s var(--ease);
+}
+.mainline:hover{transform:translateY(-2px);box-shadow:var(--shadow-2)}
+.ml-no{
+  position:absolute;right:14px;top:6px;font-size:44px;line-height:1;font-weight:800;
+  color:var(--world-50);font-variant-numeric:tabular-nums;letter-spacing:-.04em;pointer-events:none;
+}
+.mainline h3{position:relative;font-size:16.5px;font-weight:800;letter-spacing:-.01em;padding-right:40px}
+.ml-goal{margin-top:7px;font-size:13px;color:var(--ink-2);min-height:3.3em}
+.ml-goal b{color:var(--accent)}
+.ticks{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:grid;gap:7px}
+.ticks li{position:relative;padding-left:14px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.ticks li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:1px;background:var(--world-600)}
+.ml-foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.tag{
+  display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;
+  background:var(--world-50);color:var(--world-800);white-space:nowrap;
+}
+.tag-ghost{background:transparent;border:1px solid var(--line-strong);color:var(--muted)}
+.tag-accent{background:var(--accent-50);color:var(--accent-700)}
+
+/* ── 02 示意 ─────────────────────────────────── */
+.mock-note{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:18px}
+.mock-note::before{content:"";width:18px;height:1px;background:var(--line-strong)}
+.mock{display:grid;grid-template-columns:1fr 44px 1fr;gap:14px;align-items:center}
+.mock-arrow{display:grid;place-items:center;color:var(--world-400);font-size:20px}
+.phone-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.mock-cap{font-size:12px;color:var(--muted);text-align:center}
+.mock-cap b{display:block;font-size:13px;color:var(--ink);letter-spacing:.02em}
+.phone{
+  width:100%;max-width:306px;height:596px;display:flex;flex-direction:column;
+  background:var(--canvas);border:1px solid var(--line-strong);border-radius:26px;
+  overflow:hidden;box-shadow:var(--shadow-3);position:relative;
+}
+.p-status{height:22px;flex:0 0 22px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:9px;color:var(--muted);background:var(--canvas)}
+.p-head{
+  position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:0 14px;color:#FDFAF3;background:linear-gradient(118deg,#163828,#1E4A38 70%,#2A5A45);
+}
+.p-head.is-64{height:64px}
+.p-head.is-56{height:56px}
+.p-eyebrow{font-size:7.5px;letter-spacing:.2em;opacity:.55;line-height:1}
+.p-title{font-size:15px;font-weight:800;margin-top:3px;line-height:1.1}
+.p-actions{display:flex;gap:6px}
+.p-actions i{display:block;width:19px;height:19px;border-radius:5px;background:rgba(253,250,243,.18)}
+.p-measure{
+  position:absolute;right:10px;bottom:4px;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;
+  background:var(--accent);color:#fff;padding:1px 5px;border-radius:4px;letter-spacing:.02em;
+}
+.p-body{flex:1;padding:9px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+.p-card{background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow-1)}
+.p-k{font-size:9px;color:var(--muted);line-height:1.3}
+.p-num{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.35}
+.p-sub{display:flex;gap:10px;font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums}
+.p-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.p-quick div{background:var(--surface);border:1px solid var(--line-soft);border-radius:8px;padding:6px 0;text-align:center;font-size:8px;color:var(--ink-2)}
+.p-quick i{display:block;width:14px;height:14px;border-radius:4px;background:var(--world-100);margin:0 auto 3px}
+.p-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;padding:7px 9px;background:var(--surface);border:1px solid var(--line-soft);border-radius:8px}
+.p-row b{font-variant-numeric:tabular-nums;font-weight:700}
+.p-skel{background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;padding:8px 10px;display:grid;gap:6px}
+.p-skel-h{display:flex;justify-content:space-between;font-size:8.5px;color:var(--muted);line-height:1.2}
+.sk-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sk-row i{display:block;height:6px;border-radius:3px;background:rgba(30,74,56,.11)}
+.sk-row i:first-child{width:46%}
+.sk-row i:last-child{width:22%}
+.p-todo{padding:0;overflow:hidden;border-left:3px solid var(--accent)}
+.p-todo-h{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;border-bottom:1px solid var(--line-soft);font-size:10px;font-weight:800}
+.p-todo-h span{font-size:8.5px;font-weight:600;color:var(--muted)}
+.p-todo-r{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px dashed var(--line-soft)}
+.p-todo-r:last-child{border-bottom:0}
+.p-todo-r .t{font-size:9.5px;font-weight:700;line-height:1.35}
+.p-todo-r .m{font-size:8px;color:var(--muted);font-variant-numeric:tabular-nums}
+.p-btn{font-size:8.5px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--world-800);color:#fff;white-space:nowrap}
+.p-btn.ok{background:var(--ok)}
+.p-btn.warn{background:var(--warn)}
+.p-dock{
+  flex:0 0 58px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;
+  background:var(--surface);border-top:1px solid var(--line);padding-bottom:6px;
+}
+.p-dock div{text-align:center;font-size:7.5px;color:var(--muted)}
+.p-dock i{display:block;width:16px;height:16px;border-radius:4px;background:var(--world-100);margin:0 auto 3px}
+.p-fab{
+  position:absolute;right:12px;border-radius:50%;display:grid;place-items:center;
+  background:var(--world-800);color:#fff;font-size:20px;line-height:1;
+  box-shadow:0 10px 22px -8px rgba(22,56,40,.6),0 2px 6px rgba(22,56,40,.25);
+}
+.p-fab.is-56{width:56px;height:56px;bottom:70px;font-size:24px}
+.p-fab.is-44{width:44px;height:44px;bottom:68px;font-size:20px}
+.p-fab-tag{position:absolute;right:0;font-size:8px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--world-800);color:#fff;padding:1px 4px;border-radius:3px}
+.p-fab.is-56 .p-fab-tag{bottom:-13px}
+.p-fab.is-44 .p-fab-tag{bottom:-13px}
+
+/* ── 03/05 表格 ──────────────────────────────── */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{
+  padding:5px 12px;border-radius:999px;cursor:pointer;font-size:12px;font-weight:600;
+  background:var(--surface);border:1px solid var(--line);color:var(--muted);
+  transition:background .16s var(--ease),color .16s var(--ease),border-color .16s var(--ease);
+}
+.chip:hover{border-color:var(--line-strong);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--world-800);border-color:var(--world-800);color:#FDFAF3}
+.chip .n{font-variant-numeric:tabular-nums;opacity:.7;margin-left:4px;font-size:11px}
+.toolbar-note{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-1)}
+table{border-collapse:collapse;width:100%;min-width:880px;font-size:13px}
+th{
+  text-align:left;font-size:11px;letter-spacing:.06em;font-weight:700;color:var(--muted);
+  padding:11px 14px;background:var(--surface-2);border-bottom:1px solid var(--line);white-space:nowrap;
+}
+td{padding:12px 14px;border-bottom:1px solid var(--line-soft);vertical-align:top;line-height:1.6}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:rgba(30,74,56,.028)}
+td.code{font-weight:800;color:var(--world-800);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.item{font-weight:700;min-width:9em}
+td.why{color:var(--ink-2);min-width:14em}
+td.how{min-width:20em}
+td.dep{color:var(--muted);min-width:13em;font-size:12.5px}
+.st{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.st-a{background:var(--ok-50);color:var(--ok)}
+.st-b{background:var(--warn-50);color:var(--warn)}
+.st-c{background:var(--surface-3);color:var(--muted)}
+.st.lv-l{background:var(--accent-50);color:var(--accent-700)}
+.note{
+  margin-top:14px;padding:12px 14px;border-radius:10px;font-size:12.5px;line-height:1.7;
+  background:var(--surface-2);border:1px solid var(--line-soft);color:var(--ink-2);
+}
+.note b{color:var(--ink)}
+.note.warn{border-left:3px solid var(--warn);background:var(--warn-50)}
+.note.danger{border-left:3px solid var(--accent);background:var(--accent-50)}
+.scroll-hint{display:none;font-size:11px;color:var(--muted);margin-top:6px}
+
+/* ── 04 尺寸变化 ─────────────────────────────── */
+.delta{padding:18px 20px;margin-bottom:18px}
+.delta-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.delta-head h3{font-size:13.5px;font-weight:800}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.legend .old{background:var(--world-200);border:1px solid var(--line-strong)}
+.legend .new{background:var(--world-800)}
+.delta-row{display:grid;grid-template-columns:88px 1fr 52px;align-items:center;gap:14px;padding:7px 0;border-top:1px dashed var(--line-soft)}
+.delta-row:first-of-type{border-top:0}
+.delta-k{font-size:12px;color:var(--ink-2);font-weight:600}
+.track{padding-right:56px;display:grid;gap:3px}
+.bar{height:15px;border-radius:3px;width:var(--w);position:relative}
+.bar b{position:absolute;right:-48px;top:0;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);line-height:15px}
+.bar.old{background:var(--world-200);border:1px solid var(--line-strong)}
+.bar.new{background:var(--world-800)}
+.bar.new b{color:var(--world-800)}
+.delta-v{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ok);text-align:right}
+.delta-foot{margin-top:12px;font-size:12px;color:var(--muted);border-top:1px dashed var(--line-soft);padding-top:10px}
+.delta-foot b{color:var(--ink-2)}
+
+/* ── 06 排期 ─────────────────────────────────── */
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}
+.stage{padding:0;overflow:hidden}
+.stage-h{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.stage-h b{font-size:13px;letter-spacing:.06em;font-weight:800}
+.stage-h span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stage-a .stage-h{background:var(--ok-50);color:var(--ok);border-bottom-color:rgba(31,107,76,.18)}
+.stage-a .stage-h span{color:var(--ok)}
+.stage-b .stage-h{background:var(--world-50);color:var(--world-800)}
+.stage-b .stage-h span{color:var(--world-600)}
+.stage-c .stage-h{background:var(--surface-3);color:var(--ink-2)}
+.stage-c{border-style:dashed}
+.stage-b{padding-bottom:4px}
+.stage-body{padding:14px 18px 16px}
+.stage-body>p{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.stage-list{display:grid;gap:7px}
+.stage-list li{position:relative;padding-left:16px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.stage-list li::before{content:"";position:absolute;left:2px;top:.6em;width:5px;height:5px;border-radius:1px;background:var(--world-400)}
+.stage-a .stage-list li::before{background:var(--ok)}
+.stage-c .stage-list li::before{background:var(--muted)}
+.stage-list code{
+  font-family:var(--font);font-size:10.5px;font-weight:700;color:var(--world-800);
+  background:var(--world-50);padding:1px 5px;border-radius:4px;margin-right:3px;
+}
+.stage-gate{
+  margin-top:12px;padding:8px 10px;border-radius:8px;font-size:11.5px;line-height:1.6;
+  background:var(--surface-2);border:1px dashed var(--line-strong);color:var(--ink-2);
+}
+
+/* ── 07 决策 ─────────────────────────────────── */
+.decisions{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dec{padding:20px;position:relative;border-top:3px solid var(--accent)}
+.dec-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dec-h h3{font-size:15px;font-weight:800}
+.dec-tag{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--accent-700);background:var(--accent-50);border:1px solid rgba(192,57,43,.22);padding:1px 7px;border-radius:999px}
+.dec p{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.opts{margin-top:12px;display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
+.opt em{font-style:normal;font-size:10px;font-weight:800;width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:var(--world-800);color:#FDFAF3}
+.opt b{display:block;font-size:12.5px;font-weight:700}
+.opt span{display:block;font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:1px}
+.dec-impact{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--ink-2);line-height:1.65}
+.dec-impact b{color:var(--accent-700)}
+
+/* ── 08 真机清单 ─────────────────────────────── */
+.check-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.progress{flex:1;min-width:180px;height:7px;border-radius:999px;background:var(--surface-3);overflow:hidden;border:1px solid var(--line-soft)}
+.progress i{display:block;height:100%;width:0;background:var(--world-800);transition:width .25s var(--ease)}
+.progress-txt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.checks{display:grid;gap:0;padding:4px 20px}
+.check{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:start;padding:14px 0;border-bottom:1px dashed var(--line-soft);cursor:pointer}
+.check:last-child{border-bottom:0}
+.check input{position:absolute;opacity:0;width:1px;height:1px}
+.box{
+  width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line-strong);background:var(--surface);
+  display:grid;place-items:center;margin-top:2px;transition:background .15s var(--ease),border-color .15s var(--ease);
+}
+.box::after{content:"";width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.check input:checked + .box{background:var(--world-800);border-color:var(--world-800)}
+.check input:checked + .box::after{opacity:1}
+.check input:focus-visible + .box{outline:2px solid var(--world-800);outline-offset:2px}
+.check-t{font-size:13px;font-weight:700;line-height:1.5}
+.check-t small{display:block;font-weight:400;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.6}
+.check-tag{font-size:10.5px;font-weight:700;color:var(--world-800);background:var(--world-50);padding:2px 7px;border-radius:999px;white-space:nowrap;margin-top:2px}
+.check input:checked ~ .check-t{color:var(--muted)}
+
+/* ── 09 确认 ─────────────────────────────────── */
+.confirm{
+  padding:24px;border:1.5px dashed var(--line-strong);border-radius:var(--r-lg);
+  background:linear-gradient(180deg,var(--surface),var(--surface-2));
+}
+.confirm h3{font-size:16px;font-weight:800}
+.confirm>p{margin-top:6px;font-size:13px;color:var(--muted);max-width:70ch}
+.qs{margin-top:16px;display:grid;gap:10px;counter-reset:q}
+.q{
+  display:grid;grid-template-columns:26px 1fr;gap:10px;padding:12px 14px;background:var(--surface);
+  border:1px solid var(--line);border-radius:10px;
+}
+.q::before{
+  counter-increment:q;content:counter(q);font-size:12px;font-weight:800;color:var(--accent);
+  width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(192,57,43,.35);display:grid;place-items:center;
+}
+.q b{display:block;font-size:13px;font-weight:700}
+.q span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.6}
+.confirm-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.confirm-foot p{font-size:12px;color:var(--muted)}
+.pill-ok{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--ok);background:var(--ok-50);border:1px solid rgba(31,107,76,.2);padding:3px 9px;border-radius:999px}
+.pill-ok::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
+
+/* ── 页脚 ───────────────────────────────────── */
+footer{margin-top:44px;border-top:1px solid var(--line);background:rgba(253,250,243,.6)}
+.foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:20px 0 26px;font-size:11.5px;color:var(--muted);line-height:1.8}
+.foot code{font-family:var(--font);font-size:11px;background:var(--surface-2);border:1px solid var(--line-soft);padding:1px 5px;border-radius:4px;color:var(--ink-2)}
+
+/* ── 响应式 ─────────────────────────────────── */
+@media (max-width:960px){
+  .grid3{grid-template-columns:1fr}
+  .mock{grid-template-columns:1fr;gap:22px}
+  .mock-arrow{transform:rotate(90deg)}
+  .decisions,.stages{grid-template-columns:1fr}
+  .stage-b{padding-bottom:0}
+  .scroll-hint{display:block}
+}
+@media (max-width:600px){
+  .wrap{padding:0 16px}
+  .masthead{padding:26px 0 34px}
+  .mh-metrics{gap:12px 0}
+  .mh-metrics li{padding-right:14px;margin-right:14px}
+  .mh-metrics strong{font-size:18px}
+  section{padding:38px 0 4px}
+  .sec-no{font-size:24px}
+  .sec-head h2{font-size:19px}
+  .delta-row{grid-template-columns:70px 1fr 46px;gap:8px}
+  .track{padding-right:44px}
+  .bar b{right:-38px;font-size:10px}
+  .phone{height:566px}
+  .toolbar-note{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+
+/* 首次进入只播一次（sessionStorage 控制，对应提案「page-in 只首次播放」） */
+body.is-first .masthead .wrap>*{animation:rise .52s var(--ease) both}
+body.is-first .masthead .wrap>*:nth-child(2){animation-delay:.05s}
+body.is-first .masthead .wrap>*:nth-child(3){animation-delay:.1s}
+body.is-first .masthead .wrap>*:nth-child(4){animation-delay:.15s}
+body.is-first .masthead .wrap>*:nth-child(5){animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ── 打印 ───────────────────────────────────── */
+@media print{
+  body{background:#fff;font-size:12px}
+  .toc,.btn-print,.mh-metrics,.mock-note{display:none !important}
+  .masthead{background:#163828 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:22px 0}
+  section{padding:22px 0 0;break-inside:auto}
+  .card,.stage,.table-scroll,.delta{box-shadow:none}
+  .mainline,.stage,.dec,.confirm,.delta,.table-scroll{break-inside:avoid}
+  .table-scroll{overflow:visible}
+  table{min-width:0;font-size:10.5px}
+  td,th{padding:6px 8px}
+  .phone{height:520px}
+  a{text-decoration:none;color:inherit}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="mh-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">账</span>
+        <span class="brand-t">工账 GONGZHANG<small>Android · WebView 交付版 · 方案评审</small></span>
+      </div>
+      <span class="stamp">仅方案 · 未改代码</span>
+    </div>
+
+    <p class="eyebrow">优化方案整理 · 待你确认</p>
+    <h1>把「看」变成「做」
+      <span>三条主线 · 11 项功能 · 10 处界面 · 7 项技术债 · 2 个未决项</span>
+    </h1>
+    <p class="lede">本页只做一件事：把你发来的优化内容整理成可判断的清单，方便逐条确认范围、顺序与代价。<b>03-源码 与 APK 均未改动。</b></p>
+
+    <ul class="mh-metrics">
+      <li><strong>3</strong><span>优化主线</span></li>
+      <li><strong>11</strong><span>功能项 P1-11~21</span></li>
+      <li><strong>10</strong><span>界面改动</span></li>
+      <li><strong>7</strong><span>技术债 P2-10~16</span></li>
+      <li><strong>2</strong><span>未决项</span></li>
+    </ul>
+  </div>
+</header>
+
+<nav class="toc" aria-label="章节导航">
+  <div class="wrap toc-in">
+    <a href="#mainlines"><i>01</i>三条主线</a>
+    <a href="#mock"><i>02</i>首页对照</a>
+    <a href="#features"><i>03</i>功能 11 项</a>
+    <a href="#ui"><i>04</i>界面 10 处</a>
+    <a href="#debt"><i>05</i>技术债</a>
+    <a href="#plan"><i>06</i>落地顺序</a>
+    <a href="#decisions"><i>07</i>未决项</a>
+    <a href="#device"><i>08</i>真机对照</a>
+    <a href="#confirm"><i>09</i>待你确认</a>
+    <button class="btn-print" type="button" id="printBtn">打印 / 存 PDF</button>
+  </div>
+</nav>
+
+<main id="main">
+
+  <!-- 01 ───────────────────────────────────── -->
+  <section id="mainlines">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">01</span>
+        <div>
+          <h2>三条优化主线</h2>
+          <p>先定方向：入口从「信息汇总」转向「今日处理」，再把高频动作的成本压下来，最后收敛密度、尺寸与可达性。三条线互不阻塞，可并行拆工。</p>
+        </div>
+      </div>
+
+      <div class="grid3">
+        <article class="card mainline">
+          <div class="ml-no" aria-hidden="true">01</div>
+          <h3>把「看」变成「做」</h3>
+          <p class="ml-goal">用户打开 App 的动机是<b>今天要处理什么</b>，而不是看汇总。</p>
+          <ul class="ticks">
+            <li>首页页头 64 → 56px，把今日待办提为第一张卡</li>
+            <li>待办固定展示今天到期 / 逾期 / 待确认各 1 条</li>
+            <li>行内直接给「结清 / 催收 / 确认」三个动作</li>
+            <li>FAB 滚动时缩成 44px 圆形，而不是整体消失</li>
+          </ul>
+          <div class="ml-foot"><span class="tag">入口体验</span><span class="tag tag-ghost">P1-11</span><span class="tag tag-ghost">界面 1·2</span></div>
+        </article>
+
+        <article class="card mainline">
+          <div class="ml-no" aria-hidden="true">02</div>
+          <h3>压缩高频动作成本</h3>
+          <p class="ml-goal">高频录入 6 次点击 → <b>3 次</b>；结清、筛选、批量操作都少绕一步。</p>
+          <ul class="ticks">
+            <li>记一笔按最近 5 次使用排序置顶，字段改两行 chips</li>
+            <li>键盘上方固定双按钮；流水详情可「复制为草稿」</li>
+            <li>流水左滑「结清」补常驻「⋯」入口 + 首次轻提示</li>
+            <li>对账筛选收进按钮；批量结清前先算差额</li>
+          </ul>
+          <div class="ml-foot"><span class="tag">录入效率</span><span class="tag tag-ghost">P1-12·13·20</span><span class="tag tag-ghost">界面 3–5·7</span></div>
+        </article>
+
+        <article class="card mainline">
+          <div class="ml-no" aria-hidden="true">03</div>
+          <h3>密度与可达性收敛</h3>
+          <p class="ml-goal">同样一屏放更多有效信息，同时把可点击、可读、可聚焦做扎实。</p>
+          <ul class="ticks">
+            <li>项目卡 210 → 120px；结算单双层 dock 合并为单层 96px</li>
+            <li>全局补 focus ring 与 tabular-nums</li>
+            <li>page-in 只首次播放；提交按钮补三态</li>
+            <li>逾期不靠颜色单独表意，补「逾期 N 天」文字</li>
+          </ul>
+          <div class="ml-foot"><span class="tag">一致性与无障碍</span><span class="tag tag-ghost">P2-13~16</span><span class="tag tag-ghost">界面 6·8·10</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 ───────────────────────────────────── -->
+  <section id="mock">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">02</span>
+        <div>
+          <h2>首页改造对照</h2>
+          <p>左边是现在的信息顺序：余额、快捷入口、汇总，待办排在后面。右边把「今天要处理什么」提到第一张卡，行内就能结清、催收、确认。</p>
+        </div>
+      </div>
+
+      <p class="mock-note">示意图：只表达层级与尺寸，不是真机截图</p>
+
+      <div class="mock">
+        <figure class="phone-wrap">
+          <figcaption class="mock-cap"><b>现状</b>页头 64px · 待办在第 4 块 · FAB 56px</figcaption>
+          <div class="phone" aria-hidden="true">
+            <div class="p-status"><span>9:41</span><span>●●● ▮</span></div>
+            <div class="p-head is-64">
+              <div><div class="p-eyebrow">GONGZHANG</div><div class="p-title">工账</div></div>
+              <div class="p-actions"><i></i><i></i></div>
+              <span class="p-measure">64px</span>
+            </div>
+            <div class="p-body">
+              <div class="p-card">
+                <div class="p-k">本月结余</div>
+                <div class="p-num">¥ 12,480.00</div>
+                <div class="p-sub"><span>收 8,200</span><span>支 5,720</span></div>
+              </div>
+              <div class="p-quick">
+                <div><i></i>记一笔</div><div><i></i>对账</div><div><i></i>项目</div><div><i></i>结算</div>
+              </div>
+              <div class="p-row"><span>本月汇总</span><b>3 项 →</b></div>
+              <div class="p-row"><span>待办</span><b>3 项 →</b></div>
+              <div class="p-skel">
+                <div class="p-skel-h"><span>最近流水</span><span>4 笔</span></div>
+                <div class="sk-row"><i></i><i></i></div>
+                <div class="sk-row"><i></i><i></i></div>
+                <div class="sk-row"><i></i><i></i></div>
+              </div>
+            </div>
+            <div class="p-dock">
+              <div><i></i>首页</div><div><i></i>流水</div><div><i></i>项目</div><div><i></i>对账</div><div><i></i>我的</div>
+            </div>
+            <div class="p-fab is-56">＋<span class="p-fab-tag">56px</span></div>
+          </div>
+        </figure>
+
+        <div class="mock-arrow" aria-hidden="true">→</div>
+
+        <figure class="phone-wrap">
+          <figcaption class="mock-cap"><b>提案</b>页头 56px · 待办第一卡 · 行内三动作 · FAB 44px</figcaption>
+          <div class="phone" aria-hidden="true">
+            <div class="p-status"><span>9:41</span><span>●●● ▮</span></div>
+            <div class="p-head is-56">
+              <div><div class="p-eyebrow">GONGZHANG</div><div class="p-title">工账</div></div>
+              <div class="p-actions"><i></i><i></i></div>
+              <span class="p-measure">56px</span>
+            </div>
+            <div class="p-body">
+              <div class="p-card p-todo">
+                <div class="p-todo-h">今日待办 <span>3 件</span></div>
+                <div class="p-todo-r">
+                  <div><div class="t">今天到期 · 节点款</div><div class="m">王师傅 · ¥3,200</div></div>
+                  <span class="p-btn ok">结清</span>
+                </div>
+                <div class="p-todo-r">
+                  <div><div class="t">逾期 3 天 · 材料款</div><div class="m">李工 · ¥1,800</div></div>
+                  <span class="p-btn">催收</span>
+                </div>
+                <div class="p-todo-r">
+                  <div><div class="t">待确认 · 水泥款</div><div class="m">城东建材 · ¥2,150</div></div>
+                  <span class="p-btn warn">确认</span>
+                </div>
+              </div>
+              <div class="p-card">
+                <div class="p-k">本月结余</div>
+                <div class="p-num">¥ 12,480.00</div>
+                <div class="p-sub"><span>收 8,200</span><span>支 5,720</span></div>
+              </div>
+              <div class="p-quick">
+                <div><i></i>记一笔</div><div><i></i>对账</div><div><i></i>项目</div><div><i></i>结算</div>
+              </div>
+              <div class="p-skel">
+                <div class="p-skel-h"><span>本月明细</span><span>4 笔</span></div>
+                <div class="sk-row"><i></i><i></i></div>
+                <div class="sk-row"><i></i><i></i></div>
+                <div class="sk-row"><i></i><i></i></div>
+              </div>
+            </div>
+            <div class="p-dock">
+              <div><i></i>首页</div><div><i></i>流水</div><div><i></i>项目</div><div><i></i>对账</div><div><i></i>我的</div>
+            </div>
+            <div class="p-fab is-44">＋<span class="p-fab-tag">44px</span></div>
+          </div>
+        </figure>
+      </div>
+
+      <div class="note">
+        <b>为什么待办要固定各 1 条：</b>三件事分别对应三种不同动作——到期是「结清」、逾期是「催收」、待确认是「确认」。固定条数保证卡片高度稳定，不会因为某天逾期很多把余额挤出首屏；「全部待办」仍从卡片右上角进入。
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 ───────────────────────────────────── -->
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">03</span>
+        <div>
+          <h2>功能侧新增 11 项</h2>
+          <p>编号 P1-11 ~ P1-21，不与 §7 已登记项重复。阶段按「1 周内 / 2–3 周 / 待定」三档标注，待定项都卡在口径上，不是工作量问题。</p>
+        </div>
+      </div>
+
+      <div class="toolbar" role="group" aria-label="按阶段筛选功能项">
+        <button class="chip" type="button" data-filter="all" aria-pressed="true">全部 <span class="n">11</span></button>
+        <button class="chip" type="button" data-filter="a" aria-pressed="false">第 1 周 <span class="n">2</span></button>
+        <button class="chip" type="button" data-filter="b" aria-pressed="false">2–3 周 <span class="n">6</span></button>
+        <button class="chip" type="button" data-filter="c" aria-pressed="false">待定 <span class="n">3</span></button>
+        <span class="toolbar-note">当前显示 <b id="featCount">11</b> 项 · 技术债侧的 P2-13/15/16 也在第 1 周，见 05</span>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <caption class="skip">功能侧新增 11 项</caption>
+          <thead>
+            <tr>
+              <th scope="col">编号</th>
+              <th scope="col">事项</th>
+              <th scope="col">现状痛点</th>
+              <th scope="col">提案做法</th>
+              <th scope="col">阶段</th>
+              <th scope="col">依赖与风险</th>
+            </tr>
+          </thead>
+          <tbody id="featRows">
+            <tr data-stage="b">
+              <td class="code">P1-11</td>
+              <td class="item">今日三件事</td>
+              <td class="why">首页是汇总页，用户得自己找「今天该处理什么」</td>
+              <td class="how">待办卡置顶，固定展示今天到期 / 逾期 / 待确认各 1 条，行内直接结清、催收、确认</td>
+              <td><span class="st st-b">2–3 周</span></td>
+              <td class="dep">待办聚合口径要统一（到期按节点还是应收）；需补空态与「全部待办」入口</td>
+            </tr>
+            <tr data-stage="b">
+              <td class="code">P1-12</td>
+              <td class="item">记一笔「最近使用 / 复制为草稿」</td>
+              <td class="why">高频录入重复选分类、项目、对象，一次要 6 次点击</td>
+              <td class="how">按最近 5 次使用排序置顶；流水详情加「复制为草稿」预填新单</td>
+              <td><span class="st st-b">2–3 周</span></td>
+              <td class="dep">使用频次只存本机；草稿是内存态还是落库需先定</td>
+            </tr>
+            <tr data-stage="b">
+              <td class="code">P1-13</td>
+              <td class="item">对账差额提示</td>
+              <td class="why">批量结清时差额被静默吞掉，事后对不上账</td>
+              <td class="how">结清前先算差额，差额非 0 必须填原因才能提交</td>
+              <td><span class="st st-b">2–3 周</span></td>
+              <td class="dep">差额原因是否入库 / 进审计；与 P1-20 共用批量操作层</td>
+            </tr>
+            <tr data-stage="c">
+              <td class="code">P1-14</td>
+              <td class="item">文字版 PDF 开关</td>
+              <td class="why">现为逐页位图，文字不可检索、体积偏大</td>
+              <td class="how">结算单增加「文字版 PDF」开关，与现有图片版并存</td>
+              <td><span class="st st-c">待定</span></td>
+              <td class="dep">卡在 §9 第 3 问 PDF 口径；字体嵌入、体积、检索要一并验</td>
+            </tr>
+            <tr data-stage="a">
+              <td class="code">P1-15</td>
+              <td class="item">通知数即时上报</td>
+              <td class="why">角标 / 通知条数滞后，用户看到旧数字</td>
+              <td class="how">渲染完成后立即上报，失败按退避重试</td>
+              <td><span class="st st-a">第 1 周</span></td>
+              <td class="dep">需原生桥配合；重复上报要去重，避免抖动</td>
+            </tr>
+            <tr data-stage="b">
+              <td class="code">P1-16</td>
+              <td class="item">厂商白名单步骤页</td>
+              <td class="why">只在文案里提「加白名单」，用户找不到入口</td>
+              <td class="how">做成可跳转的步骤页，按 ROM 给路径，跳转失败回落图文步骤</td>
+              <td><span class="st st-b">2–3 周</span></td>
+              <td class="dep">各 ROM 跳转 intent 不一致；需覆盖 MIUI / 鸿蒙 / 其余降级</td>
+            </tr>
+            <tr data-stage="a">
+              <td class="code">P1-17</td>
+              <td class="item">种子数据补记事与待对账单位</td>
+              <td class="why">新装账本空，记事与对账页看不出形态</td>
+              <td class="how">种子补 2 条记事、1 个待对账单位</td>
+              <td><span class="st st-a">第 1 周</span></td>
+              <td class="dep">仅首次 seed 生效；已有安装不受影响，需回归 ci-check 的 seed 计数</td>
+            </tr>
+            <tr data-stage="c">
+              <td class="code">P1-18</td>
+              <td class="item">搜索倒排索引 + 200ms 防抖</td>
+              <td class="why">全量遍历，输入即卡，5000 条以上更明显</td>
+              <td class="how">建倒排索引，输入防抖 200ms</td>
+              <td><span class="st st-c">待定</span></td>
+              <td class="dep">卡在 §9 第 6 问性能预算；索引要随增删改同步维护</td>
+            </tr>
+            <tr data-stage="c">
+              <td class="code">P1-19</td>
+              <td class="item">流水与对账分页 / 虚拟滚动</td>
+              <td class="why">5000+ 条时首屏与滚动没有基线</td>
+              <td class="how">列表分页或虚拟滚动，先给出 5000 条基线再定方案</td>
+              <td><span class="st st-c">待定</span></td>
+              <td class="dep">同 §9 第 6 问；与 P1-18 同批做更省，避免两次改列表层</td>
+            </tr>
+            <tr data-stage="b">
+              <td class="code">P1-20</td>
+              <td class="item">一键批量催收</td>
+              <td class="why">逐条点催收，逾期多时操作成本高</td>
+              <td class="how">对筛出的逾期单位一键批量催收，失败回执单独列出</td>
+              <td><span class="st st-b">2–3 周</span></td>
+              <td class="dep">群发口径与失败回执；与 P1-13 共用批量操作层，建议同批</td>
+            </tr>
+            <tr data-stage="b">
+              <td class="code">P1-21</td>
+              <td class="item">项目详情「本月该收该付」摘要条</td>
+              <td class="why">要跳节点、结算、流水三处才能拼出本月收支</td>
+              <td class="how">项目详情顶部加一条摘要：本月应收、应付、已收、已付</td>
+              <td><span class="st st-b">2–3 周</span></td>
+              <td class="dep">聚合口径（按节点还是按流水）；建议与首页待办同源，避免两套算法</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note warn">
+        <b>口径差异，需要你拍一下：</b>前一条消息写「新增 11 项（P1-11 ~ P1-21）」，后一条写「新增 9 项（P1-11 ~ P1-19）」。后者把「通知 + 白名单」「种子 + 搜索 + 分页」各并成一行，且没有 P1-20 一键批量催收、P1-21 本月该收该付。本页按 11 项拆开、编号延续到 P1-21；若确认按 9 项走，请说明这两项是延后还是并入别的条目。
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 ───────────────────────────────────── -->
+  <section id="ui">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">04</span>
+        <div>
+          <h2>界面侧 10 处</h2>
+          <p>原文写「8 处」，逐条拆开后实际是 10 条（最后一条「全局」含 4 个小项）。下面按屏分组，标了改动量级和需要注意的地方。</p>
+        </div>
+      </div>
+
+      <div class="card delta">
+        <div class="delta-head">
+          <h3>可量化的尺寸变化</h3>
+          <div class="legend"><span><i class="old"></i>现在</span><span><i class="new"></i>提案</span></div>
+        </div>
+
+        <div class="delta-row">
+          <span class="delta-k">首页页头</span>
+          <div class="track">
+            <div class="bar old" style="--w:100%"><b>64px</b></div>
+            <div class="bar new" style="--w:87.5%"><b>56px</b></div>
+          </div>
+          <span class="delta-v">−12.5%</span>
+        </div>
+
+        <div class="delta-row">
+          <span class="delta-k">项目卡</span>
+          <div class="track">
+            <div class="bar old" style="--w:100%"><b>210px</b></div>
+            <div class="bar new" style="--w:57.1%"><b>120px</b></div>
+          </div>
+          <span class="delta-v">−42.9%</span>
+        </div>
+
+        <div class="delta-row">
+          <span class="delta-k">短屏金额</span>
+          <div class="track">
+            <div class="bar old" style="--w:100%"><b>30px</b></div>
+            <div class="bar new" style="--w:86.7%"><b>26px</b></div>
+          </div>
+          <span class="delta-v">−13.3%</span>
+        </div>
+
+        <div class="delta-foot">
+          <b>结算单 dock：</b>双层 ≈98px → 单层 96px。总高度几乎不变，收益是少一层遮挡、底部不再叠两块可点区域；这一条要和键盘避让、安全区一起验。
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <caption class="skip">界面侧 10 处改动</caption>
+          <thead>
+            <tr>
+              <th scope="col">屏</th>
+              <th scope="col">改动</th>
+              <th scope="col">量级</th>
+              <th scope="col">需要注意</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="code">首页</td>
+              <td class="how">页头 64 → 56px；今日待办提到第一张卡</td>
+              <td><span class="st st-b">M</span></td>
+              <td class="dep">版式重排，不动数据；待办高度要稳定，不能把余额挤出首屏</td>
+            </tr>
+            <tr>
+              <td class="code">首页</td>
+              <td class="how">FAB 由滚动整体消失改为缩成 44px 圆形</td>
+              <td><span class="st st-a">S</span></td>
+              <td class="dep">只改 .fab 状态与滚动监听；缩小时仍要避开金额与月份行</td>
+            </tr>
+            <tr>
+              <td class="code">流水</td>
+              <td class="how">汇总卡由整块占位改为吸顶细条</td>
+              <td><span class="st st-b">M</span></td>
+              <td class="dep">吸顶后与筛选条、日分组头层的 z-index 要排清楚</td>
+            </tr>
+            <tr>
+              <td class="code">流水</td>
+              <td class="how">左滑「结清」保留，补常驻「⋯」入口 + 首次轻提示</td>
+              <td><span class="st st-a">S</span></td>
+              <td class="dep">手势可发现性；轻提示只出现一次，别反复打扰</td>
+            </tr>
+            <tr>
+              <td class="code">记一笔</td>
+              <td class="how">字段改两行 chips；短屏金额 30 → 26px</td>
+              <td><span class="st st-b lv-l">L</span></td>
+              <td class="dep">表单结构变化，要回归保存校验、键盘避让与 720×1280 布局</td>
+            </tr>
+            <tr>
+              <td class="code">项目列表</td>
+              <td class="how">项目卡 210 → 120px 紧凑卡</td>
+              <td><span class="st st-b">M</span></td>
+              <td class="dep">信息取舍：保留项目名、金额、进度；点击区不小于 44px</td>
+            </tr>
+            <tr>
+              <td class="code">对账</td>
+              <td class="how">筛选收进按钮；逾期加「逾期 N 天」文字，不靠颜色单独表意</td>
+              <td><span class="st st-b">M</span></td>
+              <td class="dep">筛选多一层是否反而加点击；颜色不作为唯一信息载体</td>
+            </tr>
+            <tr>
+              <td class="code">结算单</td>
+              <td class="how">双层 dock 合并为单层 96px</td>
+              <td><span class="st st-b">M</span></td>
+              <td class="dep">与底部安全区、键盘弹出后的避让一起验，别把主按钮顶出屏</td>
+            </tr>
+            <tr>
+              <td class="code">我的</td>
+              <td class="how">未开通的云备份移出宫格</td>
+              <td><span class="st st-a">S</span></td>
+              <td class="dep">依赖未决项 1：是隐藏入口，还是接后端后再放回</td>
+            </tr>
+            <tr>
+              <td class="code">全局</td>
+              <td class="how">focus ring、tabular-nums、page-in 只首次播放、提交按钮三态</td>
+              <td><span class="st st-b">M</span></td>
+              <td class="dep">设计 token 级改动，单点收益小但覆盖面最大；本页已按此实现</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="scroll-hint">表格可左右滑动 →</p>
+
+      <div class="note">
+        <b>提交按钮三态：</b>默认 / 进行中 / 失败可重试。现在的问题不是样式，而是失败后没有明确出口——用户只能重复点，容易重复提交。建议三态与防重复提交一起做。
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 ───────────────────────────────────── -->
+  <section id="debt">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">05</span>
+        <div>
+          <h2>技术债 7 项</h2>
+          <p>P2-10 ~ P2-16。其中 P2-13 深色页头、P2-15 数字对齐、P2-16 focus ring 与界面侧的全局项是同一件事，排期只算一次。</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <caption class="skip">技术债 7 项</caption>
+          <thead>
+            <tr>
+              <th scope="col">编号</th>
+              <th scope="col">事项</th>
+              <th scope="col">问题</th>
+              <th scope="col">建议做法</th>
+              <th scope="col">阶段</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="code">P2-10</td>
+              <td class="item">错误采集</td>
+              <td class="why">崩溃 / 异常只留 logcat，用户侧没有记录，白屏难定位</td>
+              <td class="how">本地错误记录 + 兜底页 + 诊断包字段</td>
+              <td><span class="st st-b">2–3 周</span></td>
+            </tr>
+            <tr>
+              <td class="code">P2-11</td>
+              <td class="item">启动自检</td>
+              <td class="why">启动失败没有自检，用户只看到白屏</td>
+              <td class="how">启动自检 + 明确降级文案与重试入口</td>
+              <td><span class="st st-b">2–3 周</span></td>
+            </tr>
+            <tr>
+              <td class="code">P2-12</td>
+              <td class="item">版本注入</td>
+              <td class="why">版本号多处手写，容易漂移（历史包已出现过文件名 ≠ 实际版本）</td>
+              <td class="how">构建期单一来源注入，前端与 Manifest 同源</td>
+              <td><span class="st st-b">2–3 周</span></td>
+            </tr>
+            <tr>
+              <td class="code">P2-13</td>
+              <td class="item">深色页头</td>
+              <td class="why">深色模式下页头与内容割裂</td>
+              <td class="how">页头跟随主题变量，不再写死深绿</td>
+              <td><span class="st st-a">第 1 周</span></td>
+            </tr>
+            <tr>
+              <td class="code">P2-14</td>
+              <td class="item">字号收敛</td>
+              <td class="why">一屏内字号档位过多，层级靠字号硬撑</td>
+              <td class="how">收敛到 6 档以内，用字重和颜色补层级</td>
+              <td><span class="st st-b">2–3 周</span></td>
+            </tr>
+            <tr>
+              <td class="code">P2-15</td>
+              <td class="item">数字对齐</td>
+              <td class="why">金额列不齐，扫读慢，对账时更明显</td>
+              <td class="how">全局 tabular-nums，金额列右对齐</td>
+              <td><span class="st st-a">第 1 周</span></td>
+            </tr>
+            <tr>
+              <td class="code">P2-16</td>
+              <td class="item">focus ring</td>
+              <td class="why">键盘 / 外接设备操作时没有焦点反馈</td>
+              <td class="how">全局 :focus-visible 焦点环，只在键盘态出现</td>
+              <td><span class="st st-a">第 1 周</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 ───────────────────────────────────── -->
+  <section id="plan">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">06</span>
+        <div>
+          <h2>落地顺序</h2>
+          <p>原则是先做低风险、可独立回滚的项，再动首页层级和录入流程，最后做需要口径与性能预算的项。</p>
+        </div>
+      </div>
+
+      <div class="stages">
+        <article class="card stage stage-a">
+          <div class="stage-h"><b>阶段 A</b><span>第 1 周 · 6 项</span></div>
+          <div class="stage-body">
+            <p>低风险、互不依赖，任何一项都能单独回滚。</p>
+            <ul class="stage-list">
+              <li><code>P2-15</code>数字对齐 tabular-nums</li>
+              <li><code>P2-16</code>全局 focus ring</li>
+              <li><code>P2-13</code>深色页头跟随主题</li>
+              <li><code>P1-15</code>通知数即时上报 + 重试</li>
+              <li><code>P1-17</code>种子数据补记事与待对账</li>
+              <li><code>界面 8</code>结算单单层 dock 96px</li>
+            </ul>
+            <div class="stage-gate">出口：改完即可出测试包，用五屏真机对照做回归，不涉及数据迁移。</div>
+          </div>
+        </article>
+
+        <article class="card stage stage-b">
+          <div class="stage-h"><b>阶段 B</b><span>第 2–3 周 · 6 项</span></div>
+          <div class="stage-body">
+            <p>首页层级与录入效率，改动集中在这五屏。</p>
+            <ul class="stage-list">
+              <li><code>P1-11</code>今日三件事 + 首页重排</li>
+              <li><code>P1-12</code>最近使用 / 复制为草稿</li>
+              <li><code>P1-13</code>对账差额提示</li>
+              <li><code>P1-16</code>厂商白名单步骤页</li>
+              <li><code>P1-20</code>一键批量催收（与 P1-13 同批）</li>
+              <li><code>P1-21</code>项目详情本月摘要条</li>
+            </ul>
+            <div class="stage-gate">配套界面项：1、2、3、4、5、6、7、9。阶段 B 结束后再谈 §9 的性能预算，避免返工。</div>
+          </div>
+        </article>
+
+        <article class="card stage stage-c">
+          <div class="stage-h"><b>阶段 C</b><span>待定 · 3 项</span></div>
+          <div class="stage-body">
+            <p>不是工作量大，是口径没定，先拍板再排期。</p>
+            <ul class="stage-list">
+              <li><code>P1-14</code>文字版 PDF 开关</li>
+              <li><code>P1-18</code>搜索倒排索引 + 防抖</li>
+              <li><code>P1-19</code>流水 / 对账分页或虚拟滚动</li>
+            </ul>
+            <div class="stage-gate">前置：§9 第 3 问 PDF 口径、第 6 问性能预算。两项未定之前，这三项不动手。</div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 ───────────────────────────────────── -->
+  <section id="decisions">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">07</span>
+        <div>
+          <h2>两个会改变排期的未决项</h2>
+          <p>这两项不影响阶段 A 的低风险项，但会直接改变阶段 B/C 的范围，尤其是 P1-14。</p>
+        </div>
+      </div>
+
+      <div class="decisions">
+        <article class="card dec">
+          <div class="dec-h"><h3>云备份：隐藏入口，还是接后端？</h3><span class="dec-tag">影响界面 9</span></div>
+          <p>现在的云备份是本地演示态，按钮成功但并未上传。这一项不只是入口位置问题，还牵涉客服口径与合规文本。</p>
+          <div class="opts">
+            <div class="opt"><em>A</em><div><b>隐藏入口</b><span>移出「我的」宫格，只保留「本地备份」，文案说清楚不上云。工作量小，可先做。</span></div></div>
+            <div class="opt"><em>B</em><div><b>接真实后端</b><span>要做上传、恢复、冲突合并、账号体系。是独立项目，不适合塞进这两周。</span></div></div>
+          </div>
+          <div class="dec-impact"><b>建议：</b>先按 A 做，把「未开通」说成「本地备份」；B 单独立项，别让界面改造等后端。</div>
+        </article>
+
+        <article class="card dec">
+          <div class="dec-h"><h3>PDF 是否必须可检索？</h3><span class="dec-tag">直接决定 P1-14</span></div>
+          <p>现有 PDF 是逐页位图，版式稳但文字不可复制、不可搜索。如果必须可检索，就不是「加一个开关」。</p>
+          <div class="opts">
+            <div class="opt"><em>A</em><div><b>不要求检索</b><span>保持图片版，P1-14 只是并存一个开关，2–3 周内可做。</span></div></div>
+            <div class="opt"><em>B</em><div><b>必须可检索</b><span>要换文字排版管线，处理字体嵌入、分页、金额对齐，等于重写导出，需单独排期。</span></div></div>
+          </div>
+          <div class="dec-impact"><b>建议：</b>先明确使用场景——是打印给工人看，还是存档 / 发给业主。场景不同，答案完全不同。</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 ───────────────────────────────────── -->
+  <section id="device">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">08</span>
+        <div>
+          <h2>落地前的真机对照</h2>
+          <p>这份方案基于文档描述，没有做真机截图复核。建议动代码前，先对五屏做一次对照，把「文档里成立、真机上不成立」的项挑出来。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="check-head" style="padding:16px 20px 0">
+          <div class="progress" aria-hidden="true"><i id="progBar"></i></div>
+          <span class="progress-txt" id="progTxt">0 / 5 已对照</span>
+        </div>
+        <ul class="checks" id="checks">
+          <li>
+            <label class="check">
+              <input type="checkbox" data-id="home">
+              <span class="box" aria-hidden="true"></span>
+              <span class="check-t">首页<small>待办卡是否在首屏可见；页头压到 56px 后状态栏与标题是否挤；FAB 缩成 44px 后是否仍遮金额或月份行。</small></span>
+              <span class="check-tag">层级</span>
+            </label>
+          </li>
+          <li>
+            <label class="check">
+              <input type="checkbox" data-id="ledger">
+              <span class="box" aria-hidden="true"></span>
+              <span class="check-t">流水<small>汇总卡吸顶后是否挡筛选条；左滑结清与常驻「⋯」是否冲突；5000 条时滚动是否掉帧。</small></span>
+              <span class="check-tag">交互</span>
+            </label>
+          </li>
+          <li>
+            <label class="check">
+              <input type="checkbox" data-id="entry">
+              <span class="box" aria-hidden="true"></span>
+              <span class="check-t">记一笔<small>两行 chips 在 720×1280 上是否仍需滚动；键盘上方双按钮是否被遮；短屏金额 26px 是否够看。</small></span>
+              <span class="check-tag">效率</span>
+            </label>
+          </li>
+          <li>
+            <label class="check">
+              <input type="checkbox" data-id="recon">
+              <span class="box" aria-hidden="true"></span>
+              <span class="check-t">对账<small>筛选收进按钮后是否多一次点击；「逾期 N 天」在深色与强光下是否可读；批量结清差额弹层是否好填。</small></span>
+              <span class="check-tag">可读性</span>
+            </label>
+          </li>
+          <li>
+            <label class="check">
+              <input type="checkbox" data-id="projects">
+              <span class="box" aria-hidden="true"></span>
+              <span class="check-t">项目列表<small>120px 卡的信息是否够用；金额是否对齐；卡片点击区是否仍有 44px 以上。</small></span>
+              <span class="check-tag">密度</span>
+            </label>
+          </li>
+        </ul>
+      </div>
+      <p class="scroll-hint">勾选会保存在本机浏览器，仅用于这次评审。</p>
+    </div>
+  </section>
+
+  <!-- 09 ───────────────────────────────────── -->
+  <section id="confirm">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">09</span>
+        <div>
+          <h2>需要你确认</h2>
+          <p>确认后我再动 app 代码。在你回复之前，03-源码、构建脚本、APK 都保持原样。</p>
+        </div>
+      </div>
+
+      <div class="confirm">
+        <h3>四个问题</h3>
+        <p>前两个决定范围，第三个决定排期，第四个决定能不能直接开工。</p>
+        <div class="qs">
+          <div class="q"><div><b>功能项按 11 项还是 9 项口径？</b><span>11 项含 P1-20 一键批量催收、P1-21 本月该收该付；9 项版把通知/白名单、种子/搜索/分页合并，且没有这两项。</span></div></div>
+          <div class="q"><div><b>云备份：隐藏入口，还是接后端？</b><span>隐藏入口可以立刻做；接后端是独立项目，界面 9 要等它。</span></div></div>
+          <div class="q"><div><b>PDF 是否必须可检索？</b><span>不要求检索，P1-14 是加开关；要求检索，等于重写导出管线，排期要另算。</span></div></div>
+          <div class="q"><div><b>阶段 A 的 6 项低风险是否照此开工？</b><span>数字对齐、focus ring、深色页头、通知上报、种子数据、单层 dock。可先出测试包做五屏对照。</span></div></div>
+        </div>
+        <div class="confirm-foot">
+          <span class="pill-ok">本页未改动 app 代码</span>
+          <p>评审页本身按提案实现了几条全局规则：tabular-nums、focus ring、page-in 只首次播放——可直接感受效果。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>工账 App · 优化方案待确认稿 · 2026-12-13<br>依据：你提供的三条主线与两版清单；数字口径以描述为准，未做源码与真机复核。<br>可交互：按阶段筛选功能项 · 勾选真机对照清单（存本机）· 打印 / 存 PDF。</span>
+    <span>文件：<code>00-总览/优化方案-待确认-2026-12-13.html</code><br>不改动：<code>03-源码/交付版-WebView</code> · <code>06-发布产物</code></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* 首次进入的入场动画只播一次（对应提案：page-in 只首次播放） */
+  try {
+    if (!sessionStorage.getItem('gz-review-in')) {
+      document.body.classList.add('is-first');
+      sessionStorage.setItem('gz-review-in', '1');
+    }
+  } catch (e) { /* 隐私模式忽略 */ }
+
+  /* 打印 / 存 PDF */
+  var printBtn = document.getElementById('printBtn');
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+
+  /* 目录高亮 */
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  var ticking = false;
+
+  function syncToc() {
+    var y = window.scrollY + 120;
+    var idx = 0;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i] && sections[i].offsetTop <= y) idx = i;
+    }
+    links.forEach(function (a, i) {
+      if (i === idx) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(syncToc); }
+  }, { passive: true });
+  syncToc();
+
+  /* 功能项筛选 */
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#featRows tr'));
+  var countEl = document.getElementById('featCount');
+  chips.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      chips.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      var f = btn.getAttribute('data-filter');
+      var n = 0;
+      rows.forEach(function (tr) {
+        var show = (f === 'all' || tr.getAttribute('data-stage') === f);
+        tr.hidden = !show;
+        if (show) n++;
+      });
+      if (countEl) countEl.textContent = n;
+    });
+  });
+
+  /* 真机对照清单：本机保存 */
+  var KEY = 'gz-review-checks-v1';
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#checks input[type="checkbox"]'));
+  var bar = document.getElementById('progBar');
+  var txt = document.getElementById('progTxt');
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+
+  function paintProgress() {
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    if (bar) bar.style.width = (done / boxes.length * 100) + '%';
+    if (txt) txt.textContent = done + ' / ' + boxes.length + ' 已对照';
+  }
+
+  boxes.forEach(function (b) {
+    if (saved[b.getAttribute('data-id')]) b.checked = true;
+    b.addEventListener('change', function () {
+      saved[b.getAttribute('data-id')] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* 忽略 */ }
+      paintProgress();
+    });
+  });
+  paintProgress();
+})();
+</script>
+</body>
+</html>

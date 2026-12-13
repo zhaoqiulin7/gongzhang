@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工账 1.24.0 · 三份评审综合结论与代码影响</title>
+<style>
+:root{
+  --world-950:#0F2A1D;--world-900:#163828;--world-800:#1E4A38;--world-700:#2A5A45;--world-600:#3C7058;
+  --world-400:#79A08C;--world-200:#C9D8CE;--world-100:#E4EDE6;--world-50:#EFF4EF;
+  --canvas:#F3EEE3;--surface:#FDFAF3;--surface-2:#F8F3E7;--surface-3:#EFE7D6;--grid:#CDBB98;
+  --accent:#C0392B;--accent-700:#9E2E22;--accent-100:#F4DBD4;--accent-50:#FAEAE6;
+  --ok:#1F6B4C;--ok-50:#EAF3ED;--warn:#8A6116;--warn-50:#F8EFD9;--warn-100:#EEDCBB;
+  --ink:#23302A;--ink-2:#46544B;--muted:#64685F;--line:rgba(30,74,56,.14);--line-soft:rgba(30,74,56,.08);--line-strong:rgba(30,74,56,.26);
+  --r:14px;--font:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);--shadow:0 1px 2px rgba(30,40,32,.05);--shadow-2:0 2px 6px rgba(30,40,32,.06),0 12px 26px -14px rgba(22,56,40,.22);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:74px}
+body{margin:0;color:var(--ink);font-family:var(--font);font-size:14.5px;line-height:1.66;-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+  background:radial-gradient(1100px 520px at 10% -8%,#FFFDF8 0,rgba(255,253,248,0) 62%),
+    repeating-linear-gradient(to bottom,rgba(205,187,152,0) 0 31px,rgba(205,187,152,.15) 31px 32px),var(--canvas);}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+b{font-weight:700}
+code{font-family:var(--font);font-size:.92em;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:4px;padding:1px 4px;color:var(--ink-2)}
+a{color:var(--world-800)}
+:focus-visible{outline:2px solid var(--world-800);outline-offset:2px;border-radius:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 26px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:var(--surface);padding:8px;z-index:99}
+
+.masthead{position:relative;overflow:hidden;color:#FDFAF3;background:linear-gradient(158deg,#163828,#1E4A38 55%,#2A5A45);padding:38px 0 42px}
+.masthead:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(253,250,243,.05) 0 1px,rgba(253,250,243,0) 1px 9px);opacity:.6;pointer-events:none}
+.masthead .wrap{position:relative}
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:34px;height:34px;border-radius:9px;background:var(--surface);color:var(--world-800);display:grid;place-items:center;font-weight:800;font-size:17px}
+.brand-t{font-size:12.5px;font-weight:700;letter-spacing:.12em}.brand-t small{display:block;font-size:10px;font-weight:500;letter-spacing:.05em;opacity:.62}
+.stamp{font-size:10.5px;font-weight:700;letter-spacing:.16em;color:#E8604A;border:1.5px solid rgba(232,96,74,.72);border-radius:6px;padding:5px 9px;transform:rotate(-2deg);white-space:nowrap}
+.eyebrow{margin-top:28px;font-size:11px;letter-spacing:.24em;font-weight:700;color:rgba(253,250,243,.66)}
+h1{margin-top:9px;font-size:clamp(27px,4.1vw,40px);line-height:1.25;letter-spacing:-.01em;font-weight:800;max-width:22em}
+.lede{margin-top:12px;max-width:76ch;font-size:13.5px;color:rgba(253,250,243,.8)}
+.lede b{color:#FDFAF3}
+.metrics{display:flex;flex-wrap:wrap;margin-top:22px;border-top:1px solid rgba(253,250,243,.16);padding-top:16px}
+.metrics li{display:flex;align-items:baseline;gap:7px;padding-right:20px;margin-right:20px;border-right:1px solid rgba(253,250,243,.14)}
+.metrics li:last-child{border-right:0;margin-right:0;padding-right:0}
+.metrics strong{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.metrics span{font-size:11px;color:rgba(253,250,243,.66)}
+
+.toc{position:sticky;top:0;z-index:50;background:rgba(243,238,227,.93);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.toc-in{display:flex;align-items:center;gap:2px;height:52px;overflow-x:auto;scrollbar-width:none}
+.toc-in::-webkit-scrollbar{display:none}
+.toc a{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;border:1px solid transparent}
+.toc a i{font-style:normal;font-size:9.5px;font-weight:700;color:var(--world-400)}
+.toc a:hover{background:rgba(30,74,56,.06);color:var(--ink)}
+.toc a[aria-current="true"]{background:var(--world-800);color:#FDFAF3;border-color:var(--world-800)}
+.toc a[aria-current="true"] i{color:rgba(253,250,243,.7)}
+.btn-print{margin-left:auto;flex:0 0 auto;padding:5px 11px;border-radius:8px;background:var(--surface);border:1px solid var(--line-strong);font:inherit;font-size:11.5px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.btn-print:hover{background:var(--surface-2)}
+
+main{padding-bottom:26px}
+section{padding:48px 0 6px}
+.sec-head{display:flex;gap:15px;align-items:flex-start;margin-bottom:18px}
+.sec-no{flex:0 0 auto;font-size:29px;line-height:1;font-weight:800;color:var(--world-200);padding-top:2px}
+.sec-head h2{font-size:22px;line-height:1.35;letter-spacing:-.01em;font-weight:800}
+.sec-head p{margin-top:4px;font-size:13px;color:var(--muted);max-width:80ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.lead{padding:20px 22px}
+.lead .big{font-size:17px;font-weight:800;line-height:1.55;letter-spacing:-.01em}
+.lead p+p{margin-top:8px;font-size:13px;color:var(--ink-2)}
+.note{margin-top:12px;padding:11px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line-soft);font-size:12.5px;color:var(--ink-2);line-height:1.75}
+.note b{color:var(--ink)}
+.note.warn{border-left:3px solid var(--warn);background:var(--warn-50)}
+.note.danger{border-left:3px solid var(--accent);background:var(--accent-50)}
+
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.concl{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--world-800);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.concl .k{font-size:10px;letter-spacing:.14em;font-weight:800;color:var(--world-400)}
+.concl h3{margin-top:5px;font-size:14.5px;font-weight:800;line-height:1.45}
+.concl p{margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.7}
+
+.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
+.tbl th{text-align:left;font-size:10.5px;letter-spacing:.04em;font-weight:700;color:var(--muted);background:var(--surface-2);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--line-soft);vertical-align:top;line-height:1.6}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover td{background:rgba(30,74,56,.028)}
+.tbl small{display:block;font-size:11px;color:var(--muted);line-height:1.55;margin-top:2px}
+.tbl .id{font-weight:800;color:var(--world-800);white-space:nowrap}
+.tbl .size{font-weight:700;white-space:nowrap}
+.tbl .page{font-size:11px;color:var(--muted)}
+.table-wrap{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:auto}
+.table-wrap.matrix{margin-top:0}
+.table-wrap.flat{border:0;border-radius:0;box-shadow:none;background:transparent}
+.theme .tbl{min-width:560px}
+#allTbl{min-width:900px}
+.dec-table{min-width:900px}
+
+.p{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;white-space:nowrap;line-height:1.7}
+.p-p0{background:var(--accent-50);color:var(--accent-700)}
+.p-p1{background:var(--ok-50);color:var(--ok)}
+.p-p2{background:var(--surface-3);color:var(--muted)}
+.ly{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;white-space:nowrap;line-height:1.7;border:1px solid transparent}
+.ly-js{background:var(--world-50);color:var(--world-800);border-color:rgba(30,74,56,.18)}
+.ly-css{background:#EAF1F2;color:#2C5F63;border-color:rgba(44,95,99,.18)}
+.ly-copy{background:var(--warn-50);color:var(--warn);border-color:rgba(138,97,22,.18)}
+.ly-data{background:#E9F2EC;color:#2C6A4A;border-color:rgba(44,106,74,.18)}
+.ly-asset{background:var(--surface-3);color:var(--ink-2);border-color:var(--line)}
+.ly-native{background:var(--accent-50);color:var(--accent-700);border-color:rgba(192,57,43,.2)}
+.ly-pending{background:transparent;color:var(--muted);border:1px dashed var(--line-strong)}
+.yes{font-size:11px;font-weight:700;color:var(--ok);white-space:nowrap}
+.yes.pending{color:var(--warn)}
+.h{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:5px;white-space:nowrap}
+.h.hard{background:var(--accent-50);color:var(--accent-700)}
+.h.soft{background:var(--surface-3);color:var(--muted)}
+
+.ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.step .when{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--world-400)}
+.step h3{margin-top:4px;font-size:14px;font-weight:800}
+.step p{margin-top:4px;font-size:12px;color:var(--muted);line-height:1.65}
+.step .cnt{float:right;font-size:22px;font-weight:800;color:var(--world-200);line-height:1}
+
+.splitbar{display:flex;height:26px;border-radius:7px;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+.splitbar span{display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;color:#fff;white-space:nowrap}
+.splitbar .a{background:var(--accent);width:7.5%}
+.splitbar .b{background:var(--world-800);width:92.5%}
+
+.p0-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.p0{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.p0-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.p0-top .id{font-weight:800;color:var(--accent-700)}
+.p0-top .size{font-size:11px;font-weight:700;color:var(--muted);margin-left:auto}
+.p0 h3{margin-top:7px;font-size:15.5px;font-weight:800;line-height:1.45;letter-spacing:-.01em}
+.p0 .route{margin-top:3px;font-size:11px;color:var(--muted)}
+.p0 dl{display:grid;grid-template-columns:38px 1fr;gap:5px 10px;margin-top:11px;padding-top:11px;border-top:1px dashed var(--line)}
+.p0 dt{font-size:10.5px;font-weight:800;color:var(--muted);padding-top:1px}
+.p0 dd{font-size:12.3px;color:var(--ink-2);line-height:1.68}
+.p0-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.gate{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px}
+.gate-hard{background:var(--warn-50);color:var(--warn)}
+.gate-ok{background:var(--ok-50);color:var(--ok)}
+.p0 .src{font-size:10px;color:var(--muted);text-align:right}
+
+.theme{margin-bottom:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.theme-h{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.theme-code{flex:0 0 28px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--world-800);color:#FDFAF3;font-weight:800;font-size:12px}
+.theme-h h3{font-size:14.5px;font-weight:800}
+.theme-h h3 em,.p2-h em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);margin-left:5px}
+.theme-h p{margin-top:2px;font-size:12px;color:var(--muted)}
+
+.p2-group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.p2-h h3{font-size:14px;font-weight:800}
+.p2-h p{margin-top:2px;font-size:12px;color:var(--muted)}
+.chip-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip-item{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface-2);font:inherit;font-size:11.5px;color:var(--ink-2);cursor:pointer;text-align:left}
+.chip-item code{background:transparent;border:0;padding:0;color:var(--world-800);font-weight:800;font-size:10.5px}
+.chip-item:hover{background:var(--world-50);border-color:var(--line-strong)}
+
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:inherit;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.chip:hover{border-color:var(--line-strong);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--world-800);border-color:var(--world-800);color:#FDFAF3}
+.chip .n{font-size:10px;opacity:.7;margin-left:3px}
+.search{margin-left:auto;min-width:200px;padding:5px 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);font:inherit;font-size:12px;color:var(--ink)}
+.search:focus{outline:2px solid var(--world-800);outline-offset:1px}
+.filters-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.fguide{font-size:11px;color:var(--muted);margin-bottom:10px}
+.fguide b{color:var(--ink)}
+.table-wrap.big{max-height:640px}
+.table-wrap.big thead th{position:sticky;top:0;z-index:2}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:12.5px}
+.scroll-hint{display:none;font-size:11px;color:var(--muted);margin-top:5px}
+
+.dec-table input{width:17px;height:17px;accent-color:var(--world-800);cursor:pointer}
+.progress-wrap{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.progress{flex:1;min-width:180px;height:7px;border-radius:99px;background:var(--surface-3);overflow:hidden;border:1px solid var(--line-soft)}
+.progress i{display:block;height:100%;width:0;background:var(--world-800);transition:width .2s var(--ease)}
+.progress-txt{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.scope-note{font-size:11.5px;color:var(--muted);margin-top:8px}
+
+.layer-tbl .id{color:var(--world-800)}
+.codewrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.codewrap .card{padding:16px 18px}
+.codewrap h3{font-size:13.5px;font-weight:800}
+.codewrap p{margin-top:6px;font-size:12.3px;color:var(--ink-2);line-height:1.7}
+.codewrap ul{margin-top:8px;display:grid;gap:4px}
+.codewrap li{position:relative;padding-left:12px;font-size:12px;color:var(--muted)}
+.codewrap li:before{content:"";position:absolute;left:0;top:.65em;width:4px;height:4px;border-radius:1px;background:var(--world-400)}
+.big-statement{font-size:15px;font-weight:800;line-height:1.55;color:var(--world-800)}
+.big-statement .em{color:var(--accent-700)}
+
+.plan .when{font-weight:800;color:var(--world-800);white-space:nowrap}
+.plan .n{font-weight:800}
+.gates{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.gate-item{background:var(--surface-2);border:1px solid var(--line-soft);border-radius:9px;padding:9px 11px;font-size:11.5px;color:var(--ink-2)}
+.gate-item b{color:var(--ink)}
+.verify{margin-top:12px;padding:12px 14px;border:1px dashed var(--line-strong);border-radius:10px;font-size:12px;color:var(--ink-2);line-height:1.75}
+.verify b{color:var(--ink)}
+
+footer{margin-top:40px;border-top:1px solid var(--line);background:rgba(253,250,243,.65)}
+.foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:18px 0 24px;font-size:11px;color:var(--muted);line-height:1.8}
+.foot code{font-size:10.5px}
+
+@media (max-width:960px){
+  .grid3,.ladder,.p0-grid,.codewrap,.gates{grid-template-columns:1fr}
+  .table-wrap.big{max-height:none}
+  .scroll-hint{display:block}
+  .p0-top .size{margin-left:0}
+}
+@media (max-width:600px){
+  .wrap{padding:0 16px}
+  .masthead{padding:24px 0 32px}
+  .metrics li{padding-right:12px;margin-right:12px}
+  .metrics strong{font-size:17px}
+  section{padding:36px 0 4px}
+  .sec-no{font-size:23px}
+  .sec-head h2{font-size:18px}
+  .search{margin-left:0;width:100%}
+  .p0 dl{grid-template-columns:34px 1fr}
+  .toc-in{height:48px}
+  .btn-print{display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+@media print{
+  body{background:#fff;font-size:11px}
+  .toc,.btn-print,.filters,.filters-bar,.search,.progress-wrap,.scroll-hint{display:none!important}
+  .masthead{background:#163828!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:20px 0}
+  section{padding:18px 0 0}
+  .card,.p0,.theme,.p2-group,.table-wrap{box-shadow:none}
+  .table-wrap,.table-wrap.big{max-height:none;overflow:visible;border:1px solid var(--line)}
+  .p0,.theme,.table-wrap,.p2-group{break-inside:avoid}
+  .tbl{font-size:9.6px}.tbl th,.tbl td{padding:5px 6px}
+  h1{font-size:24px}.sec-head h2{font-size:17px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="mtop">
+      <div class="brand"><span class="brand-mark">账</span><span class="brand-t">工账 GONGZHANG<small>1.24.0 · 三份评审 · 决策页</small></span></div>
+      <span class="stamp">未改 app 代码</span>
+    </div>
+    <p class="eyebrow">综合总结 · 优先级 · 代码影响 · 待确认</p>
+    <h1>先修「数」，再收「结构」，最后打磨</h1>
+    <p class="lede">基于 <b>附件1 逐屏评估（43 条）</b>、<b>附件2 体验评审（35 条）</b>、<b>附件3 优化建议（28 条）</b>：原始 106 条去重为 <b>80 条</b>，其中 <b>6 条缺陷修复</b>、<b>74 条优化建议</b>、<b>12 项待你拍板</b>。本页只整理与判断，不修改 <code>03-源码</code> 或 APK。</p>
+    <ul class="metrics">
+      <li><strong>3</strong><span>份文档</span></li>
+      <li><strong>106</strong><span>原始建议</span></li>
+      <li><strong>80</strong><span>去重条目</span></li>
+      <li><strong>6</strong><span>P0 缺陷</span></li>
+      <li><strong>12</strong><span>待确认</span></li>
+      <li><strong>4</strong><span>方案待定</span></li>
+    </ul>
+  </div>
+</header>
+
+<nav class="toc" aria-label="章节导航">
+  <div class="wrap toc-in">
+    <a href="#s1"><i>01</i>一页结论</a>
+    <a href="#s2"><i>02</i>优先级</a>
+    <a href="#s3"><i>03</i>P0 六项</a>
+    <a href="#s4"><i>04</i>P1 主题</a>
+    <a href="#s5"><i>05</i>P2 打磨</a>
+    <a href="#s6"><i>06</i>全部 80 项</a>
+    <a href="#s7"><i>07</i>待你确认</a>
+    <a href="#s8"><i>08</i>代码影响</a>
+    <a href="#s9"><i>09</i>落地顺序</a>
+    <a href="#s10"><i>10</i>来源</a>
+    <button class="btn-print" type="button" id="printBtn">打印 / 存 PDF</button>
+  </div>
+</nav>
+<main id="main">
+
+<section id="s1">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">01</span><div><h2>一页结论</h2><p>三份文档的共识、差异与本页判断；先看这一屏再决定要不要展开 80 条。</p></div></div>
+    <div class="card lead">
+      <p class="big">1.24.0 的视觉语言与金额纪律是资产；真正拖后腿的是「信任成本」和「路径成本」。</p>
+      <p><b>信任成本</b>：金额被省略号截断、同一项目出现多个「毛利」、同一规则（回收站 30/50 天、提醒选项值、标题）多处说法。三份文档对这三类问题的判断一致，且都能在不动数据模型的前提下修。</p>
+      <p><b>路径成本</b>：首页先看汇总而不是「今天要处理什么」；记一笔 7 步、结清靠左滑；二级页底栏忽隐忽现；设置与档案入口重复。P1 的 35 条里，14 条集中在这里。</p>
+    </div>
+
+    <div class="grid3">
+      <article class="concl"><span class="k">先修数</span><h3>6 条 P0，不动数据模型</h3><p>金额截断、毛利口径、对账标题、键盘遮挡。4 条无需决策即可开修；1 周内可出测试包。</p></article>
+      <article class="concl"><span class="k">再收结构</span><h3>P1 的 35 条，收益大于加功能</h3><p>5 Tab 统一、档案入口合并、录入与结清前置、反馈状态补齐；1–2 个迭代可完成主体。</p></article>
+      <article class="concl"><span class="k">最后打磨</span><h3>P2 的 39 条，20 条是视觉布局</h3><p>页头、状态色、字号、图标与触控区统一，整体后置到 1.26，与样式改造一批做。</p></article>
+    </div>
+
+    <div class="table-wrap matrix" style="margin-top:14px">
+      <table class="tbl">
+        <thead><tr><th>文档</th><th>证据基础</th><th>主要贡献</th><th>合并后</th></tr></thead>
+        <tbody>
+          <tr><td><b>附件1 · UX 体验评估</b></td><td>32 张截图 + 源码 + 现状说明</td><td>逐屏问题、P1-11~P2-24 新条目、三阶段落地</td><td>43 条</td></tr>
+          <tr><td><b>附件2 · 体验评审</b></td><td>36 张截图 + 源码根因</td><td>毛利口径深挖、5 个拍板问题、1.24.1/1.25/1.26 路线</td><td>35 条</td></tr>
+          <tr><td><b>附件3 · 优化建议</b></td><td>三主线 + 截图观察</td><td>最精简的优先级分组、可读性与密度视角</td><td>28 条</td></tr>
+          <tr><td><b>合并清单</b></td><td>106 → 80 去重</td><td>统一编号 UX-101~703、来源映射、批次与决策</td><td><b>80 条</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note"><b>共识：</b>金额截断、毛利口径、对账标题、记一笔键盘遮挡是最高优先；视觉语言保留，先修数再动结构。<br>
+      <b>差异：</b>待办显示 2 条还是 3 条；云备份隐藏还是接后端；PDF 是否必须可检索；`#/archive-hub` 删还是保留入口；P0 是否包含 S 级的金额格式/focus ring。以上全部进入 <a href="#s7">07 待你确认</a>，不在本页替你拍板。</div>
+  </div>
+</section>
+
+<section id="s2">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">02</span><div><h2>优先级总览</h2><p>按「伤不伤数 / 能不能完成主任务」定 P0，按「多一步、看不清、找不着」定 P1，其余为 P2。</p></div></div>
+
+    <div class="table-wrap matrix">
+      <table class="tbl">
+        <thead><tr><th>域</th><th>P0</th><th>P1</th><th>P2</th><th>合计</th></tr></thead>
+        <tbody>
+          <tr><td>1xx 数字与口径</td><td>4</td><td>8</td><td>0</td><td>12</td></tr>
+          <tr><td>2xx 信息架构</td><td>1</td><td>9</td><td>1</td><td>11</td></tr>
+          <tr><td>3xx 操作流程</td><td>1</td><td>14</td><td>6</td><td>21</td></tr>
+          <tr><td>4xx 视觉与布局</td><td>0</td><td>0</td><td>20</td><td>20</td></tr>
+          <tr><td>5xx 交互反馈</td><td>0</td><td>2</td><td>6</td><td>8</td></tr>
+          <tr><td>6xx 易用性与可达性</td><td>0</td><td>2</td><td>3</td><td>5</td></tr>
+          <tr><td>7xx 性能与决策</td><td>0</td><td>0</td><td>3</td><td>3</td></tr>
+          <tr><td><b>合计</b></td><td><b>6</b></td><td><b>35</b></td><td><b>39</b></td><td><b>80</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="splitbar" aria-hidden="true"><span class="a">P0 6</span><span class="b">P1 + P2 · 74 条优化建议</span></div>
+    <p class="note" style="margin-top:8px"><b>怎么读：</b>P0 的 6 条属于<b>缺陷修复</b>（看到错的钱/数、主任务做不完），不建议当作「优化」排期；P1/P2 的 74 条才是严格意义的<b>优化建议</b>（结构、路径、视觉与打磨）。量：S 61 / M 17 / L 2。</p>
+
+    <div class="ladder">
+      <article class="step"><span class="cnt">6</span><span class="when">本周 / 1.24.1 热修</span><h3>P0 · 缺陷</h3><p>金额截断、毛利口径、对账标题、键盘遮挡。4 条无决策依赖，2 条等 Q1。</p></article>
+      <article class="step"><span class="cnt">35</span><span class="when">1.25 · 1–2 迭代</span><h3>P1 · 优化建议</h3><p>5 Tab、入口去重、录入与结清、差额反馈、导入进度；结构收益最大的一档。</p></article>
+      <article class="step"><span class="cnt">39</span><span class="when">1.26+ · 按季</span><h3>P2 · 打磨</h3><p>20 条视觉布局 + 6 条反馈动效 + 性能/PDF 3 条；等预算与口径。</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="s3">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">03</span><div><h2>P0 六项：先修「数」与「主任务」</h2><p>来源以上三份文档一致；改法来自逐屏行号与源码根因。点击「06」可看全部 80 条。</p></div></div>
+    <div class="p0-grid"><article class="p0">
+  <div class="p0-top"><span class="id">UX-101</span><span class="p p-p0">P0 缺陷</span><span class="size">S</span><span class="ly ly-js">JS+CSS</span></div>
+  <h3>项目卡金额截断与卡片密度</h3>
+  <p class="route"><code>#/projects</code></p>
+  <dl>
+    <dt>问题</dt><dd>一屏 3 处省略号（「实付支出 -￥166,12…」「已付 ￥14,927…」「结余 ￥84,072…」），卡高 210px，根因 <code>.sum3 .v</code>（<code>screens.css:107</code>）、<code>.pj-fig .v</code>（<code>app.css:327</code>）为 nowrap+ellipsis。</dd>
+    <dt>改法</dt><dd>禁 ellipsis、改换行或降字号；卡两段式（编号+名称+状态 / 金额两行两列）；顶部三卡同步；卡高 ≤150px。</dd>
+    <dt>验收</dt><dd>360/440dp 无省略号；1080×2340 首屏 4 项全见。</dd>
+  </dl>
+  <div class="p0-foot"><span class="gate gate-ok">无需决策</span><span class="src">A1:P1-19 · A2:UX-01</span></div>
+</article>
+<article class="p0">
+  <div class="p0-top"><span class="id">UX-103</span><span class="p p-p0">P0 缺陷</span><span class="size">M</span><span class="ly ly-js">JS+CSS</span></div>
+  <h3>毛利三口径的命名与角标</h3>
+  <p class="route"><code>#/project</code> · <code>#/project-margin</code> · <code>#/project-budget</code></p>
+  <dl>
+    <dt>问题</dt><dd>同一项目出现「毛利润 ¥365,072.45」「预计毛利率（现金口径）96.1%」「执行毛利 ¥332,725.85 / 87.6%」「预算毛利率 21.9%」四种表述，05 与 07 差 32,346.60，均无角标。</dd>
+    <dt>改法</dt><dd>固定「预算毛利/执行毛利/现金口径毛利」三命名并禁裸词；数字带前缀或角标；05 改执行口径或改名；列表卡统一执行口径。</dd>
+    <dt>验收</dt><dd>全仓「毛利」只三种固定串（CI）；05/07/08 同口径数值相等。</dd>
+  </dl>
+  <div class="p0-foot"><span class="gate gate-hard">受 Q1 阻塞</span><span class="src">A1:P1-15 · A2:UX-02</span></div>
+</article>
+<article class="p0">
+  <div class="p0-top"><span class="id">UX-105</span><span class="p p-p0">P0 缺陷</span><span class="size">S</span><span class="ly ly-copy">文案</span></div>
+  <h3>「现金口径毛利 96.1%」标签与单位错配</h3>
+  <p class="route"><code>#/project-margin</code></p>
+  <dl>
+    <dt>问题</dt><dd>标签「现金口径毛利」配百分比 96.1%。</dd>
+    <dt>改法</dt><dd>改「现金口径毛利率」；需金额则补 ¥332,725.85。</dd>
+    <dt>验收</dt><dd>label 与 value 单位匹配（元/%）。</dd>
+  </dl>
+  <div class="p0-foot"><span class="gate gate-ok">无需决策</span><span class="src">A2:UX-02（拆出）</span></div>
+</article>
+<article class="p0">
+  <div class="p0-top"><span class="id">UX-107</span><span class="p p-p0">P0 缺陷</span><span class="size">M</span><span class="ly ly-js">JS+CSS</span></div>
+  <h3>毛利主指标改为「成本执行率 + 收款进度」</h3>
+  <p class="route"><code>#/project</code> · <code>#/project-margin</code></p>
+  <dl>
+    <dt>问题</dt><dd>仅花 4.7 万、收 9.9 万即显示毛利 33 万/87.6%，易读成「赚翻」；可比指标是成本执行率 15.9%（47,274/296,900）与收款进度 26.1%（99,000/380,000）。</dd>
+    <dt>改法</dt><dd>07 四宫格主指标换成这两项；毛利率降结论行+口径解释；05 同步；先定主口径（§9 Q1）。</dd>
+    <dt>验收</dt><dd>07 首屏两指标可复算；毛利率不再是最大字。</dd>
+  </dl>
+  <div class="p0-foot"><span class="gate gate-hard">受 Q1 阻塞</span><span class="src">A2:UX-02（第 2 点）</span></div>
+</article>
+<article class="p0">
+  <div class="p0-top"><span class="id">UX-209</span><span class="p p-p0">P0 缺陷</span><span class="size">S</span><span class="ly ly-js">JS+CSS</span></div>
+  <h3>对账页标题与选中项不一致</h3>
+  <p class="route"><code>#/recon</code></p>
+  <dl>
+    <dt>问题</dt><dd>高亮「往来对账 4」，H1 是「对账待办」，根因 <code>recon.js:46</code> 硬编码、<code>recon.js:186</code> 固定 title。</dd>
+    <dt>改法</dt><dd>按 tab 取值并同步 <code>document.title</code>。</dd>
+    <dt>验收</dt><dd>两 tab 的 H1 与标题同步；冒烟断言不同。</dd>
+  </dl>
+  <div class="p0-foot"><span class="gate gate-ok">无需决策</span><span class="src">A2:UX-03</span></div>
+</article>
+<article class="p0">
+  <div class="p0-top"><span class="id">UX-301</span><span class="p p-p0">P0 缺陷</span><span class="size">M</span><span class="ly ly-js">JS+CSS</span></div>
+  <h3>记一笔：键盘常驻遮挡表单</h3>
+  <p class="route"><code>#/entry</code></p>
+  <dl>
+    <dt>问题</dt><dd>键盘从 y≈1240 到底（约 1/3 屏），备注被横切，「是否结清」（<code>entry.js:163</code>）不可见；保存 2 行高、保存并继续 1 行高。</dd>
+    <dt>改法</dt><dd>键盘改可收起半高面板；两保存按钮同高并列；收起露出备注/结清/凭证。</dd>
+    <dt>验收</dt><dd>收起态 12 屏可见备注与结清；按钮高差 ≤8px。</dd>
+  </dl>
+  <div class="p0-foot"><span class="gate gate-ok">无需决策</span><span class="src">A2:UX-04</span></div>
+</article></div>
+    <div class="note warn"><b>Q1 是前置：</b>UX-103 与 UX-107 都依赖「毛利主口径」拍板；未定之前，只做 101/105/209/301 四条，避免返工两次。</div>
+  </div>
+</section>
+
+<section id="s4">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">04</span><h2>P1 主题（35 条）</h2><p>按「同一类改法」分组，便于一次动一个文件。每条给出验收口径与改动层。</p></div>
+    <article class="theme">
+  <div class="theme-h"><span class="theme-code">A</span><div><h3>数字与口径 <em>8 条</em></h3><p>让金额可读、口径可辨、格式统一；8 条里 3 条只需改样式或文案常量。</p></div></div>
+  <div class="table-wrap flat"><table class="tbl"><thead><tr><th>编号</th><th>事项与验收</th><th>量</th><th>改动层</th></tr></thead><tbody><tr><td class="id">UX-102</td><td><b>其他位置的金额/日期/名称截断</b><small>验收：360dp 无省略号且不溢出。</small></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td></tr>
+<tr><td class="id">UX-104</td><td><b>毛利看板重复指标 + 解释卡位置</b><small>验收：07 首视口同指标 1 次；05 可点开。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-106</td><td><b>项目详情损益区层级</b><small>验收：首视口仅 1 个最大数字组。</small></td><td class="size">M</td><td><span class="ly ly-css">CSS</span></td></tr>
+<tr><td class="id">UX-108</td><td><b>金额格式统一 + 数字对齐</b><small>验收：同页小数位一致；抖动 ≤1px。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-109</td><td><b>回收站保留期文案</b><small>验收：全仓一处常量，两处由其生成（CI）。</small></td><td class="size">S</td><td><span class="ly ly-copy">文案</span></td></tr>
+<tr><td class="id">UX-110</td><td><b>计数口径统一</b><small>验收：两处同函数同值。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-111</td><td><b>项目编号一致性</b><small>验收：全入口同编号（脚本遍历）。</small></td><td class="size">S</td><td><span class="ly ly-data">数据</span></td></tr>
+<tr><td class="id">UX-112</td><td><b>记账后的状态反馈</b><small>验收：含项目与节点，可直达。</small></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td></tr></tbody></table></div>
+</article>
+<article class="theme">
+  <div class="theme-h"><span class="theme-code">B</span><div><h3>信息架构与去重 <em>9 条</em></h3><p>少一层入口、少一次误读，底栏不再忽隐忽现；9 条里有 5 条动路由或页面骨架。</p></div></div>
+  <div class="table-wrap flat"><table class="tbl"><thead><tr><th>编号</th><th>事项与验收</th><th>量</th><th>改动层</th></tr></thead><tbody><tr><td class="id">UX-201</td><td><b>二级页底部结构统一</b><small>验收：所有二级页 5 Tab；回主流程 ≤1 步；末行不被遮。</small></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-202</td><td><b>「我的」6 宫格与「基础业务档案」合并</b><small>验收：到任一列表 ≤1 击；重定向生效。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-203</td><td><b>每页只留一个新增入口</b><small>验收：<code>data-act=&quot;add-*&quot;</code> 唯一。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-204</td><td><b>「数据与备份」同名两页</b><small>验收：标题不同；返回正确。</small></td><td class="size">S</td><td><span class="ly ly-copy">文案</span></td></tr>
+<tr><td class="id">UX-205</td><td><b>「显示与提醒」双层冗余</b><small>验收：开关唯一；hub 无 toggle；不同名。</small></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-206</td><td><b>云备份页收敛</b><small>验收：重定向生效；状态卡可见。</small></td><td class="size">S</td><td><span class="ly ly-pending">待定</span></td></tr>
+<tr><td class="id">UX-207</td><td><b>首页信息架构重排</b><small>验收：1080×2340 首屏同见待办≤3 与余额。</small></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-208</td><td><b>首页页头压缩</b><small>验收：≤56；日期与项目数完整。</small></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td></tr>
+<tr><td class="id">UX-210</td><td><b>术语统一</b><small>验收：全仓无第二写法（CI）。</small></td><td class="size">M</td><td><span class="ly ly-copy">文案</span></td></tr></tbody></table></div>
+</article>
+<article class="theme">
+  <div class="theme-h"><span class="theme-code">C</span><div><h3>录入、清单与结清 <em>14 条</em></h3><p>把高频路径的每一步变成可发现、可点中的动作；14 条集中在记一笔、流水、对账、结算。</p></div></div>
+  <div class="table-wrap flat"><table class="tbl"><thead><tr><th>编号</th><th>事项与验收</th><th>量</th><th>改动层</th></tr></thead><tbody><tr><td class="id">UX-302</td><td><b>记一笔凭证入口首屏可见</b><small>验收：键盘展开态首屏可见入口与计数。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-303</td><td><b>记一笔「全部分类」入口</b><small>验收：14 项可选；选中回填。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-305</td><td><b>首页待办行内按钮</b><small>验收：描述不折 3 行；按钮与状态对应。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-306</td><td><b>FAB 遮挡</b><small>验收：四屏首屏无文本中心落入 FAB 圆。</small></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-307</td><td><b>流水筛选缺项目/对象</b><small>验收：≤2 击完成「某项目本月」。</small></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-309</td><td><b>对账筛选区过高</b><small>验收：首屏 ≥1 条单位。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-310</td><td><b>对账列表父子层级</b><small>验收：父子可辨；勾单位全选明细。</small></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-311</td><td><b>批量结清前差额与结果反馈</b><small>验收：含差额；≤100ms 更新。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-313</td><td><b>结算单付款进度</b><small>验收：可复算。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-314</td><td><b>结算单单据头排版</b><small>验收：360dp 不断行、三列对齐。</small></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td></tr>
+<tr><td class="id">UX-315</td><td><b>结算单双层 dock 合并</b><small>验收：≤72，同屏可见。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-317</td><td><b>危险操作隔离</b><small>验收：间距 ≥48px 或层级不同；全部有 confirm。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-318</td><td><b>新建项目：按钮收敛 + 草稿 + 锚点</b><small>验收：底部 2 动作；返回有确认；草稿可恢复。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-319</td><td><b>隐藏手势与排序模式</b><small>验收：引导一次；⋯含结清；可进可退。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr></tbody></table></div>
+</article>
+<article class="theme">
+  <div class="theme-h"><span class="theme-code">D</span><div><h3>反馈与可达性 <em>4 条</em></h3><p>每次提交有回执，键盘与触控可达；4 条里 2 条是纯样式。</p></div></div>
+  <div class="table-wrap flat"><table class="tbl"><thead><tr><th>编号</th><th>事项与验收</th><th>量</th><th>改动层</th></tr></thead><tbody><tr><td class="id">UX-501</td><td><b>保存/提交三态</b><small>验收：≤100ms 进入 loading；失败明确。</small></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-502</td><td><b>导入进度</b><small>验收：全程百分比；取消不损坏。</small></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td></tr>
+<tr><td class="id">UX-601</td><td><b>全局 focus ring</b><small>验收：Tab 遍历均有可见环。</small></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td></tr>
+<tr><td class="id">UX-602</td><td><b>触控区 ≥44px</b><small>验收：bounding box ≥44×44。</small></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td></tr></tbody></table></div>
+</article>
+  </div>
+</section>
+
+<section id="s5">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">05</span><h2>P2 打磨（39 条）</h2><p>先看分组；点任一 chip 会跳到 06 并按该编号过滤。</p></div>
+    <article class="p2-group">
+  <div class="p2-h"><h3>状态与入口细节 <em>7 条</em></h3><p>对账、结算、节点与记事的状态和入口再收一层。</p></div>
+  <div class="chip-list"><button type="button" class="chip-item js-jump" data-id="UX-211"><code>UX-211</code>待办计数的双入口</button>
+<button type="button" class="chip-item js-jump" data-id="UX-304"><code>UX-304</code>记一笔：最近使用 + 复制上一笔</button>
+<button type="button" class="chip-item js-jump" data-id="UX-308"><code>UX-308</code>流水汇总卡吸顶 + 左滑入口</button>
+<button type="button" class="chip-item js-jump" data-id="UX-312"><code>UX-312</code>对账待办顶部汇总主从</button>
+<button type="button" class="chip-item js-jump" data-id="UX-316"><code>UX-316</code>结算单明细分组吸顶</button>
+<button type="button" class="chip-item js-jump" data-id="UX-320"><code>UX-320</code>节点款信息权重</button>
+<button type="button" class="chip-item js-jump" data-id="UX-321"><code>UX-321</code>收入挂节点的确认反馈</button></div>
+</article>
+<article class="p2-group">
+  <div class="p2-h"><h3>视觉与布局 <em>20 条</em></h3><p>20 条 4xx：页头、状态色、页脚、列表密度与图标语义，整体后置。</p></div>
+  <div class="chip-list"><button type="button" class="chip-item js-jump" data-id="UX-401"><code>UX-401</code>深绿的三种含义</button>
+<button type="button" class="chip-item js-jump" data-id="UX-402"><code>UX-402</code>四态状态色分离</button>
+<button type="button" class="chip-item js-jump" data-id="UX-403"><code>UX-403</code>页头规格统一</button>
+<button type="button" class="chip-item js-jump" data-id="UX-404"><code>UX-404</code>两排 chips 浪费</button>
+<button type="button" class="chip-item js-jump" data-id="UX-405"><code>UX-405</code>横向 chips 末端裁切</button>
+<button type="button" class="chip-item js-jump" data-id="UX-406"><code>UX-406</code>无流水月份</button>
+<button type="button" class="chip-item js-jump" data-id="UX-407"><code>UX-407</code>选择框双层边框</button>
+<button type="button" class="chip-item js-jump" data-id="UX-408"><code>UX-408</code>收支分类页密度</button>
+<button type="button" class="chip-item js-jump" data-id="UX-409"><code>UX-409</code>往来对象头像列</button>
+<button type="button" class="chip-item js-jump" data-id="UX-410"><code>UX-410</code>单价体系：单位小字 + 两层切换</button>
+<button type="button" class="chip-item js-jump" data-id="UX-411"><code>UX-411</code>流水全年月行主从</button>
+<button type="button" class="chip-item js-jump" data-id="UX-412"><code>UX-412</code>首页最近流水「未结清」</button>
+<button type="button" class="chip-item js-jump" data-id="UX-413"><code>UX-413</code>项目详情底部两个概念</button>
+<button type="button" class="chip-item js-jump" data-id="UX-414"><code>UX-414</code>预算页动作混排</button>
+<button type="button" class="chip-item js-jump" data-id="UX-415"><code>UX-415</code>记事空态 0 值 chips</button>
+<button type="button" class="chip-item js-jump" data-id="UX-416"><code>UX-416</code>记事「同时记一笔账」边界</button>
+<button type="button" class="chip-item js-jump" data-id="UX-417"><code>UX-417</code>忘记密码兜底</button>
+<button type="button" class="chip-item js-jump" data-id="UX-418"><code>UX-418</code>设置页字号语义</button>
+<button type="button" class="chip-item js-jump" data-id="UX-419"><code>UX-419</code>搜索空态瘦身</button>
+<button type="button" class="chip-item js-jump" data-id="UX-420"><code>UX-420</code>图标语义审计</button></div>
+</article>
+<article class="p2-group">
+  <div class="p2-h"><h3>反馈与动效 <em>6 条</em></h3><p>开关、切页、通知、深色与种子数据。</p></div>
+  <div class="chip-list"><button type="button" class="chip-item js-jump" data-id="UX-503"><code>UX-503</code>开关即时生效与撤销</button>
+<button type="button" class="chip-item js-jump" data-id="UX-504"><code>UX-504</code>切页动效</button>
+<button type="button" class="chip-item js-jump" data-id="UX-505"><code>UX-505</code>通知条数及时上报</button>
+<button type="button" class="chip-item js-jump" data-id="UX-506"><code>UX-506</code>深色模式页头</button>
+<button type="button" class="chip-item js-jump" data-id="UX-507"><code>UX-507</code>种子数据</button>
+<button type="button" class="chip-item js-jump" data-id="UX-508"><code>UX-508</code>提醒前置校验</button></div>
+</article>
+<article class="p2-group">
+  <div class="p2-h"><h3>字号与对比 <em>3 条</em></h3><p>muted-2 退出正文、字号收敛、强光可读。</p></div>
+  <div class="chip-list"><button type="button" class="chip-item js-jump" data-id="UX-603"><code>UX-603</code><code>--muted-2</code> 退出正文用途</button>
+<button type="button" class="chip-item js-jump" data-id="UX-604"><code>UX-604</code>字号阶梯收敛</button>
+<button type="button" class="chip-item js-jump" data-id="UX-605"><code>UX-605</code>强光下流水三段小字</button></div>
+</article>
+<article class="p2-group">
+  <div class="p2-h"><h3>性能与 PDF <em>3 条</em></h3><p>先定预算或口径，再动方案。</p></div>
+  <div class="chip-list"><button type="button" class="chip-item js-jump" data-id="UX-701"><code>UX-701</code>搜索索引与防抖</button>
+<button type="button" class="chip-item js-jump" data-id="UX-702"><code>UX-702</code>分页/虚拟滚动</button>
+<button type="button" class="chip-item js-jump" data-id="UX-703"><code>UX-703</code>PDF 文字版</button></div>
+</article>
+  </div>
+</section>
+
+<section id="s6">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">06</span><h2>全部 80 项与代码影响</h2><p>P0 = 缺陷修复，P1/P2 = 优化建议。改动层表示要动哪一层代码；「是·待定」表示先定方案再动。</p></div>
+
+    <div class="filters" role="group" aria-label="按优先级筛选">
+      <button class="chip" type="button" data-fp="all" aria-pressed="true">全部 <span class="n">80</span></button>
+      <button class="chip" type="button" data-fp="P0" aria-pressed="false">P0 缺陷 <span class="n">6</span></button>
+      <button class="chip" type="button" data-fp="P1" aria-pressed="false">P1 优化 <span class="n">35</span></button>
+      <button class="chip" type="button" data-fp="P2" aria-pressed="false">P2 打磨 <span class="n">39</span></button>
+      <input class="search" id="q" type="search" placeholder="搜编号 / 事项 / 页面" aria-label="搜索条目">
+    </div>
+    <div class="filters-bar" role="group" aria-label="按改动层筛选">
+      <button class="chip" type="button" data-fl="all" aria-pressed="true">全部层</button>
+      <button class="chip" type="button" data-fl="js" aria-pressed="false">JS+CSS <span class="n">44</span></button>
+      <button class="chip" type="button" data-fl="css" aria-pressed="false">样式/token <span class="n">22</span></button>
+      <button class="chip" type="button" data-fl="copy" aria-pressed="false">文案 <span class="n">5</span></button>
+      <button class="chip" type="button" data-fl="data" aria-pressed="false">数据 <span class="n">2</span></button>
+      <button class="chip" type="button" data-fl="asset" aria-pressed="false">图标 <span class="n">1</span></button>
+      <button class="chip" type="button" data-fl="native" aria-pressed="false">原生 <span class="n">2</span></button>
+      <button class="chip" type="button" data-fl="pending" aria-pressed="false">待定 <span class="n">4</span></button>
+    </div>
+    <p class="fguide">显示 <b id="shown">80</b> / 80 条 · 点 P2 的 chip 会自动带入编号过滤</p>
+
+    <div class="table-wrap big">
+      <table class="tbl" id="allTbl">
+        <thead><tr><th>编号</th><th>事项</th><th>级别</th><th>量</th><th>改动层</th><th>改代码</th><th>页面</th></tr></thead>
+        <tbody id="allRows">
+<tr data-p="P0" data-layer="js" data-text="ux-101 项目卡金额截断与卡片密度 p0 前端 js+css `#/projects`"><td class="id">UX-101</td><td class="name"><b>项目卡金额截断与卡片密度</b><small><code>#/projects</code></small></td><td><span class="p p-p0">P0 缺陷</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/projects</code></td></tr>
+<tr data-p="P0" data-layer="js" data-text="ux-103 毛利三口径的命名与角标 p0 前端 js+css `#/project` `#/project-margin` `#/project-budget`"><td class="id">UX-103</td><td class="name"><b>毛利三口径的命名与角标</b><small><code>#/project</code> 等</small></td><td><span class="p p-p0">P0 缺陷</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/project</code> · <code>#/project-margin</code> 等</td></tr>
+<tr data-p="P0" data-layer="copy" data-text="ux-105 「现金口径毛利 96.1%」标签与单位错配 p0 文案 / 常量 `#/project-margin`"><td class="id">UX-105</td><td class="name"><b>「现金口径毛利 96.1%」标签与单位错配</b><small><code>#/project-margin</code></small></td><td><span class="p p-p0">P0 缺陷</span></td><td class="size">S</td><td><span class="ly ly-copy">文案</span></td><td><span class="yes">是</span></td><td class="page"><code>#/project-margin</code></td></tr>
+<tr data-p="P0" data-layer="js" data-text="ux-107 毛利主指标改为「成本执行率 + 收款进度」 p0 前端 js+css `#/project` `#/project-margin`"><td class="id">UX-107</td><td class="name"><b>毛利主指标改为「成本执行率 + 收款进度」</b><small><code>#/project</code> 等</small></td><td><span class="p p-p0">P0 缺陷</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/project</code> · <code>#/project-margin</code></td></tr>
+<tr data-p="P0" data-layer="js" data-text="ux-209 对账页标题与选中项不一致 p0 前端 js+css `#/recon`"><td class="id">UX-209</td><td class="name"><b>对账页标题与选中项不一致</b><small><code>#/recon</code></small></td><td><span class="p p-p0">P0 缺陷</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/recon</code></td></tr>
+<tr data-p="P0" data-layer="js" data-text="ux-301 记一笔：键盘常驻遮挡表单 p0 前端 js+css `#/entry`"><td class="id">UX-301</td><td class="name"><b>记一笔：键盘常驻遮挡表单</b><small><code>#/entry</code></small></td><td><span class="p p-p0">P0 缺陷</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/entry</code></td></tr>
+<tr data-p="P1" data-layer="css" data-text="ux-102 其他位置的金额/日期/名称截断 p1 样式 / token `#/accounts` 等"><td class="id">UX-102</td><td class="name"><b>其他位置的金额/日期/名称截断</b><small><code>#/accounts</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/accounts</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-104 毛利看板重复指标 + 解释卡位置 p1 前端 js+css `#/project-margin`"><td class="id">UX-104</td><td class="name"><b>毛利看板重复指标 + 解释卡位置</b><small><code>#/project-margin</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/project-margin</code></td></tr>
+<tr data-p="P1" data-layer="css" data-text="ux-106 项目详情损益区层级 p1 样式 / token `#/project`"><td class="id">UX-106</td><td class="name"><b>项目详情损益区层级</b><small><code>#/project</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">M</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/project</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-108 金额格式统一 + 数字对齐 p1 前端 js+css 全局（`tokens.css`/`util.js`）"><td class="id">UX-108</td><td class="name"><b>金额格式统一 + 数字对齐</b><small><code>tokens.css</code> 等</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>tokens.css</code> · <code>util.js</code></td></tr>
+<tr data-p="P1" data-layer="copy" data-text="ux-109 回收站保留期文案 p1 文案 / 常量 `#/data-hub` `#/trash`"><td class="id">UX-109</td><td class="name"><b>回收站保留期文案</b><small><code>#/data-hub</code> 等</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-copy">文案</span></td><td><span class="yes">是</span></td><td class="page"><code>#/data-hub</code> · <code>#/trash</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-110 计数口径统一 p1 前端 js+css `#/profile`"><td class="id">UX-110</td><td class="name"><b>计数口径统一</b><small><code>#/profile</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/profile</code></td></tr>
+<tr data-p="P1" data-layer="data" data-text="ux-111 项目编号一致性 p1 数据 / 种子 `#/pickers/project` 等"><td class="id">UX-111</td><td class="name"><b>项目编号一致性</b><small><code>#/pickers/project</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-data">数据</span></td><td><span class="yes">是</span></td><td class="page"><code>#/pickers/project</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-112 记账后的状态反馈 p1 前端 js+css `#/entry` → 首页/节点款"><td class="id">UX-112</td><td class="name"><b>记账后的状态反馈</b><small><code>#/entry</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/entry</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-201 二级页底部结构统一 p1 前端 js+css 项目详情/节点款/往来对象/账户/分类/单价 + `router.js`"><td class="id">UX-201</td><td class="name"><b>二级页底部结构统一</b><small><code>router.js</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>router.js</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-202 「我的」6 宫格与「基础业务档案」合并 p1 前端 js+css `#/profile` `#/archive-hub`"><td class="id">UX-202</td><td class="name"><b>「我的」6 宫格与「基础业务档案」合并</b><small><code>#/profile</code> 等</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/profile</code> · <code>#/archive-hub</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-203 每页只留一个新增入口 p1 前端 js+css 往来对象/账户/工种/单价/快照/分类/工序"><td class="id">UX-203</td><td class="name"><b>每页只留一个新增入口</b><small>往来对象/账户/工种/单价/快照/分类/工序</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page">往来对象/账户/工种/单价/快照/分类/工序</td></tr>
+<tr data-p="P1" data-layer="copy" data-text="ux-204 「数据与备份」同名两页 p1 文案 / 常量 `#/data-hub` `#/export`"><td class="id">UX-204</td><td class="name"><b>「数据与备份」同名两页</b><small><code>#/data-hub</code> 等</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-copy">文案</span></td><td><span class="yes">是</span></td><td class="page"><code>#/data-hub</code> · <code>#/export</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-205 「显示与提醒」双层冗余 p1 前端 js+css `#/display-hub` `#/settings/display`"><td class="id">UX-205</td><td class="name"><b>「显示与提醒」双层冗余</b><small><code>#/display-hub</code> 等</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/display-hub</code> · <code>#/settings/display</code></td></tr>
+<tr data-p="P1" data-layer="pending" data-text="ux-206 云备份页收敛 p1 方案待定 `#/cloud` `#/data-hub`"><td class="id">UX-206</td><td class="name"><b>云备份页收敛</b><small><code>#/cloud</code> 等</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-pending">待定</span></td><td><span class="yes pending">是 · 待定</span></td><td class="page"><code>#/cloud</code> · <code>#/data-hub</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-207 首页信息架构重排 p1 前端 js+css `#/home`"><td class="id">UX-207</td><td class="name"><b>首页信息架构重排</b><small><code>#/home</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/home</code></td></tr>
+<tr data-p="P1" data-layer="css" data-text="ux-208 首页页头压缩 p1 样式 / token `#/home`"><td class="id">UX-208</td><td class="name"><b>首页页头压缩</b><small><code>#/home</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/home</code></td></tr>
+<tr data-p="P1" data-layer="copy" data-text="ux-210 术语统一 p1 文案 / 常量 流水/记一笔/分类/项目/建档/节点"><td class="id">UX-210</td><td class="name"><b>术语统一</b><small>流水/记一笔/分类/项目/建档/节点</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">M</td><td><span class="ly ly-copy">文案</span></td><td><span class="yes">是</span></td><td class="page">流水/记一笔/分类/项目/建档/节点</td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-302 记一笔凭证入口首屏可见 p1 前端 js+css `#/entry`"><td class="id">UX-302</td><td class="name"><b>记一笔凭证入口首屏可见</b><small><code>#/entry</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/entry</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-303 记一笔「全部分类」入口 p1 前端 js+css `#/entry`"><td class="id">UX-303</td><td class="name"><b>记一笔「全部分类」入口</b><small><code>#/entry</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/entry</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-305 首页待办行内按钮 p1 前端 js+css `#/home`"><td class="id">UX-305</td><td class="name"><b>首页待办行内按钮</b><small><code>#/home</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/home</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-306 fab 遮挡 p1 前端 js+css 全局（首页/流水/搜索）"><td class="id">UX-306</td><td class="name"><b>FAB 遮挡</b><small>全局（首页/流水/搜索）</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page">全局（首页/流水/搜索）</td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-307 流水筛选缺项目/对象 p1 前端 js+css `#/ledger`"><td class="id">UX-307</td><td class="name"><b>流水筛选缺项目/对象</b><small><code>#/ledger</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/ledger</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-309 对账筛选区过高 p1 前端 js+css `#/recon`"><td class="id">UX-309</td><td class="name"><b>对账筛选区过高</b><small><code>#/recon</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/recon</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-310 对账列表父子层级 p1 前端 js+css `#/recon`"><td class="id">UX-310</td><td class="name"><b>对账列表父子层级</b><small><code>#/recon</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/recon</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-311 批量结清前差额与结果反馈 p1 前端 js+css `#/recon`"><td class="id">UX-311</td><td class="name"><b>批量结清前差额与结果反馈</b><small><code>#/recon</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/recon</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-313 结算单付款进度 p1 前端 js+css `#/settlement`"><td class="id">UX-313</td><td class="name"><b>结算单付款进度</b><small><code>#/settlement</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/settlement</code></td></tr>
+<tr data-p="P1" data-layer="css" data-text="ux-314 结算单单据头排版 p1 样式 / token `#/settlement`"><td class="id">UX-314</td><td class="name"><b>结算单单据头排版</b><small><code>#/settlement</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/settlement</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-315 结算单双层 dock 合并 p1 前端 js+css `#/settlement`"><td class="id">UX-315</td><td class="name"><b>结算单双层 dock 合并</b><small><code>#/settlement</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/settlement</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-317 危险操作隔离 p1 前端 js+css `#/trash` 等"><td class="id">UX-317</td><td class="name"><b>危险操作隔离</b><small><code>#/trash</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/trash</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-318 新建项目：按钮收敛 + 草稿 + 锚点 p1 前端 js+css `#/project-form/new`"><td class="id">UX-318</td><td class="name"><b>新建项目：按钮收敛 + 草稿 + 锚点</b><small><code>#/project-form/new</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/project-form/new</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-319 隐藏手势与排序模式 p1 前端 js+css `#/ledger` 等"><td class="id">UX-319</td><td class="name"><b>隐藏手势与排序模式</b><small><code>#/ledger</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/ledger</code></td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-501 保存/提交三态 p1 前端 js+css 全局"><td class="id">UX-501</td><td class="name"><b>保存/提交三态</b><small>全局</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page">全局</td></tr>
+<tr data-p="P1" data-layer="js" data-text="ux-502 导入进度 p1 前端 js+css `#/export`"><td class="id">UX-502</td><td class="name"><b>导入进度</b><small><code>#/export</code></small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/export</code></td></tr>
+<tr data-p="P1" data-layer="css" data-text="ux-601 全局 focus ring p1 样式 / token 全局"><td class="id">UX-601</td><td class="name"><b>全局 focus ring</b><small>全局</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page">全局</td></tr>
+<tr data-p="P1" data-layer="css" data-text="ux-602 触控区 ≥44px p1 样式 / token 分类/工种/工序/回收站"><td class="id">UX-602</td><td class="name"><b>触控区 ≥44px</b><small>分类/工种/工序/回收站</small></td><td><span class="p p-p1">P1 优化</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page">分类/工种/工序/回收站</td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-211 待办计数的双入口 p2 前端 js+css 底部 tab / `#/home`"><td class="id">UX-211</td><td class="name"><b>待办计数的双入口</b><small><code>#/home</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/home</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-304 记一笔：最近使用 + 复制上一笔 p2 前端 js+css `#/entry`"><td class="id">UX-304</td><td class="name"><b>记一笔：最近使用 + 复制上一笔</b><small><code>#/entry</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">M</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/entry</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-308 流水汇总卡吸顶 + 左滑入口 p2 前端 js+css `#/ledger`"><td class="id">UX-308</td><td class="name"><b>流水汇总卡吸顶 + 左滑入口</b><small><code>#/ledger</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/ledger</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-312 对账待办顶部汇总主从 p2 前端 js+css `#/recon/todo`"><td class="id">UX-312</td><td class="name"><b>对账待办顶部汇总主从</b><small><code>#/recon/todo</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/recon/todo</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-316 结算单明细分组吸顶 p2 前端 js+css `#/settlement`"><td class="id">UX-316</td><td class="name"><b>结算单明细分组吸顶</b><small><code>#/settlement</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/settlement</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-320 节点款信息权重 p2 前端 js+css `#/project-nodes`"><td class="id">UX-320</td><td class="name"><b>节点款信息权重</b><small><code>#/project-nodes</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/project-nodes</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-321 收入挂节点的确认反馈 p2 前端 js+css `#/entry` → 节点款"><td class="id">UX-321</td><td class="name"><b>收入挂节点的确认反馈</b><small><code>#/entry</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/entry</code></td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-401 深绿的三种含义 p2 样式 / token 毛利/预算/段控/fab"><td class="id">UX-401</td><td class="name"><b>深绿的三种含义</b><small>毛利/预算/段控/FAB</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page">毛利/预算/段控/FAB</td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-402 四态状态色分离 p2 样式 / token 流水/对账/首页/项目列表"><td class="id">UX-402</td><td class="name"><b>四态状态色分离</b><small>流水/对账/首页/项目列表</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page">流水/对账/首页/项目列表</td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-403 页头规格统一 p2 样式 / token 项目/预算/记事/对象/账户/工种/单价/快照/回收站"><td class="id">UX-403</td><td class="name"><b>页头规格统一</b><small>项目/预算/记事/对象/账户/工种/单价/快照/回收站</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">M</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page">项目/预算/记事/对象/账户/工种/单价/快照/回收站</td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-404 两排 chips 浪费 p2 样式 / token `#/ledger`"><td class="id">UX-404</td><td class="name"><b>两排 chips 浪费</b><small><code>#/ledger</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/ledger</code></td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-405 横向 chips 末端裁切 p2 样式 / token `#/parties` `#/pricebook`"><td class="id">UX-405</td><td class="name"><b>横向 chips 末端裁切</b><small><code>#/parties</code> 等</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/parties</code> · <code>#/pricebook</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-406 无流水月份 p2 前端 js+css `#/ledger`"><td class="id">UX-406</td><td class="name"><b>无流水月份</b><small><code>#/ledger</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/ledger</code></td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-407 选择框双层边框 p2 样式 / token `#/memo-form` 等"><td class="id">UX-407</td><td class="name"><b>选择框双层边框</b><small><code>#/memo-form</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/memo-form</code></td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-408 收支分类页密度 p2 样式 / token `#/categories`"><td class="id">UX-408</td><td class="name"><b>收支分类页密度</b><small><code>#/categories</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/categories</code></td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-409 往来对象头像列 p2 样式 / token `#/parties`"><td class="id">UX-409</td><td class="name"><b>往来对象头像列</b><small><code>#/parties</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/parties</code></td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-410 单价体系：单位小字 + 两层切换 p2 样式 / token `#/pricebook`"><td class="id">UX-410</td><td class="name"><b>单价体系：单位小字 + 两层切换</b><small><code>#/pricebook</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/pricebook</code></td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-411 流水全年月行主从 p2 样式 / token `#/ledger`"><td class="id">UX-411</td><td class="name"><b>流水全年月行主从</b><small><code>#/ledger</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/ledger</code></td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-412 首页最近流水「未结清」 p2 样式 / token `#/home`"><td class="id">UX-412</td><td class="name"><b>首页最近流水「未结清」</b><small><code>#/home</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/home</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-413 项目详情底部两个概念 p2 前端 js+css `#/project`"><td class="id">UX-413</td><td class="name"><b>项目详情底部两个概念</b><small><code>#/project</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/project</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-414 预算页动作混排 p2 前端 js+css `#/project-budget`"><td class="id">UX-414</td><td class="name"><b>预算页动作混排</b><small><code>#/project-budget</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/project-budget</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-415 记事空态 0 值 chips p2 前端 js+css `#/memo`"><td class="id">UX-415</td><td class="name"><b>记事空态 0 值 chips</b><small><code>#/memo</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/memo</code></td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-416 记事「同时记一笔账」边界 p2 样式 / token `#/memo-form`"><td class="id">UX-416</td><td class="name"><b>记事「同时记一笔账」边界</b><small><code>#/memo-form</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/memo-form</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-417 忘记密码兜底 p2 前端 js+css `#/security-hub`"><td class="id">UX-417</td><td class="name"><b>忘记密码兜底</b><small><code>#/security-hub</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/security-hub</code></td></tr>
+<tr data-p="P2" data-layer="copy" data-text="ux-418 设置页字号语义 p2 文案 / 常量 `#/settings/display`"><td class="id">UX-418</td><td class="name"><b>设置页字号语义</b><small><code>#/settings/display</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-copy">文案</span></td><td><span class="yes">是</span></td><td class="page"><code>#/settings/display</code></td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-419 搜索空态瘦身 p2 前端 js+css `#/search`"><td class="id">UX-419</td><td class="name"><b>搜索空态瘦身</b><small><code>#/search</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>#/search</code></td></tr>
+<tr data-p="P2" data-layer="asset" data-text="ux-420 图标语义审计 p2 图标资源 显示/数据/我的/tab"><td class="id">UX-420</td><td class="name"><b>图标语义审计</b><small>显示/数据/我的/Tab</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-asset">图标</span></td><td><span class="yes">是</span></td><td class="page">显示/数据/我的/Tab</td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-503 开关即时生效与撤销 p2 前端 js+css 显示与提醒"><td class="id">UX-503</td><td class="name"><b>开关即时生效与撤销</b><small>显示与提醒</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page">显示与提醒</td></tr>
+<tr data-p="P2" data-layer="js" data-text="ux-504 切页动效 p2 前端 js+css 全局"><td class="id">UX-504</td><td class="name"><b>切页动效</b><small>全局</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-js">JS+CSS</span></td><td><span class="yes">是</span></td><td class="page">全局</td></tr>
+<tr data-p="P2" data-layer="native" data-text="ux-505 通知条数及时上报 p2 android 原生 外壳/通知"><td class="id">UX-505</td><td class="name"><b>通知条数及时上报</b><small>外壳/通知</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-native">原生</span></td><td><span class="yes">是</span></td><td class="page">外壳/通知</td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-506 深色模式页头 p2 样式 / token 全局（深色）"><td class="id">UX-506</td><td class="name"><b>深色模式页头</b><small>全局（深色）</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page">全局（深色）</td></tr>
+<tr data-p="P2" data-layer="data" data-text="ux-507 种子数据 p2 数据 / 种子 首装"><td class="id">UX-507</td><td class="name"><b>种子数据</b><small>首装</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-data">数据</span></td><td><span class="yes">是</span></td><td class="page">首装</td></tr>
+<tr data-p="P2" data-layer="native" data-text="ux-508 提醒前置校验 p2 android 原生 记事/显示"><td class="id">UX-508</td><td class="name"><b>提醒前置校验</b><small>记事/显示</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-native">原生</span></td><td><span class="yes">是</span></td><td class="page">记事/显示</td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-603 `--muted-2` 退出正文用途 p2 样式 / token 全局"><td class="id">UX-603</td><td class="name"><b><code>--muted-2</code> 退出正文用途</b><small>全局</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page">全局</td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-604 字号阶梯收敛 p2 样式 / token 全局 `tokens.css`"><td class="id">UX-604</td><td class="name"><b>字号阶梯收敛</b><small><code>tokens.css</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">M</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page"><code>tokens.css</code></td></tr>
+<tr data-p="P2" data-layer="css" data-text="ux-605 强光下流水三段小字 p2 样式 / token 流水/首页"><td class="id">UX-605</td><td class="name"><b>强光下流水三段小字</b><small>流水/首页</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">S</td><td><span class="ly ly-css">CSS</span></td><td><span class="yes">是</span></td><td class="page">流水/首页</td></tr>
+<tr data-p="P2" data-layer="pending" data-text="ux-701 搜索索引与防抖 p2 方案待定 `#/search`"><td class="id">UX-701</td><td class="name"><b>搜索索引与防抖</b><small><code>#/search</code></small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">M</td><td><span class="ly ly-pending">待定</span></td><td><span class="yes pending">是 · 待定</span></td><td class="page"><code>#/search</code></td></tr>
+<tr data-p="P2" data-layer="pending" data-text="ux-702 分页/虚拟滚动 p2 方案待定 流水/对账"><td class="id">UX-702</td><td class="name"><b>分页/虚拟滚动</b><small>流水/对账</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">L</td><td><span class="ly ly-pending">待定</span></td><td><span class="yes pending">是 · 待定</span></td><td class="page">流水/对账</td></tr>
+<tr data-p="P2" data-layer="pending" data-text="ux-703 pdf 文字版 p2 方案待定 结算单导出"><td class="id">UX-703</td><td class="name"><b>PDF 文字版</b><small>结算单导出</small></td><td><span class="p p-p2">P2 打磨</span></td><td class="size">L</td><td><span class="ly ly-pending">待定</span></td><td><span class="yes pending">是 · 待定</span></td><td class="page">结算单导出</td></tr>
+        </tbody>
+      </table>
+      <div class="empty" id="empty" hidden>没有匹配的条目，清掉筛选或换个关键词。</div>
+    </div>
+    <p class="scroll-hint">表格可左右滑动 →</p>
+    <div class="note"><b>「改代码」列：</b>本表 80 条**全部**需要改 app 代码，其中 4 条（UX-206/701/702/703）先定方案；没有一条能只改文档解决。决策、真机对照、合规材料不需要改代码，见 08。</div>
+  </div>
+</section>
+
+<section id="s7">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">07</span><h2>待你确认（12 决策 + 3 开工项）</h2><p>勾选会存在本机，仅用于这次评审；不勾选不影响阅读。</p></div>
+
+    <div class="progress-wrap"><div class="progress" aria-hidden="true"><i id="pbar"></i></div><span class="progress-txt" id="ptxt">0 / 15 已确认</span></div>
+
+    <div class="table-wrap">
+      <table class="tbl dec-table">
+        <thead><tr><th>#</th><th>待确认</th><th>建议默认</th><th>影响条目</th><th>类型</th><th>已确认</th></tr></thead>
+        <tbody>
+<tr><td class="id">Q1</td><td><b>毛利主口径与主指标</b><small>决定 05/07/08 与项目卡怎么改</small></td><td>执行口径 + 成本执行率/收款进度</td><td>UX-103/105/107</td><td><span class="h hard">硬阻塞</span></td><td><input class="dec-check" type="checkbox" data-k="Q1" aria-label="确认 Q1"></td></tr>
+<tr><td class="id">Q2</td><td><b>项目卡最终形态</b><small>决定卡片高度与四数是否保留</small></td><td>两段式、四数保留、≤150px</td><td>UX-101</td><td><span class="h soft">软默认</span></td><td><input class="dec-check" type="checkbox" data-k="Q2" aria-label="确认 Q2"></td></tr>
+<tr><td class="id">Q3</td><td><b>「待确认」状态是否保留</b><small>影响状态机与四态颜色</small></td><td>暂保留四态</td><td>UX-210/402</td><td><span class="h hard">硬阻塞</span></td><td><input class="dec-check" type="checkbox" data-k="Q3" aria-label="确认 Q3"></td></tr>
+<tr><td class="id">Q4</td><td><b>二级页是否一律 5 Tab</b><small>影响 7 个页面骨架与路由</small></td><td>保留 5 Tab</td><td>UX-201/315</td><td><span class="h hard">硬阻塞</span></td><td><input class="dec-check" type="checkbox" data-k="Q4" aria-label="确认 Q4"></td></tr>
+<tr><td class="id">Q5</td><td><b>凭证是否提到首屏</b><small>决定表单长度与凭证位置</small></td><td>金额下方一行</td><td>UX-302</td><td><span class="h soft">软默认</span></td><td><input class="dec-check" type="checkbox" data-k="Q5" aria-label="确认 Q5"></td></tr>
+<tr><td class="id">Q6</td><td><b><code>#/archive-hub</code> 能否删除</b><small>决定档案路径是 2 层还是 3 层</small></td><td>删除并重定向</td><td>UX-202</td><td><span class="h soft">软默认</span></td><td><input class="dec-check" type="checkbox" data-k="Q6" aria-label="确认 Q6"></td></tr>
+<tr><td class="id">Q7</td><td><b>云备份：隐藏入口/接后端</b><small>决定 206 是前端收敛还是后端项目</small></td><td>先状态卡 + 重定向</td><td>UX-206</td><td><span class="h soft">软默认</span></td><td><input class="dec-check" type="checkbox" data-k="Q7" aria-label="确认 Q7"></td></tr>
+<tr><td class="id">Q8</td><td><b>PDF 是否必须可检索</b><small>决定 703 是加开关还是重写导出</small></td><td>先提示不可检索</td><td>UX-703</td><td><span class="h soft">软默认</span></td><td><input class="dec-check" type="checkbox" data-k="Q8" aria-label="确认 Q8"></td></tr>
+<tr><td class="id">Q9</td><td><b>5000 笔性能预算</b><small>决定 701/702 方案与验收阈值</small></td><td>首帧 &lt;1s、滚动 ≥50fps</td><td>UX-701/702</td><td><span class="h hard">硬阻塞</span></td><td><input class="dec-check" type="checkbox" data-k="Q9" aria-label="确认 Q9"></td></tr>
+<tr><td class="id">Q10</td><td><b>回收站真实保留期</b><small>决定文案与常量值</small></td><td>30 天</td><td>UX-109</td><td><span class="h soft">软默认</span></td><td><input class="dec-check" type="checkbox" data-k="Q10" aria-label="确认 Q10"></td></tr>
+<tr><td class="id">Q11</td><td><b>账户/单价计数口径</b><small>决定角标写法</small></td><td>在用 N（共 M）</td><td>UX-110</td><td><span class="h soft">软默认</span></td><td><input class="dec-check" type="checkbox" data-k="Q11" aria-label="确认 Q11"></td></tr>
+<tr><td class="id">Q12</td><td><b>分类是否按频次排序</b><small>决定 303 默认行为</small></td><td>是，可关闭</td><td>UX-303</td><td><span class="h soft">软默认</span></td><td><input class="dec-check" type="checkbox" data-k="Q12" aria-label="确认 Q12"></td></tr>
+<tr><td class="id">S1</td><td><b>本轮范围</b><small>只做 P0 / 1.24.1 批次 / 全 80 分三批</small></td><td>先走 1.24.1 的 12 条</td><td>全部条目</td><td><span class="h soft">范围</span></td><td><input class="dec-check" type="checkbox" data-k="S1" aria-label="确认 S1"></td></tr>
+<tr><td class="id">S2</td><td><b>代码改动授权与节奏</b><small>确认后如何改、如何回退</small></td><td>单项 diff、可回退、先测试包</td><td>全部代码项</td><td><span class="h soft">流程</span></td><td><input class="dec-check" type="checkbox" data-k="S2" aria-label="确认 S2"></td></tr>
+<tr><td class="id">S3</td><td><b>五屏真机对照</b><small>动代码前是否先验首页/流水/记一笔/对账/项目列表</small></td><td>先做</td><td>UX-101/314/315 等</td><td><span class="h soft">验证</span></td><td><input class="dec-check" type="checkbox" data-k="S3" aria-label="确认 S3"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="scope-note">Q1/Q3/Q4/Q9 为硬阻塞：不拍板会改变改法或数据语义，先定再动代码。Q2、Q5–Q8、Q10–Q12 可先按默认值开工。S1–S3 是开工前的范围、授权与真机验证确认。</p>
+  </div>
+</section>
+
+<section id="s8">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">08</span><h2>代码影响：哪些是优化建议，哪些要动 app</h2><p>先分清「缺陷 / 优化 / 决策」三类，再决定要不要授权改代码。</p></div>
+
+    <div class="card lead"><p class="big">80 条里没有纯文档项：<span class="em">0 条</span>可以只改文档解决；<span class="em">76</span> 条要改 WebView / 数据 / 资源，<span class="em">4</span> 条先定方案。</p>
+      <p>真正<b>不需要改 app 代码</b>的只有：12 项决策、3 项开工确认、五屏真机对照、合规与上架材料、本页本身。它们决定「怎么改」，但不是代码交付物。</p>
+      <p style="font-size:12px;color:var(--muted)">改动层按主要工作量归类，跨层条目只计一次（例如毛利命名同时改文案与展示逻辑，归入 JS+CSS）。</p></div>
+
+    <div class="table-wrap matrix" style="margin-top:14px">
+      <table class="tbl layer-tbl">
+        <thead><tr><th>改动层</th><th>条数</th><th>要改 app 代码</th><th>说明</th><th>代表条目</th></tr></thead>
+        <tbody>
+          <tr><td><span class="ly ly-js">前端 JS+CSS</span></td><td><b>44</b></td><td><span class="yes">是</span></td><td>WebView 页面结构、交互、列表与路由；最大的一档</td><td class="page">UX-101/201/301/311</td></tr>
+          <tr><td><span class="ly ly-css">样式 / token</span></td><td><b>22</b></td><td><span class="yes">是</span></td><td>字号、间距、颜色、focus ring、tabular-nums</td><td class="page">UX-108/208/601/604</td></tr>
+          <tr><td><span class="ly ly-copy">文案 / 常量</span></td><td><b>5</b></td><td><span class="yes">是</span></td><td>仍在前端字符串/常量里，改完要重新打包</td><td class="page">UX-105/210/418</td></tr>
+          <tr><td><span class="ly ly-data">数据 / 种子</span></td><td><b>2</b></td><td><span class="yes">是 · 数据</span></td><td>seed 或数据修正，不一定是界面代码</td><td class="page">UX-111/507</td></tr>
+          <tr><td><span class="ly ly-asset">图标资源</span></td><td><b>1</b></td><td><span class="yes">是</span></td><td>SVG/图标替换，需重新打包</td><td class="page">UX-420</td></tr>
+          <tr><td><span class="ly ly-native">Android 原生</span></td><td><b>2</b></td><td><span class="yes">是</span></td><td>通知桥、权限/自启动校验；需原生配合</td><td class="page">UX-505/508</td></tr>
+          <tr><td><span class="ly ly-pending">方案待定</span></td><td><b>4</b></td><td><span class="yes pending">是 · 待定</span></td><td>云备份、5000 笔性能预算、文字版 PDF；先拍板再动</td><td class="page">UX-206/701/702/703</td></tr>
+          <tr><td><b>合计</b></td><td><b>80</b></td><td>—</td><td>—</td><td class="page">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="codewrap">
+      <article class="card"><h3>属于「优化建议」的 74 条</h3><p>P1（35）+ P2（39）：信息架构、操作流程、视觉层级、反馈与打磨。它们不改变金额正确性，但决定「好不好用」。</p>
+        <ul><li>P1 优先：先做结构、路径与反馈</li><li>P2 后置：视觉与性能，随 1.26 收口</li></ul></article>
+      <article class="card"><h3>属于「缺陷修复」的 6 条</h3><p>P0：金额截断、毛利口径、标签单位、对账标题、键盘遮挡。建议单独按 1.24.1 热修，不和优化混排。</p>
+        <ul><li>101/105/209/301 无需决策</li><li>103/107 等 Q1 毛利口径</li></ul></article>
+      <article class="card"><h3>不改 app 代码的 4 类</h3><p>12 项决策（Q1–Q12）、3 项开工确认（S1–S3）、五屏真机对照、合规/上架材料；本页也是纯文档。</p>
+        <ul><li>决策决定改法，不产生代码</li><li>真机对照只产出证据</li></ul></article>
+      <article class="card"><h3>动代码前的 3 条约束</h3><p>本页不授权改代码；确认后才另开任务。每项单独 diff、可回退；先出测试包，不动正式包与 keystore。</p>
+        <ul><li>不覆盖 <code>03-源码</code> 正在进行的改动</li><li>回归：388 断言 + 44 屏冒烟</li></ul></article>
+    </div>
+  </div>
+</section>
+
+<section id="s9">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">09</span><h2>落地顺序与验证</h2><p>先做无决策依赖的 4 条 P0，再吃 9 条快赢；毛利两条等 Q1，结构与打磨按批推进。</p></div>
+
+    <div class="table-wrap matrix">
+      <table class="tbl plan">
+        <thead><tr><th>阶段</th><th>条目</th><th>数量</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="when">0 决策</td><td>Q1 / Q3 / Q4 / Q9（其余可默认）</td><td class="n">0</td><td>不改代码；拍板后解锁 103/107、402/210、201/315、701/702</td></tr>
+          <tr><td class="when">1 热修 1.24.1</td><td>UX-101、105、209、301</td><td class="n">4</td><td>无决策依赖；301 为 M，其余 S；先出测试包</td></tr>
+          <tr><td class="when">1b 同周快赢</td><td>UX-102、109、110、111、402、404、405、406、407</td><td class="n">9</td><td>低风险、可独立回滚；与热修同批回归</td></tr>
+          <tr><td class="when">2 · 1.25-1</td><td>B 的 12 条 + UX-103、107</td><td class="n">14</td><td>需 Q1；毛利口径与结构一起动</td></tr>
+          <tr><td class="when">3 · 1.25-2</td><td>C 的 20 条</td><td class="n">20</td><td>详情、流水、结算单、反馈；改动集中</td></tr>
+          <tr><td class="when">4 · 1.26</td><td>D 的 33 条</td><td class="n">33</td><td>打磨、性能、PDF；按季与决策结果排</td></tr>
+          <tr><td><b>合计</b></td><td>—</td><td><b>80</b></td><td>四批互不重叠</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="gates">
+      <div class="gate-item"><b>Q1 →</b> UX-103/105/107：口径不定，改法会分叉</div>
+      <div class="gate-item"><b>Q3 →</b> UX-210/402：待确认是否保留，影响状态机</div>
+      <div class="gate-item"><b>Q4 →</b> UX-201/315：5 Tab 规则决定 7 个页面骨架</div>
+      <div class="gate-item"><b>Q7 →</b> UX-206：云备份先收敛还是等后端</div>
+      <div class="gate-item"><b>Q8 →</b> UX-703：PDF 是加开关还是重写导出</div>
+      <div class="gate-item"><b>Q9 →</b> UX-701/702：无预算就没有验收阈值</div>
+    </div>
+
+    <div class="verify"><b>验证口径：</b>既有 388 断言 + 44 屏冒烟；五屏真机对照（首页 / 流水 / 记一笔 / 对账 / 项目列表）；批次 A 后补 4 条 CI 断言（金额无 ellipsis、对账两 tab 标题不同、保留期常量唯一、毛利仅三种固定串）。<br>
+      <b>不要做：</b>在未确认前改 <code>03-源码</code>、覆盖正式包、动 keystore；把 74 条优化建议当作 P0 一次性铺开。</div>
+  </div>
+</section>
+
+<section id="s10">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">10</span><h2>来源与口径</h2><p>本页是三份文档的整理层，不替代原文；数字与编号以合并清单为准。</p></div>
+    <div class="table-wrap matrix">
+      <table class="tbl">
+        <thead><tr><th>来源</th><th>路径</th><th>条数</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td>附件1</td><td class="page">08-会话总结/工账 1.24.0 UX 体验评估与优化建议报告.md</td><td>43</td><td>逐屏问题与阶段</td></tr>
+          <tr><td>附件2</td><td class="page">08-会话总结/工账1.24.0-体验评审与优化建议.md</td><td>35</td><td>口径深挖与拍板问题</td></tr>
+          <tr><td>附件3</td><td class="page">08-会话总结/优化建议.md</td><td>28</td><td>三主线与优先级</td></tr>
+          <tr><td>合并清单（精简版）</td><td class="page">D:/deepseek工作区域/工账APP/评审-1.24.0/工账1.24.0-优化建议合并清单-精简版.md</td><td>80</td><td>本页 80 条与代码影响标注底稿</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>口径：</b>截图 &gt; 源码 &gt; 文档表述；冲突已记入合并清单 §8，待你拍板。原文快照 SHA-256 <code>de1348e0…6715</code>；精简版 <code>6ffeb524…ffbc</code>（423 行 / 35,730 字节）。<br>
+      <b>边界：</b>截图均为首屏，未验证滚到底、深色/强光、真机点击手感；本页未做源码或真机复核，仅做文档整理。<br>
+      <b>未改代码：</b>本页生成前后，<code>03-源码/交付版-WebView</code> 与 <code>06-发布产物</code> 均未改动；是否开工由你确认。</div>
+  </div>
+</section>
+
+</main>
+<footer><div class="wrap foot">
+  <span>工账 1.24.0 · 三份评审综合结论与代码影响 · 2026-12-13<br>依据：附件1/2/3 + 合并清单精简版（80 条）。</span>
+  <span>本页路径：<code>00-总览/评审综合-优先级与代码影响-2026-12-13.html</code><br>状态：待确认 · 未改 app 代码</span>
+</div></footer>
+<script>
+(function(){
+  'use strict';
+  var links=[].slice.call(document.querySelectorAll('.toc a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'));});
+  function sync(){
+    var y=window.scrollY+110, idx=0;
+    for(var i=0;i<secs.length;i++){ if(secs[i] && secs[i].offsetTop<=y) idx=i; }
+    links.forEach(function(a,i){ if(i===idx) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current'); });
+  }
+  window.addEventListener('scroll',sync,{passive:true}); sync();
+
+  var printBtn=document.getElementById('printBtn');
+  if(printBtn) printBtn.addEventListener('click',function(){window.print();});
+
+  var rows=[].slice.call(document.querySelectorAll('#allRows tr'));
+  var state={p:'all',l:'all',q:''};
+  var shown=document.getElementById('shown'), empty=document.getElementById('empty'), q=document.getElementById('q');
+  function apply(){
+    var needle=state.q.toLowerCase().trim(), n=0;
+    rows.forEach(function(tr){
+      var ok=(state.p==='all'||tr.getAttribute('data-p')===state.p)
+          &&(state.l==='all'||tr.getAttribute('data-layer')===state.l)
+          &&(!needle||tr.getAttribute('data-text').indexOf(needle)>=0);
+      tr.hidden=!ok; if(ok) n++;
+    });
+    shown.textContent=n;
+    if(empty) empty.hidden=n>0;
+  }
+  function bind(group, attr, key){
+    var btns=[].slice.call(document.querySelectorAll('['+attr+']'));
+    btns.forEach(function(b){
+      b.addEventListener('click',function(){
+        btns.forEach(function(x){x.setAttribute('aria-pressed', x===b?'true':'false');});
+        state[key]=b.getAttribute(attr); apply();
+      });
+    });
+    return btns;
+  }
+  bind('data-fp','data-fp','p');
+  bind('data-fl','data-fl','l');
+  if(q){ q.addEventListener('input',function(){state.q=q.value; apply();}); }
+
+  var jumps=[].slice.call(document.querySelectorAll('.js-jump'));
+  jumps.forEach(function(b){
+    b.addEventListener('click',function(){
+      state.p='all'; state.l='all'; state.q=b.getAttribute('data-id');
+      if(q) q.value=state.q;
+      document.querySelectorAll('[data-fp]').forEach(function(x){x.setAttribute('aria-pressed', x.getAttribute('data-fp')==='all'?'true':'false');});
+      document.querySelectorAll('[data-fl]').forEach(function(x){x.setAttribute('aria-pressed', x.getAttribute('data-fl')==='all'?'true':'false');});
+      apply();
+      document.getElementById('s6').scrollIntoView({behavior:'smooth'});
+    });
+  });
+
+  var KEY='gz-review-decisions-v1';
+  var boxes=[].slice.call(document.querySelectorAll('.dec-check'));
+  var saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function paint(){
+    var done=boxes.filter(function(b){return b.checked;}).length;
+    var bar=document.getElementById('pbar'), txt=document.getElementById('ptxt');
+    if(bar) bar.style.width=(done/boxes.length*100)+'%';
+    if(txt) txt.textContent=done+' / '+boxes.length+' 已确认';
+  }
+  boxes.forEach(function(b){
+    if(saved[b.getAttribute('data-k')]) b.checked=true;
+    b.addEventListener('change',function(){
+      saved[b.getAttribute('data-k')]=b.checked;
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint();
+    });
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
