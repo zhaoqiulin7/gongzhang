@@ -64,7 +64,9 @@
         '<div class="tile tile--out"><div class="tile-k"><i class="ic ic--14 ic-arr" style="transform:rotate(-45deg)"></i>总应付</div>' +
         '<div class="tile-v num minus">' + GZ.yuan(rt.payable) + '</div></div>' +
         '<div class="tile"><div class="tile-k">' + U.ic('e-book', 'ic--14') + '未结净额</div>' +
-        '<div class="tile-v num ' + (rt.net ? 'minus' : '') + '">' + GZ.yuan(rt.net) + '</div></div></div></div></section>';
+        '<div class="tile-v num ' + (rt.net ? 'minus' : '') + '">' + GZ.yuan(rt.net) + '</div></div></div>' +
+        '<p class="t11 muted" style="margin-top:8px;line-height:1.7">含未付结算单 ' + GZ.yuan(rt.billPayable) + ' · 到期节点款 ' +
+        GZ.yuan(rt.nodeReceivable) + (rt.nodeFuture ? '；未到期节点 ' + GZ.yuan(rt.nodeFuture) + ' 不计入' : '') + '</p></div></section>';
 
       html += '<section class="card" style="margin-top:var(--s3);padding:var(--s3) var(--s4)">' +
         '<div class="row" style="gap:var(--s2)"><span class="t12 muted" style="flex-shrink:0">类型</span>' +
@@ -80,10 +82,14 @@
         var p = g.party, total = g.payable + g.receivable;
         var rowLimit = rowLimits[p.id] || ROW_PAGE;
         var rowShown = g.rows.slice(0, rowLimit);
+        var billCount = (g.bills || []).length;
         var overdue = g.earliest && g.earliest < GZ.store.today() ? GZ.diffDays(GZ.store.today(), g.earliest) : 0;
-        var sub = '未结 ' + g.rows.length + ' 笔 · ' +
-          (g.rows[0].review_state === 'PENDING' ? '待业主确认' :
-            overdue >= 2 ? '最早 ' + GZ.md(g.earliest) + ' 逾期 ' + overdue + ' 天' : '约定 ' + GZ.md(g.earliest) + ' 结清');
+        var pending = g.rows[0] && g.rows[0].review_state === 'PENDING';
+        var tail = pending ? '待业主确认' :
+          overdue >= 2 ? '最早 ' + GZ.md(g.earliest) + ' 逾期 ' + overdue + ' 天' :
+            (g.earliest ? '约定 ' + GZ.md(g.earliest) + ' 结清' : '待结清');
+        var sub = '未结 ' + (g.rows.length + billCount) + ' 笔' +
+          (billCount ? '（含结算单 ' + billCount + '）' : '') + ' · ' + tail;
         return '<section class="card cp" id="cp-' + p.id + '" style="margin-top:var(--s3)">' +
           '<div class="cp-hd"><span class="ckbox" aria-hidden="true"></span>' +
           '<div class="grow"><div class="cp-n">' + GZ.esc(p.name.replace(/供销部|有限公司/g, '')) + ' ' +
@@ -92,7 +98,9 @@
           '<div class="cp-amt"><div class="k">未结金额</div><div class="v num ' + (g.payable ? 'minus' : 'plus') + '">' + GZ.yuan(total) + '</div></div>' +
           (p.type === 'OWNER'
             ? '<button class="btn btn--sm btn--ghost" type="button" data-act="dun" data-arg="' + p.id + '" style="flex-shrink:0">催收</button>'
-            : '<button class="btn btn--sm btn--ghost" type="button" data-act="settle-party" data-arg="' + p.id + '" style="flex-shrink:0">结清</button>') + '</div>' +
+            : (g.rows.length
+              ? '<button class="btn btn--sm btn--ghost" type="button" data-act="settle-party" data-arg="' + p.id + '" style="flex-shrink:0">结清</button>'
+              : '<a class="btn btn--sm btn--ghost" href="#/settlement/' + g.bills[0].id + '" style="flex-shrink:0">去付款</a>')) + '</div>' +
           rowShown.map(function (t) {
             var c = GZ.store.cat(t.category_id) || {};
             var pr = GZ.store.proj(t.project_id);
@@ -103,6 +111,15 @@
               '<div class="ci-s">' + GZ.esc(pr ? pr.name.split(' ').slice(0, 2).join(' ') : '未归属') + ' · ' +
               GZ.esc(t.note || '') + '</div></div>' +
               '<div class="ci-r"><span class="v num minus">' + GZ.yuan(t.amount_cents) + '</span>' + U.ic('chr-s', 'ic--16') + '</div></a>';
+          }).join('') +
+          (g.bills || []).map(function (s) {
+            var pr = GZ.store.proj(s.project_id);
+            return '<a class="cp-item" href="#/settlement/' + s.id + '">' +
+              '<span class="ckbox is-na" aria-hidden="true"></span>' +
+              '<div class="grow"><div class="ci-t">结算单 ' + U.badge('未付', 'b-warn') + '</div>' +
+              '<div class="ci-s">' + GZ.esc(pr ? pr.name.split(' ').slice(0, 2).join(' ') : '未归属') +
+              ' · 开单 ' + GZ.md(s.issued_on) + ' · 已付 ' + GZ.money0(s.paid) + ' / ' + GZ.money0(s.total_cents) + '</div></div>' +
+              '<div class="ci-r"><span class="v num minus">' + GZ.yuan(s.unpaid) + '</span>' + U.ic('chr-s', 'ic--16') + '</div></a>';
           }).join('') +
           (g.rows.length > rowLimit
             ? '<button class="loadmore loadmore--sm" type="button" data-act="cp-more" data-arg="' + p.id + '">还有 ' +
@@ -117,7 +134,13 @@
       if (!parties.length && !empty) {
         html += '<div class="card mt3">' + U.empty('clear', '没有匹配的往来单位', '换个筛选条件或搜索词试试。', '') + '</div>';
       }
-      html += '<p class="t11 muted" style="text-align:center;padding:var(--s2) 0 var(--s1)">对账只算未结清收付 · 转账与已结清款项不参与</p></div>';
+      var ownerUnpaid = parties.filter(function (g) { return g.party.type === 'OWNER' && g.receivable > 0; });
+      if (ownerUnpaid.length) {
+        html += '<button class="btn btn--block btn--ghost" type="button" data-act="batch-dun" style="margin-top:var(--s3)">' +
+          U.ic('bell', 'ic--16') + ' 一键催收 ' + ownerUnpaid.length + ' 家业主（待收 ' +
+          GZ.yuan(ownerUnpaid.reduce(function (s, g) { return s + g.receivable; }, 0)) + '）</button>';
+      }
+      html += '<p class="t11 muted" style="text-align:center;padding:var(--s2) 0 var(--s1)">对账含未结清流水、未付结算单与到期节点款 · 转账与已结清款项不参与</p></div>';
       }
 
       /* 收付款待办 */
@@ -180,7 +203,15 @@
       if (Object.keys(sel).length) {
         var selTxns = Object.keys(sel).map(function (id) { return GZ.store.txn(id); }).filter(Boolean);
         var selSum = selTxns.reduce(function (s, t) { return s + t.amount_cents; }, 0);
-        html += '<div class="selbar"><span>已选 ' + selTxns.length + ' 笔 · 合计 ¥' + GZ.money(selSum) + '</span>' +
+        var selParties = {};
+        Object.keys(sel).forEach(function (id) { selParties[sel[id]] = 1; });
+        var diff = 0;
+        partiesAll.forEach(function (g) {
+          if (!selParties[g.party.id]) return;
+          (g.bills || []).forEach(function (s) { diff += s.unpaid; });
+        });
+        html += '<div class="selbar"><span>已选 ' + selTxns.length + ' 笔 · 合计 ¥' + GZ.money(selSum) +
+          (diff ? ' · 差额 ¥' + GZ.money(diff) : '') + '</span>' +
           '<button type="button" data-act="batch-settle">结清</button><button type="button" data-act="sel-clear">取消</button></div>';
       }
       return { html: html, state: empty ? 'empty' : (tab === 'todo' ? 'todo' : 'default'), title: '对账待办' };
@@ -224,13 +255,6 @@
     GZ.reload();
   });
 
-  GZ.action('cp-check', function (el) {
-    var g = el.closest('.cp');
-    g.classList.toggle('sel');
-    GZ.haptic(8);
-    U.toast(g.classList.contains('sel') ? '已选中该单位' : '已取消');
-  });
-
   GZ.action('row-check', function (el) {
     var arg = el.getAttribute('data-arg').split('@@');
     var id = arg[0], pid = arg[1];
@@ -244,13 +268,69 @@
   GZ.action('batch-settle', function () {
     var ids = Object.keys(sel);
     if (!ids.length) return;
-    U.confirm({ title: '结清 ' + ids.length + ' 笔？', desc: '结清后移出对账待办，流水与损益同步更新。', ok: '确认结清' }).then(function (ok) {
-      if (!ok) return;
-      ids.forEach(function (id) { GZ.store.updateTxn(id, { settle_state: 'SETTLED', settled_on: GZ.store.today() }); });
+    var partyIds = {};
+    ids.forEach(function (id) { partyIds[sel[id]] = 1; });
+    var diff = 0;
+    GZ.domain.partyRows().forEach(function (g) {
+      if (!partyIds[g.party.id]) return;
+      (g.bills || []).forEach(function (s) { diff += s.unpaid; });
+    });
+    function doSettle(note) {
+      ids.forEach(function (id) {
+        GZ.store.updateTxn(id, {
+          settle_state: 'SETTLED', settled_on: GZ.store.today(),
+          settle_note: note || null
+        });
+      });
       sel = {};
       U.toast('已结清 ' + ids.length + ' 笔');
       GZ._keepScrollNext = true;
       GZ.reload();
+    }
+    if (diff > 0) {
+      U.prompt({
+        title: '差额 ¥' + GZ.money(diff) + ' 需要说明',
+        desc: '本次只结清所选流水；该单位还有未付结算单 ¥' + GZ.money(diff) +
+          '。请填写差额原因，随流水一起保存，便于日后对账追溯。',
+        placeholder: '如：结算单另行付款 / 扣质保金', ok: '填写并结清'
+      }).then(function (reason) {
+        if (reason == null) return;
+        reason = String(reason).trim();
+        if (!reason) { U.toast('差额非 0，必须填写原因', 'err'); return; }
+        doSettle(reason);
+      });
+      return;
+    }
+    U.confirm({ title: '结清 ' + ids.length + ' 笔？', desc: '结清后移出对账待办，流水与损益同步更新。', ok: '确认结清' }).then(function (ok) {
+      if (!ok) return;
+      doSettle('');
+    });
+  });
+
+  /* P1-20 一键批量催收：只对筛出的业主单位生成清单，不改变账目 */
+  GZ.action('batch-dun', function () {
+    var rows = GZ.domain.partyRows().filter(function (g) {
+      return g.party.type === 'OWNER' && g.receivable > 0;
+    });
+    if (!rows.length) { U.toast('当前没有待收业主'); return; }
+    var lines = rows.map(function (g) {
+      return g.party.name + ' · 待收 ¥' + GZ.money(g.receivable) +
+        (g.earliest ? ' · 约定 ' + GZ.md(g.earliest) : '');
+    });
+    var text = '对账催收（' + GZ.store.today() + '）\n' + lines.join('\n');
+    U.sheet({
+      title: '批量催收 · ' + rows.length + ' 家',
+      desc: '复制后发到业主群或分别发送；金额以本机账本为准。',
+      body: '<div class="t12" style="line-height:1.9;margin-top:10px">' + lines.map(function (s) {
+        return '<div>' + GZ.esc(s) + '</div>';
+      }).join('') + '</div>',
+      actions: [
+        { key: 'call', label: '逐个拨打', cls: 'btn--ghost', run: function () { U.toast('请在上方单位卡点「催收」逐个拨打'); } },
+        { key: 'copy', label: '复制全部', cls: 'ok', run: function () {
+          try { navigator.clipboard.writeText(text); U.toast('已复制 ' + rows.length + ' 家催收清单'); }
+          catch (e) { U.toast('复制失败，请手动选择', 'err'); }
+        } }
+      ]
     });
   });
 
@@ -316,10 +396,6 @@
       GZ.go('settlement/' + key.replace('bill-', ''));
     }
   });
-})(window);
-
-
-
 
   GZ.action('filter-project', function () {
     var db = GZ.store.get();
@@ -339,3 +415,4 @@
       }
     });
   });
+})(window);

@@ -2,10 +2,38 @@
 (function (root) {
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
-  /* P0 性能：待办默认只渲染 TODO_PAGE 条（其中前 3 条可见），
-     「展开」时再按 TODO_STEP 增量渲染，避免万条待办一次性建 DOM。 */
-  var TODO_PAGE = 20, TODO_STEP = 50;
-  var todoLimit = TODO_PAGE, todoOpen = false, todoSig = '', todoTotal = 0;
+
+  /* P1-11 今日三件事：固定「今天到期 / 逾期 / 待确认」各 1 条，行内直接动作。
+     不在这里重算金额，全部取自 domain.todos()（含未付结算单与到期节点）。 */
+  function todoSlots(todos, today) {
+    var used = {};
+    function pick(pred) {
+      for (var i = 0; i < todos.length; i++) {
+        var t = todos[i];
+        if (used[t.key]) continue;
+        if (pred(t)) { used[t.key] = 1; return t; }
+      }
+      return null;
+    }
+    var pending = pick(function (t) { return t.badge === '待确认'; });
+    /* 逾期优先展示节点款（动作是「催收」）；没有节点再退回逾期流水（动作是「结清」） */
+    var overdue = pick(function (t) { return t.source === 'node' && (t.badge === '已逾期' || (t.due && t.due < today)); }) ||
+      pick(function (t) { return t.badge === '已逾期' || (t.due && t.due < today); });
+    var todayDue = pick(function (t) { return t.due === today; });
+    var next = !todayDue && pick(function (t) { return t.due && t.due > today; });
+    return [
+      { k: 'today', label: todayDue ? '今天到期' : '最近到期', t: todayDue || next },
+      { k: 'overdue', label: '逾期', t: overdue },
+      { k: 'pending', label: '待确认', t: pending }
+    ];
+  }
+
+  function slotAction(t) {
+    if (t.badge === '待确认') return '确认';
+    if (t.source === 'node') return '催收';
+    if (t.source === 'bill') return '付款';
+    return '结清';
+  }
 
   GZ.screen('home', {
     render: function (ctx) {
@@ -25,10 +53,7 @@
       var realToday = GZ.iso(new Date());
       var d = GZ.parseISO(realToday);
 
-      todoTotal = todos.length;
-      var sig = ym + '|' + todoTotal + '|' + today;
-      if (sig !== todoSig) { todoSig = sig; todoLimit = TODO_PAGE; todoOpen = false; }
-      var shownTodos = todos.slice(0, Math.min(todoLimit, todoTotal));
+      var slots = todoSlots(todos, today);
 
       var html = '';
       html += '<div class="top top--brand"><div class="statusbar" aria-hidden="true"></div>' +
@@ -41,25 +66,30 @@
 
       html += '<main class="main main--withtab">';
 
-      /* 今日待办（分段渲染：默认 20 条，展开时 +50） */
-      var moreLabel = !todoOpen ? '展开待办（共 ' + todoTotal + ' 项）'
-        : (todoLimit < todoTotal ? '展开更多（还有 ' + (todoTotal - todoLimit) + ' 项）' : '收起待办');
-      html += '<section class="card card--todo only-data" aria-labelledby="todo-h"' + (todoOpen ? ' data-open' : '') + '>' +
-        '<div class="card-hd"><h2 id="todo-h">' + U.ic('bell', 'ic--16') + '今日待办' +
-        '<span class="badge b-accent">' + todoTotal + ' 项</span></h2>' +
-        '<a class="r" href="#/recon/todo">收付款待办' + U.ic('chr-s', 'ic--14') + '</a></div>' +
-        shownTodos.map(function (t, i) {
-          var cls = i >= 3 ? ' is-extra' : '';
+      /* 今日三件事：固定三段，宁可空着也不把余额挤下首屏 */
+      html += '<section class="card card--todo only-data" aria-labelledby="todo-h">' +
+        '<div class="card-hd"><h2 id="todo-h">' + U.ic('bell', 'ic--16') + '今日三件事' +
+        '<span class="badge b-accent">' + todos.length + ' 项待办</span></h2>' +
+        '<a class="r" href="#/recon/todo">全部待办' + U.ic('chr-s', 'ic--14') + '</a></div>' +
+        slots.map(function (s) {
+          var t = s.t;
+          if (!t) {
+            return '<div class="todo todo--slot" style="opacity:.62">' +
+              '<div class="todo-top"><span class="badge b-neutral">' + s.label + '</span>' +
+              '<span class="todo-t muted">' + (s.k === 'pending' ? '没有待确认款项' : s.k === 'overdue' ? '没有逾期款项' : '今天没有到期款') +
+              '</span><span class="todo-amt num muted">—</span></div></div>';
+          }
           var amtCls = t.type === 'INCOME' ? 'plus' : (t.type === 'NODE' ? '' : 'minus');
           var amt = t.type === 'INCOME' ? '+' + GZ.money(t.amount) : GZ.yuan(t.amount);
-          return '<a class="todo' + cls + '" data-key="' + GZ.esc(t.key) + '" href="#/' + t.target + '">' +
-            '<div class="todo-top"><span class="badge ' + t.badgeCls + '">' + t.badge + '</span>' +
-            '<span class="todo-t">' + GZ.esc(t.title) + '</span>' +
+          return '<div class="todo todo--slot">' +
+            '<div class="todo-top"><span class="badge ' + t.badgeCls + '">' + s.label + '</span>' +
+            '<a class="todo-t" href="#/' + t.target + '">' + GZ.esc(t.title) + '</a>' +
             '<span class="todo-amt num ' + amtCls + '">' + amt + '</span></div>' +
             '<div class="todo-bot"><span class="todo-meta">' + t.metaHtml + '</span>' +
-            '<span class="btn btn--sm btn--ghost">处理</span></div></a>';
+            '<button class="btn btn--sm btn--ghost" type="button" data-act="todo-act" data-arg="' +
+            GZ.esc(t.key) + '@@' + t.source + '">' + slotAction(t) + '</button></div></div>';
         }).join('') +
-        (todoTotal > 3 ? '<button class="todo-more" type="button" data-act="todo-more"><span>' + moreLabel + '</span><i class="ic ic--14 ic-chd chev"></i></button>' : '') +
+        '<a class="todo-more" href="#/recon/todo"><span>查看全部 ' + todos.length + ' 项待办</span><i class="ic ic--14 ic-chd chev"></i></a>' +
         '</section>';
 
       /* 毛利预警（GZ-RB-028）：规则在「我的 → 显示与提醒 → 更多设置」里开启 */
@@ -168,20 +198,6 @@
       '<div class="flow-bot"><span class="flow-pj">' + GZ.esc(pj) + '</span>' +
       '<span class="flow-s">' + GZ.esc(s) + '</span>' + U.txnBadge(t) + '</div></a>';
   }
-
-  GZ.action('todo-more', function () {
-    if (!todoOpen) {
-      todoOpen = true;
-    } else if (todoLimit < todoTotal) {
-      todoLimit = Math.min(todoTotal, todoLimit + TODO_STEP);
-    } else {
-      todoOpen = false;
-      todoLimit = TODO_PAGE;
-    }
-    GZ.haptic(8);
-    GZ._keepScrollNext = true;
-    GZ.reload();
-  });
 
   GZ.action('privacy', function () { GZ.ui.privacyToggle(); });
 })(window);

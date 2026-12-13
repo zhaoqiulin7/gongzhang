@@ -20,51 +20,82 @@
 
   function today() { return GZ.store.today(); }
 
+  /* P1-12：分类按最近 5 次使用置顶，其余仍按 sort；只读本地流水，不改账 */
+  function recentCatOrder(list) {
+    var seen = {}, order = [];
+    (GZ.store.get().txns || []).filter(function (t) { return t && !t.deleted_at && t.category_id; })
+      .sort(function (a, b) {
+        var ak = String(a.created_at || a.occurred_on || ''), bk = String(b.created_at || b.occurred_on || '');
+        return ak < bk ? 1 : ak > bk ? -1 : 0;
+      })
+      .forEach(function (t) {
+        if (order.length >= 5 || seen[t.category_id]) return;
+        seen[t.category_id] = 1; order.push(t.category_id);
+      });
+    return list.slice().sort(function (a, b) {
+      var ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+      if (ia !== ib) {
+        if (ia < 0) return 1;
+        if (ib < 0) return -1;
+        return ia - ib;
+      }
+      return (a.sort || 0) - (b.sort || 0);
+    });
+  }
+
   function initDraft(q) {
     var db = GZ.store.get();
     var type = (q.type || q.state || 'expense').toUpperCase();
-    if (type === 'EXPENSE' || type === 'INCOME' || type === 'TRANSFER') { /* ok */ }
-    else type = 'EXPENSE';
+    if (type !== 'EXPENSE' && type !== 'INCOME' && type !== 'TRANSFER') type = 'EXPENSE';
     var dir = type === 'INCOME' ? 'IN' : type === 'TRANSFER' ? 'TRANSFER' : 'OUT';
     var cats = db.categories.filter(function (c) { return c.direction === dir && c.active; });
-    var cat = cats[0];
+    /* 分类、项目、往来对象、账户、日期、结清状态由领域层按最近习惯推导；
+       下面只处理深链 / 模板 / 复制草稿带来的显式覆盖。 */
+    var dft = GZ.domain.entryDefaults(type);
+    var cat = dft.category, proj = dft.project, party = dft.party, acc = dft.account, to = dft.toAccount;
     if (q.cat) {
       var byName = cats.filter(function (c) { return c.name === q.cat; })[0];
       if (byName) cat = byName;
     }
-    var proj = null;
-    if (q.project) proj = GZ.store.proj(q.project);
-    else if (q.proj) proj = db.projects.filter(function (p) { return p.name.indexOf(q.proj) === 0 || p.name === q.proj; })[0];
-    else if (type !== 'TRANSFER') {
-      /* 默认带出最近一笔的项目；没有就取第一个在建项目 */
-      var lastT = db.txns.filter(function (t) { return !t.deleted_at && t.project_id; })
-        .sort(function (a, b) { return a.occurred_on < b.occurred_on ? 1 : -1; })[0];
-      proj = (lastT && GZ.store.proj(lastT.project_id)) || db.projects.filter(function (p) { return p.status === 'ACTIVE'; })[0];
-    }
-    var party = null;
-    if (q.partyId) party = GZ.store.party(q.partyId);
-    else if (q.party) party = db.parties.filter(function (p) { return p.name === q.party; })[0];
-    else if (type === 'INCOME') party = db.parties.filter(function (p) { return p.type === 'OWNER'; })[0];
-    else if (type === 'EXPENSE') party = db.parties.filter(function (p) { return p.type === 'WORKER' && p.id === 'p1'; })[0];
-    var acc = db.accounts.filter(function (a) { return !a.closed_at && !a.deleted_at; })[0];
+    if (q.project) proj = GZ.store.proj(q.project) || proj;
+    else if (q.proj) proj = db.projects.filter(function (p) { return p.name.indexOf(q.proj) === 0 || p.name === q.proj; })[0] || proj;
+    if (q.partyId) party = GZ.store.party(q.partyId) || party;
+    else if (q.party) party = db.parties.filter(function (p) { return p.name === q.party; })[0] || party;
     if (q.acct) {
       var a2 = db.accounts.filter(function (a) { return a.name === q.acct; })[0];
       if (a2) acc = a2;
-    } else if (type !== 'TRANSFER') {
-      var lastA = db.txns.filter(function (t) { return !t.deleted_at && t.account_id; })
-        .sort(function (a, b) { return a.occurred_on < b.occurred_on ? 1 : -1; })[0];
-      var a3 = lastA && GZ.store.acc(lastA.account_id);
-      if (a3 && !a3.closed_at) acc = a3;
     }
-    var to = db.accounts.filter(function (a) { return !a.closed_at && !a.deleted_at && a.id !== (acc || {}).id; })[0];
+    if (acc && to && to.id === acc.id) {
+      to = db.accounts.filter(function (a) { return !a.closed_at && !a.deleted_at && a.id !== acc.id; })[0] || null;
+    }
     draft = {
       type: type, catId: cat ? cat.id : null, projectId: proj ? proj.id : (q.project || null),
       partyId: party ? party.id : null, accountId: acc ? acc.id : 'a1', toAccountId: to ? to.id : 'a2',
-      date: q.date || today(), amountRaw: q.amt ? String(q.amt).replace(/,/g, '') : '',
-      note: q.note || '', settled: q.settled === '0' ? false : true,
+      date: q.date || dft.date, amountRaw: q.amt ? String(q.amt).replace(/,/g, '') : '',
+      note: q.note || '', settled: q.settled === '0' ? false : dft.settled,
       bill: q.bill || null, settlementId: q.settlement || null, attachments: [], count: 0, total: 0, flashUntil: 0, completed: false
     };
     if (!proj && q.project) draft.projectId = q.project;
+    /* P1-12：从流水复制为草稿——保留类型/分类/项目/对象/账户/备注，金额与日期清空 */
+    if (q.from) {
+      var src = GZ.store.txn(q.from);
+      if (src && !src.deleted_at) {
+        draft.type = src.type;
+        draft.catId = src.category_id || draft.catId;
+        draft.projectId = src.project_id || null;
+        draft.partyId = src.party_id || null;
+        draft.accountId = src.account_id || draft.accountId;
+        draft.toAccountId = src.to_account_id || draft.toAccountId;
+        draft.amountRaw = '';
+        draft.date = today();
+        draft.note = src.note || '';
+        draft.settled = src.settle_state === 'SETTLED';
+        draft.attachments = [];
+        draft.bill = src.settlement_id || null;
+        draft.settlementId = src.settlement_id || null;
+        draft.fromTxnId = src.id;
+      }
+    }
   }
 
   function amtCents() { return GZ.parseYuan(draft.amountRaw); }
@@ -84,14 +115,15 @@
             attachments: GZ.attList(tx), count: 0, total: 0, flashUntil: 0, editId: tx.id, completed: false
           };
         }
-      } else if (!draft || draft.completed || q.fresh === '1' || (wantType && draft.type !== wantType) || q.bill || q.amt ||
+      } else if (!draft || draft.completed || q.fresh === '1' || (!q.from && wantType && draft.type !== wantType) || q.bill || q.amt ||
+        (q.from && draft.fromTxnId !== q.from) ||
         (q.party && !draft.partyId) || (q.acct && !draft.accountId) || q.proj) {
         initDraft(q);
       }
       var db = GZ.store.get();
       var type = draft.type;
       var dir = type === 'INCOME' ? 'IN' : type === 'TRANSFER' ? 'TRANSFER' : 'OUT';
-      var cats = db.categories.filter(function (c) { return c.direction === dir && c.active; }).sort(function (a, b) { return a.sort - b.sort; });
+      var cats = recentCatOrder(db.categories.filter(function (c) { return c.direction === dir && c.active; }));
       var proj = GZ.store.proj(draft.projectId);
       var party = GZ.store.party(draft.partyId);
       var acc = GZ.store.acc(draft.accountId);
@@ -120,7 +152,7 @@
         '<span class="int ' + (type === 'INCOME' ? 'plus' : type === 'EXPENSE' ? 'minus' : '') + '" data-amt-int>0</span>' +
         '<span class="dec" data-amt-dec>.00</span><span class="caret" aria-hidden="true"></span>' +
         '<span class="ok-flash" aria-hidden="true">' + U.ic('check', 'ic--18') + '已记账</span></div>' +
-        '<div class="hint" data-hint>' + (billHint || ('保存后计入 ' + monthLabel + '流水，余额与本月结余实时更新')) + '</div></div>';
+        '<div class="hint" data-hint>' + (billHint || ('项目、对象、账户已按上次习惯填好 · 保存后计入 ' + monthLabel + '流水')) + '</div></div>';
 
       /* 分类 */
       if (type !== 'TRANSFER') {
@@ -280,7 +312,7 @@
           return false;
         }
         if (cents > 99999999999) { GZ.ui.toast('单笔金额不能超过 999,999,999.99', 'err'); return false; }
-        if (!draft.catId) { GZ.ui.toast('请选择分类', 'err'); return false; }
+        if (!draft.catId) { GZ.ui.toast('这个方向还没有可用分类，请先到「分类」里加一个', 'err'); return false; }
         if (!GZ.isRealDate(draft.date)) { GZ.ui.toast('发生日期无效，请重新选择', 'err'); return false; }
         if (draft.type === 'TRANSFER' && draft.accountId === draft.toAccountId) { GZ.ui.toast('转出与转入账户不能相同', 'err'); return false; }
         return true;
@@ -290,7 +322,7 @@
         if (!validate()) return;
         var cents = amtCents();
         var settled = draft.settled;
-        var due = settled ? draft.date : GZ.addDays(draft.date, 7);
+        var due = GZ.domain.entryDueDate(draft.type, settled, draft.date);
         var data = {
           type: draft.type, amount_cents: cents, occurred_on: draft.date, category_id: draft.catId,
           project_id: draft.type === 'TRANSFER' ? null : (draft.projectId || null),
@@ -307,10 +339,10 @@
           attachment_thumb: (draft.attachments[0] || {}).thumb || null,
           attachments: draft.attachments.slice(0, 9)
         };
-        /* 收入挂到节点款：取该项目最早未收满的节点 */
+        /* 收入挂到节点款：由领域层取该项目最早未收满的节点 */
         if (draft.type === 'INCOME' && draft.projectId) {
-          var node = GZ.domain.projectNodeViews(draft.projectId).filter(function (n) { return n.unreceived > 0; })[0];
-          if (node) data.project_node_id = node.id;
+          var nodeId = GZ.domain.entryNode(draft.projectId);
+          if (nodeId) data.project_node_id = nodeId;
         }
         if (draft.editId) {
           var eid = draft.editId;

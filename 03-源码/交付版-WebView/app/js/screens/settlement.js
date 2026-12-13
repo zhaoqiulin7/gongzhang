@@ -71,7 +71,7 @@
         /* GZ-RB-012c 文案随状态变化；回滚：恢复固定“已确认…”文案 */
         html += '<div class="locknote">' + (v.status === 'DRAFT'
           ? '草稿可继续「编辑」明细；确认后进入待付款，付款后金额不可改。'
-          : '已确认的结算单明细已锁定。要改金额或数量，先「撤销确认」；付款后金额不可改，只能作废重开。') + '</div>';
+          : '已确认的结算单明细已锁定。未付款可「撤销确认」再改；付款后金额不可改。') + '</div>';
       }
 
       html += '<div class="sec-hd"><div class="sec-t">付款记录<span class="n">' + v.pays.length + ' 笔</span></div>' +
@@ -114,7 +114,14 @@
 
   GZ.action('revoke-settlement', function (el) {
     var st = GZ.store.stl(el.getAttribute('data-arg'));
-    U.confirm({ title: '撤销确认？', desc: '撤销后结算单回到草稿，可修改明细；已付款流水保留。', ok: '撤销确认' }).then(function (ok) {
+    if (!st) return;
+    var v = GZ.domain.settlementView(st);
+    /* FIN-02：已有付款时撤销确认会让未付余额从成本与应付里消失；先禁止，红冲另做。 */
+    if (v.paid > 0) {
+      U.toast('已有付款，不能撤销确认；未付余额会从应付中消失', 'err');
+      return;
+    }
+    U.confirm({ title: '撤销确认？', desc: '撤销后结算单回到草稿，可修改明细；尚未付款，不影响余额与成本。', ok: '撤销确认' }).then(function (ok) {
       if (!ok) return;
       st.status = 'DRAFT';
       GZ.store.save(); U.toast('已撤销确认，回到草稿'); GZ.reload();

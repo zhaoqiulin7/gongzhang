@@ -17,6 +17,8 @@
       var stls = GZ.domain.settlementList(p.id);
       var unpaidAll = stls.reduce(function (s, t) { return s + t.unpaid; }, 0);
       var nodeUnreceived = nodes.reduce(function (s, n) { return s + n.unreceived; }, 0);
+      var thisYm = GZ.monthOf(GZ.store.today());
+      var monthDue = GZ.domain.projectMonthDue(p.id, thisYm);
       var txns = GZ.store.live().filter(function (t) { return t.project_id === p.id; })
         .sort(function (a, b) { return a.occurred_on < b.occurred_on ? 1 : -1; });
       var statusBadge = p.status === 'ACTIVE' ? U.badge('进行中', 'b-warn') :
@@ -43,6 +45,21 @@
         '<div class="hero-dates"><div><div class="k">开工日期</div><div class="v num">' + p.start_on + '</div></div>' +
         '<div><div class="k">合同工期</div><div class="v num">' + p.duration_days + ' 个工作日</div></div>' +
         '<div><div class="k">预计竣工</div><div class="v num">' + p.planned_end_on + '</div></div></div>' +
+        '</div></section>';
+
+      /* P1-21 本月该收该付：只做摘要，不改余额；按约定/开单月份归集 */
+      html += '<section class="card" style="margin-top:var(--s3)"><div class="card-bd" style="padding:var(--s3) var(--s4)">' +
+        '<div class="row"><span class="t12 b6">' + parseInt(thisYm.slice(5), 10) + ' 月该收 · 该付</span>' +
+        '<a class="t11 muted" href="#/project-nodes/' + p.id + '" style="margin-left:auto">节点款' + U.ic('chr-s', 'ic--14') + '</a></div>' +
+        '<div class="tiles" style="margin-top:var(--s2)">' +
+        '<div class="tile tile--in"><div class="tile-k">该收 ' + monthDue.receiveCount + ' 笔</div>' +
+        '<div class="tile-v num plus">' + GZ.yuan(monthDue.receive) + '</div></div>' +
+        '<div class="tile tile--out"><div class="tile-k">该付 ' + monthDue.payCount + ' 笔</div>' +
+        '<div class="tile-v num minus">' + GZ.yuan(monthDue.pay) + '</div></div>' +
+        '<div class="tile"><div class="tile-k">本月净额</div>' +
+        '<div class="tile-v num ' + (monthDue.net >= 0 ? 'plus' : 'minus') + '">' + (monthDue.net >= 0 ? '+' : '-') +
+        GZ.money(Math.abs(monthDue.net)) + '</div></div></div>' +
+        '<p class="t11 muted" style="margin-top:8px;line-height:1.7">该收含本月到期节点未收与未结清收入；该付含本月开出未付结算单与到期未结清支出。与余额（已收已付）分开看。</p>' +
         '</div></section>';
 
       /* 1 损益看板 */

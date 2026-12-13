@@ -16,7 +16,7 @@ const routes = [
   'categories', 'trades', 'pickers/project', 'project-nodes/pj1', 'cloud', 'cloud-restore',
   'export', 'snapshots', 'trash', 'diagnostics', 'settings/display', 'login', 'unlock',
   'about', 'search?q=保利', 'project-margin/pj1', 'project-budget/pj1',
-  'processes', 'process-items/pr1', 'memo', 'memo-form'
+  'processes', 'process-items/pr1', 'memo', 'memo-form', 'reminder-help'
 ];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));

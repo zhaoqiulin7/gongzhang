@@ -331,7 +331,15 @@
         processes: GZ.clone(processes),
         costTemplates: GZ.clone(costTemplates),
         txns: GZ.clone(txns),
-        memos: [],
+        /* P1-17：种子补 2 条现场记事，首装即可看到「事」与「账」的分工；不改任何金额 */
+        memos: [
+          { id: 'memo1', text: '周三前把 3 层卫生间防水做完', status: 'OPEN', done_at: null,
+            project_id: 'pj1', remind_ms: Date.parse(a + 'T17:00:00'), txn_id: null,
+            created_at: a + 'T08:30:00.000Z', updated_at: a + 'T08:30:00.000Z', deleted_at: null },
+          { id: 'memo2', text: '提醒王师傅补交 2 张瓷砖收据', status: 'OPEN', done_at: null,
+            project_id: 'pj1', remind_ms: null, txn_id: null,
+            created_at: a + 'T08:35:00.000Z', updated_at: a + 'T08:35:00.000Z', deleted_at: null }
+        ],
         settlements: GZ.clone(settlements),
         settlementLines: GZ.clone(settlementLines),
         priceBooks: GZ.clone(priceBooks),

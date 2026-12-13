@@ -83,9 +83,15 @@ eq(st.unpaid, 1924660, '待付 19,246.60');
 eq(st.lines.reduce((s, l) => s + l.amount_cents, 0), 2347415, '逐行合计 = 单据合计');
 
 console.log('6. 对账与待办');
-eq(D.reconTotals().payable, 2055000, '往来应付 20,550');
-eq(D.reconTotals().receivable, 0, '往来应收 0（节点款不在往来口径）');
-eq(D.partyRows().length, 4, '未结单位 4 家');
+const rt0 = D.reconTotals();
+eq(rt0.txnPayable, 2055000, '未结清流水应付 20,550');
+eq(rt0.billPayable, 1924660, '未付结算单并入应付 19,246.60');
+eq(rt0.payable, 3979660, '对账应付 = 流水 + 结算单');
+eq(rt0.nodeReceivable, 48700000, '到期节点应收 487,000');
+eq(rt0.nodeFuture, 26700000, '未到期节点单列 267,000，不计应收');
+eq(rt0.receivable, 48700000, '对账应收含到期节点');
+eq(D.partyRows().length, 5, '未结单位 5 家（含仅有结算单的泥工师傅）');
+eq(D.partyRows().filter(g => g.bills.length).length, 1, '结算单进入单位分组');
 const todos = D.todos();
 eq(todos.length, 7, '待办 7 项');
 eq(todos[0].key, 't18', '待确认置顶');
@@ -142,7 +148,7 @@ console.log('12. 现金口径：未结清不计支出');
 S.insertTxn({ id: 't_cash', type: 'EXPENSE', amount_cents: 100000, occurred_on: '2025-05-18', category_id: 'co1', account_id: 'a1', settle_state: 'UNSETTLED', counted_in_balance: 1 });
 eq(D.monthSummary('2025-05').expense, 3602415, '未结清不进月支出');
 eq(D.available(), 18027585, '未结清不减余额');
-eq(D.reconTotals().payable, 2155000, '未结清进对账应付');
+eq(D.reconTotals().payable, 2155000, '未结清进对账应付（结算单已在上一步付清）');
 S.updateTxn('t_cash', { settle_state: 'SETTLED', settled_on: '2025-05-18' });
 eq(D.monthSummary('2025-05').expense, 3702415, '结清后才进支出');
 S.softDeleteTxn('t_cash');
@@ -348,9 +354,15 @@ console.log('\nGZ-RB-029 流水三视图取数（全年 / 月 / 日期范围）'
 
   const pj1May = D.monthAgg('2025-05', 'pj1');
   eq(pj1May.income, 4200000, '项目口径 5 月收入 42,000');
-  eq(pj1May.expense, 2667755, '项目口径 5 月支出 26,677.55（含未结清）');
-  eq(pj1May.count, 6, '项目口径 5 月 6 笔');
+  eq(pj1May.expense, 1357755, 'FIN-05：项目口径 5 月支出 13,577.55（现金口径）');
+  eq(pj1May.count, 4, '项目口径 5 月 4 笔（不含 2 笔未结清）');
   eq(D.monthAgg('2025-05').expense, ms.expense, '不指定项目时退回现金口径');
+  eq(D.rangeSummary('2025-05-01', '2025-05-31', 'pj1').expense, 1357755, '范围汇总项目筛选同样走现金口径');
+
+  const due = D.projectMonthDue('pj1', '2025-05');
+  eq(due.receive, 16700000, '本月该收 = 到期节点未收 167,000');
+  eq(due.pay, 1595000, '本月该付 = 到期未结清支出 15,950');
+  eq(due.receiveCount, 2, '该收 2 笔');
 
   /* 全年 12 个月：只有 1–5 月有记录，6–12 月为 0 */
   let activeMonths = 0, yearCount = 0;
@@ -368,6 +380,33 @@ console.log('\nGZ-RB-029 流水三视图取数（全年 / 月 / 日期范围）'
   eq(nav.maxYM, S.today().slice(0, 7), '导航上界至少覆盖当月');
   S.get().meta.ledger_start = '2026-07-01';
   eq(D.txnMonthRange().minYM, '2025-01', '账本建立日不封锁历史流水');
+}
+
+console.log('\n7. 记一笔默认值（专业字段由后端推导）');
+{
+  const dft = D.entryDefaults('expense');
+  eq(dft.type, 'EXPENSE', '默认类型为支出');
+  eq(dft.category.direction, 'OUT', '默认分类属于支出方向');
+  assert.ok(dft.project && dft.project.id, '默认带出归属项目');
+  assert.ok(dft.party && dft.party.id, '默认带出往来对象');
+  assert.ok(dft.account && dft.account.id, '默认带出结算账户');
+  eq(dft.date, S.today(), '发生日期默认为今天');
+  eq(dft.settled, true, '往来款默认已结清');
+  assert.ok(dft.toAccount && dft.toAccount.id !== dft.account.id, '调账备选账户与结算账户不同');
+
+  const inc = D.entryDefaults('income');
+  eq(inc.category.direction, 'IN', '收入默认分类属于收入方向');
+  assert.ok(inc.party && inc.party.type === 'OWNER', '收入默认带出业主');
+
+  const tr = D.entryDefaults('transfer');
+  eq(tr.category.direction, 'TRANSFER', '账户调账默认分类属于调账方向');
+  assert.ok(tr.toAccount && tr.toAccount.id !== tr.account.id, '调账默认转出与转入不同');
+
+  eq(D.entryDueDate('EXPENSE', false, '2025-05-18'), '2025-05-25', '未结清默认 7 天后到期');
+  eq(D.entryDueDate('EXPENSE', true, '2025-05-18'), '2025-05-18', '已结清记当天到期');
+  eq(D.entryDueDate('TRANSFER', false, '2025-05-18'), '2025-05-18', '调账不产生到期日');
+  assert.ok(D.entryNode('pj1'), '收入自动挂到未收满节点');
+  eq(D.entryNode(null), null, '无项目时不挂节点');
 }
 
 console.log('\n全部通过：' + pass + ' 项');

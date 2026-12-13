@@ -89,6 +89,11 @@
       location.replace('#/unlock');
       return;
     }
+    /* 云备份入口隐藏（本期不接后端，也不再提供空页）；旧深链统一回数据与备份 */
+    if (ctx.path === 'cloud' || ctx.path === 'cloud-restore') {
+      location.replace('#/data-hub');
+      return;
+    }
     var name = ctx.seg[0] || 'home';
     var def = GZ.screens[name] || GZ.screens.home;
     if (!GZ.screens[name]) { ctx.seg = ['home']; name = 'home'; }
@@ -179,16 +184,17 @@
     GZ.scheduleTodoNotify();
   };
 
-  /* GZ-RB-045：待办数量变化后（含新增流水/结清）延迟上报，原生按「日期+数量」去重 */
+  /* GZ-RB-045：待办数量变化后立即上报；失败按 600ms 退避重试一次。
+     原生仍按「日期+数量」去重，重复上报不会重复打扰。 */
   var _todoPushTimer = null;
   GZ.pushTodoNotify = function () {
     try {
-      if (!window.AndroidBridge || !AndroidBridge.todoNotifyPush) return;
-      if (!GZ.domain || !GZ.store) return;
+      if (!window.AndroidBridge || !AndroidBridge.todoNotifyPush) return true;
+      if (!GZ.domain || !GZ.store) return true;
       var todos = GZ.domain.todos();
       if (!todos.length) {
         window.AndroidBridge.todoNotifyPush(JSON.stringify({ count: 0, title: '今日待办', summary: '' }));
-        return;
+        return true;
       }
       var by = {};
       todos.forEach(function (t) { var k = t.badge || '待办'; by[k] = (by[k] || 0) + 1; });
@@ -199,11 +205,15 @@
         title: '今日待办',
         summary: parts.join(' · ') + (titles ? '；' + titles : '')
       }));
-    } catch (e) {}
+      return true;
+    } catch (e) { return false; }
   };
   GZ.scheduleTodoNotify = function () {
     clearTimeout(_todoPushTimer);
-    _todoPushTimer = setTimeout(GZ.pushTodoNotify, 1200);
+    /* 渲染完成即报；桥未就绪或调用异常时 600ms 后重试一次 */
+    if (!GZ.pushTodoNotify()) {
+      _todoPushTimer = setTimeout(function () { GZ.pushTodoNotify(); }, 600);
+    }
   };
 
   window.addEventListener('hashchange', function () {

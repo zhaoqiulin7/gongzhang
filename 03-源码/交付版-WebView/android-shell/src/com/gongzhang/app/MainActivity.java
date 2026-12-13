@@ -846,6 +846,25 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* P1-16：提醒白名单步骤页的「打开系统设置」。各 ROM 没有统一的白名单页，
+           这里只保证进到本应用的系统详情页；进不去再退到系统设置首页。 */
+        @JavascriptInterface
+        public void openAppSettings() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Exception e) {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_SETTINGS));
+                        } catch (Exception ignored) {}
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public String appVersion() {
             try {

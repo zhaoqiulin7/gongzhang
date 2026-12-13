@@ -154,7 +154,7 @@
         row('#/trash', 'e-clear', '回收站（30 天）', '已删除流水可恢复或彻底删除', trash + ' 笔') +
         row('#/diagnostics', 'check-circle', '存储自检', '完整性、介质、快照与回退原因', '') +
         '</section>' +
-        '<p class="t11 muted" style="text-align:center;padding:var(--s4) var(--s5);line-height:1.8">云备份尚未开通，换机请用导出/导入；<br>导出文件由你自己保管，应用不会上传。</p>' +
+        '<p class="t11 muted" style="text-align:center;padding:var(--s4) var(--s5);line-height:1.8">换机请用「导出 / 导入备份」；<br>导出文件由你自己保管，应用不会上传。</p>' +
         '</main>';
       return { html: html, title: '数据与备份' };
     }
@@ -186,7 +186,12 @@
           return '<a href="javascript:void 0" data-act="set-todo-hour" data-arg="' + (h * 60) + '" class="' +
             (tn.minutes === h * 60 ? 'on' : '') + '">' + h + ':00</a>';
         }).join('') + '</div></div>' +
-        '<p class="t11 muted" style="padding:2px var(--s4) var(--s3);line-height:1.7">Android 13 及以上首次开启会请求通知权限；拒绝后可在系统设置重新允许。小米 / 红米需允许自启动并关闭省电限制，否则后台提醒可能被拦。通知数量取自最近一次打开应用时的统计。</p>' +
+        '<a class="prow" href="#/reminder-help" style="border-top:1px solid var(--line-soft)">' +
+        '<span class="pi pi--warn">' + U.ic('bell', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">提醒没响？按机型开白名单</div>' +
+        '<div class="pr-s">自启动、省电策略、通知权限，按步骤设置一次</div></div>' +
+        U.ic('chr-s', 'ic--16') + '</a>' +
+        '<p class="t11 muted" style="padding:2px var(--s4) var(--s3);line-height:1.7">Android 13 及以上首次开启会请求通知权限；拒绝后可在系统设置重新允许。通知数量在每次打开应用或处理待办后即时更新。</p>' +
         '</div></main>';
       return { html: html, title: '显示与提醒' };
     }

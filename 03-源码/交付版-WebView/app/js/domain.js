@@ -100,14 +100,15 @@
     return { minYM: min, maxYM: max };
   };
 
-  /* 单月汇总：不指定项目 → 现金口径（与首页本月收支一致）；
-     指定项目 → 项目口径（counted，含未结清，沿用 GZ-RB-010 的项目流水汇总规则）。 */
+  /* 单月汇总：全局与项目筛选统一现金口径（FIN-05）。
+     指定项目时不再混入未结清，避免同页切换筛选后总额漂移；
+     权责口径如需展示，必须由界面显式开关并标注「含应付/应收」。 */
   D.monthAgg = function (ym, projId) {
     if (!projId) return D.monthSummary(ym);
     var income = 0, expense = 0, count = 0;
     GZ.store.live().forEach(function (t) {
       if (t.project_id !== projId || !t.occurred_on || t.occurred_on.slice(0, 7) !== ym) return;
-      if (t.type === 'TRANSFER' || t.counted_in_balance === 0) return;
+      if (t.type === 'TRANSFER' || !cash(t)) return;
       if (t.type === 'INCOME') income += t.amount_cents;
       else if (t.type === 'EXPENSE') expense += t.amount_cents;
       count++;
@@ -115,7 +116,7 @@
     return { ym: ym, income: income, expense: expense, net: income - expense, count: count };
   };
 
-  /* 按日期范围的收支汇总，口径规则同 monthAgg（不指定项目走现金口径） */
+  /* 按日期范围的收支汇总：与 monthAgg 一致，项目筛选同样走现金口径 */
   D.rangeSummary = function (from, to, projId) {
     var f = String(from || ''), t2 = String(to || '');
     var income = 0, expense = 0, count = 0;
@@ -123,13 +124,7 @@
       if (!t || !t.occurred_on) return;
       if (f && t.occurred_on < f) return;
       if (t2 && t.occurred_on > t2) return;
-      if (projId) {
-        if (t.project_id !== projId) return;
-        if (t.type === 'TRANSFER' || t.counted_in_balance === 0) return;
-        if (t.type === 'INCOME') { income += t.amount_cents; count++; }
-        else if (t.type === 'EXPENSE') { expense += t.amount_cents; count++; }
-        return;
-      }
+      if (projId && t.project_id !== projId) return;
       if (!cash(t)) return;
       if (t.type === 'INCOME') { income += t.amount_cents; count++; }
       else if (t.type === 'EXPENSE') { expense += t.amount_cents; count++; }
@@ -694,23 +689,88 @@
 
   D.partyRows = function () {
     var map = {};
+    function slot(pid) {
+      if (!pid) return null;
+      return map[pid] = map[pid] || { party: GZ.store.party(pid), payable: 0, receivable: 0, rows: [], bills: [], earliest: null };
+    }
     D.unsettled().forEach(function (t) {
-      if (!t.party_id) return;
-      var m = map[t.party_id] = map[t.party_id] || { party: GZ.store.party(t.party_id), payable: 0, receivable: 0, rows: [], earliest: null };
+      var m = slot(t.party_id);
+      if (!m) return;
       if (t.type === 'EXPENSE') m.payable += t.amount_cents; else m.receivable += t.amount_cents;
       m.rows.push(t);
       if (!m.earliest || (t.due_on && t.due_on < m.earliest)) m.earliest = t.due_on;
     });
+    /* FIN-01：未付结算单并入应付与单位分组，避免「待办有、对账没有」 */
+    D.settlementList().forEach(function (s) {
+      if (s.status2 !== 'CONFIRMED' || s.unpaid <= 0) return;
+      var m = slot(s.party_id);
+      if (!m) return;
+      m.payable += s.unpaid;
+      m.bills.push(s);
+      if (!m.earliest || (s.issued_on && s.issued_on < m.earliest)) m.earliest = s.issued_on;
+    });
     return Object.keys(map).map(function (k) { return map[k]; })
+      .filter(function (g) { return g.party; })
       .sort(function (a, b) { return (b.payable + b.receivable) - (a.payable + a.receivable); });
   };
 
+  /* FIN-01：对账总览 = 未结清流水 + 未付结算单 + 到期节点应收。
+     节点未到期金额单独返回 nodeFuture，不计入「应收」，避免把未来款当欠款催。 */
   D.reconTotals = function () {
     var payable = 0, receivable = 0;
+    var billPayable = 0, billCount = 0, nodeReceivable = 0, nodeFuture = 0, nodeCount = 0;
     D.unsettled().forEach(function (t) {
       if (t.type === 'EXPENSE') payable += t.amount_cents; else receivable += t.amount_cents;
     });
-    return { payable: payable, receivable: receivable, net: payable - receivable };
+    D.settlementList().forEach(function (s) {
+      if (s.status2 === 'CONFIRMED' && s.unpaid > 0) { billPayable += s.unpaid; billCount++; }
+    });
+    var today = GZ.store.today();
+    var recMap = nodeReceivedIndex();
+    (GZ.store.get().nodes || []).forEach(function (n) {
+      if (!n || !n.project_id) return;
+      var p = GZ.store.proj(n.project_id);
+      if (!p || p.deleted_at) return;
+      var v = D.nodeView(n, recMap);
+      if (v.unreceived <= 0) return;
+      var due = n.state === 'DONE' || (n.due_on && n.due_on <= today);
+      if (due) { nodeReceivable += v.unreceived; nodeCount++; }
+      else nodeFuture += v.unreceived;
+    });
+    return {
+      payable: payable + billPayable, receivable: receivable + nodeReceivable,
+      net: (payable + billPayable) - (receivable + nodeReceivable),
+      txnPayable: payable, txnReceivable: receivable,
+      billPayable: billPayable, billCount: billCount,
+      nodeReceivable: nodeReceivable, nodeFuture: nodeFuture, nodeCount: nodeCount
+    };
+  };
+
+  /* 「本月该收该付」：按约定月份归集，不改变余额；用于项目详情摘要条。
+     应收 = 本月到期节点未收 + 本月到期未结清收入；
+     应付 = 本月开出的已确认未付结算单 + 本月到期未结清支出。 */
+  D.projectMonthDue = function (pjId, ym) {
+    var mk = String(ym || GZ.store.today().slice(0, 7));
+    var receive = 0, pay = 0, receiveCount = 0, payCount = 0;
+    D.unsettled().forEach(function (t) {
+      if (t.project_id !== pjId) return;
+      if (String(t.due_on || t.occurred_on || '').slice(0, 7) !== mk) return;
+      if (t.type === 'INCOME') { receive += t.amount_cents; receiveCount++; }
+      else if (t.type === 'EXPENSE') { pay += t.amount_cents; payCount++; }
+    });
+    var recMap = nodeReceivedIndex();
+    D.projectNodes(pjId).forEach(function (n) {
+      var v = D.nodeView(n, recMap);
+      if (v.unreceived <= 0) return;
+      if (String(n.due_on || '').slice(0, 7) !== mk) return;
+      receive += v.unreceived; receiveCount++;
+    });
+    D.settlementList(pjId).forEach(function (s) {
+      if (s.status2 !== 'CONFIRMED' || s.unpaid <= 0) return;
+      if (String(s.issued_on || '').slice(0, 7) !== mk) return;
+      pay += s.unpaid; payCount++;
+    });
+    return { ym: mk, receive: receive, pay: pay, net: receive - pay, receiveCount: receiveCount, payCount: payCount };
   };
 
   function projName(p) {
@@ -815,6 +875,68 @@
       o.count++; o.sum += t.amount_cents;
     });
     return m;
+  };
+
+  /* ---------- 录入默认值（专业字段由后端推导） ----------
+     使用者多为非财务人员：界面只要求金额与分类，项目 / 往来对象 / 账户 / 日期 /
+     结清状态都沿用最近一次习惯或安全默认值；用户可改，但不需要懂口径。 */
+  D.entryDefaults = function (type) {
+    type = (type || 'EXPENSE').toUpperCase();
+    if (type !== 'INCOME' && type !== 'TRANSFER') type = 'EXPENSE';
+    var db = GZ.store.get();
+    var dir = type === 'INCOME' ? 'IN' : type === 'TRANSFER' ? 'TRANSFER' : 'OUT';
+    var cat = (db.categories || []).filter(function (c) {
+      return c.active !== false && c.direction === dir;
+    })[0] || null;
+    var live = GZ.store.live();
+    var lastProjectTxn = null, lastAccountTxn = null;
+    for (var i = 0; i < live.length; i++) {
+      var t = live[i];
+      if (t.project_id && (!lastProjectTxn || t.occurred_on > lastProjectTxn.occurred_on)) lastProjectTxn = t;
+      if (t.account_id && (!lastAccountTxn || t.occurred_on > lastAccountTxn.occurred_on)) lastAccountTxn = t;
+    }
+    var project = null, account = null, party = null;
+    if (type !== 'TRANSFER') {
+      project = GZ.store.proj(lastProjectTxn && lastProjectTxn.project_id) ||
+        (db.projects || []).filter(function (p) { return p.status === 'ACTIVE'; })[0] || null;
+      account = GZ.store.acc(lastAccountTxn && lastAccountTxn.account_id);
+      if (account && (account.closed_at || account.deleted_at)) account = null;
+      if (!account) account = (db.accounts || []).filter(function (a) {
+        return !a.closed_at && !a.deleted_at;
+      })[0] || null;
+    } else {
+      account = (db.accounts || []).filter(function (a) {
+        return !a.closed_at && !a.deleted_at;
+      })[0] || null;
+    }
+    if (type === 'INCOME') {
+      party = (db.parties || []).filter(function (p) { return p.type === 'OWNER'; })[0] || null;
+    } else if (type === 'EXPENSE') {
+      party = (db.parties || []).filter(function (p) { return p.type === 'WORKER' && p.id === 'p1'; })[0] ||
+        (db.parties || []).filter(function (p) { return p.type === 'WORKER'; })[0] || null;
+    }
+    var toAccount = (db.accounts || []).filter(function (a) {
+      return !a.closed_at && !a.deleted_at && a.id !== (account || {}).id;
+    })[0] || null;
+    return {
+      type: type,
+      category: cat, project: project, party: party, account: account, toAccount: toAccount,
+      date: GZ.store.today(),
+      settled: true
+    };
+  };
+
+  /* 未结清款的约定结算日：界面不要求用户填，默认 7 天后；已结清 / 调账记当天 */
+  D.entryDueDate = function (type, settled, date) {
+    if (type === 'TRANSFER' || settled) return date;
+    return GZ.addDays(date, 7);
+  };
+
+  /* 收入自动挂到该项目最早未收满的节点，避免用户理解「节点款」规则 */
+  D.entryNode = function (projectId) {
+    if (!projectId) return null;
+    var node = D.projectNodeViews(projectId).filter(function (n) { return n.unreceived > 0; })[0];
+    return node ? node.id : null;
   };
 
   /* ---------- 其它展示口径 ---------- */

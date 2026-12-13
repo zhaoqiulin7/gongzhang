@@ -45,14 +45,15 @@ function eq(a, b, label) { assert.strictEqual(a, b, label); pass++; console.log(
 console.log('现场记事与账目关联');
 const db = GZ.store.get();
 ok(Array.isArray(db.memos), '新装账本含 memos 集合');
-eq(db.memos.length, 0, '新装账本无示例记事');
+const seedMemos = db.memos.length;
+eq(seedMemos, 2, '新装账本含 2 条示例记事（P1-17）');
 
 const baseOut = D.monthSummary('2025-05').expense;
 const baseCount = db.txns.length;
 
 const m1 = GZ.memo.insert({ text: '3#楼西侧缺 12 个扣件，通知材料员下午补', project_id: 'pj1', remind_ms: Date.now() + 3600000 });
 eq(GZ.memo.get(m1.id).text, '3#楼西侧缺 12 个扣件，通知材料员下午补', '记事写入成功');
-eq(GZ.memo.openCount(), 1, '打开状态计数为 1');
+eq(GZ.memo.openCount(), seedMemos + 1, '打开状态计数在示例记事基础上 +1');
 eq(D.monthSummary('2025-05').expense, baseOut, '记事本身不改变账本月支出');
 eq(db.txns.length, baseCount, '记事本身不新增流水');
 
@@ -70,15 +71,15 @@ eq(db.txns.length, baseCount + 1, '关联账目只生成一条流水');
 
 GZ.memo.setDone(m1.id, true);
 eq(GZ.memo.get(m1.id).status, 'DONE', '记事可标记完成');
-eq(GZ.memo.openCount(), 0, '完成后不再计入待办');
+eq(GZ.memo.openCount(), seedMemos, '完成后回到示例记事数量');
 GZ.memo.setDone(m1.id, false);
-eq(GZ.memo.openCount(), 1, '可重新打开');
+eq(GZ.memo.openCount(), seedMemos + 1, '可重新打开');
 
 const built = GZ.backup.build(db, '1.24.0');
-eq(built.manifest.row_counts.memos, 1, '备份清单含记事条数');
+eq(built.manifest.row_counts.memos, seedMemos + 1, '备份清单含记事条数');
 const payload = JSON.parse(built.payload);
-eq(payload.memos.length, 1, '备份 payload 含记事');
-eq(GZ.backup.validate({ manifest: built.manifest, payload: built.payload }).memos.length, 1, '合法备份通过校验');
+eq(payload.memos.length, seedMemos + 1, '备份 payload 含记事');
+eq(GZ.backup.validate({ manifest: built.manifest, payload: built.payload }).memos.length, seedMemos + 1, '合法备份通过校验');
 ok(Array.isArray(GZ.backup.normalize({}).memos), '旧备份导入补齐 memos 空数组');
 
 const oldSnap = { txns: db.txns, projects: db.projects, accounts: db.accounts, parties: db.parties, categories: db.categories };
