@@ -88,14 +88,6 @@ public final class MemoNotify {
         }
     }
 
-    /** 发一条测试提醒：让用户自己确认「通知 + 声音」在当前机型上是否真的会响。 */
-    static boolean showTest(Context c) {
-        if (!canNotify(c)) return false;
-        String id = "memo-test-" + System.currentTimeMillis();
-        show(c, id, "这是一条测试提醒：如果看到通知并听到提示音，说明到点提醒可用", "");
-        return true;
-    }
-
     static void show(Context c, String id, String text, String project) {
         if (!canNotify(c)) {
             android.util.Log.w("GZMemo", "notify skipped: no POST_NOTIFICATIONS / notifications disabled");

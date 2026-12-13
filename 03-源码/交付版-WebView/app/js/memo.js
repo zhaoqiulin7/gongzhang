@@ -132,22 +132,12 @@
      这里把状态暴露给界面，让记事页可以直说原因并给一键去开启。 */
   M.notifyState = function () {
     var b = bridge();
-    var st = { native: false, ok: false, exact: true, canTest: false, canFix: false };
+    var st = { native: false, ok: false, canFix: false };
     if (!b || !b.memoAlarmSet) return st;
     st.native = true;
     try { if (b.memoNotifyOk) st.ok = !!b.memoNotifyOk(); else st.ok = true; } catch (e) { st.ok = false; }
-    try { if (b.memoExactAlarmOk) st.exact = !!b.memoExactAlarmOk(); } catch (e) {}
-    st.canTest = !!b.memoNotifyTest;
     st.canFix = !!(b.openNotifySettings || b.openAppSettings);
-    st.guardSupported = !!b.memoGuardGet;
-    st.guard = true;
-    if (b.memoGuardGet) { try { st.guard = !!b.memoGuardGet(); } catch (e) { st.guard = true; } }
     return st;
-  };
-  M.testNotify = function () {
-    var b = bridge();
-    if (!b || !b.memoNotifyTest) return false;
-    try { return !!b.memoNotifyTest(); } catch (e) { return false; }
   };
   /* 提醒守护（常驻通知）开着时，增删改记事都让原生刷新「下一条」文案 */
   M.refreshGuard = function () {

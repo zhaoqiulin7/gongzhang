@@ -209,23 +209,6 @@ public class MainActivity extends Activity {
         }
         web.loadUrl("file:///android_asset/app/index.html");
         openRouteFromIntent(getIntent());
-        requestNotifyOnce();
-    }
-
-    /* Android 13+ 通知权限默认不授予：首次启动就向系统申请一次，
-       否则到点提醒与常驻守护都会被系统静默丢掉。只问一次，拒绝后可去设置里开。 */
-    private void requestNotifyOnce() {
-        if (Build.VERSION.SDK_INT < 33 || TodoNotify.hasPermission(this)) return;
-        SharedPreferences sp = getSharedPreferences("gz_flags", MODE_PRIVATE);
-        if (sp.getBoolean("notifyAsked", false)) return;
-        sp.edit().putBoolean("notifyAsked", true).apply();
-        try {
-            runOnUiThread(new Runnable() {
-                @Override public void run() {
-                    requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, REQ_NOTIFY_PERM);
-                }
-            });
-        } catch (Exception ignored) {}
     }
 
     private void openRouteFromIntent(Intent intent) {
@@ -889,11 +872,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean memoNotifyOk() {
             try { return MemoNotify.canNotify(MainActivity.this); } catch (Exception e) { return false; }
-        }
-
-        @JavascriptInterface
-        public boolean memoNotifyTest() {
-            try { return MemoNotify.showTest(MainActivity.this); } catch (Exception e) { return false; }
         }
 
         /* 通知被关掉时直接跳到本应用的通知设置页（各 ROM 的深层页面不一，失败退到应用详情） */

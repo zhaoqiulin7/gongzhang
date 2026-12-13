@@ -1010,5 +1010,3 @@ html[data-native] .lk-top{padding-top:12px}
 .memo-ring{margin-top:12px;padding:12px 14px;border-radius:var(--r-sm);background:var(--warn-50);
   border:1px solid var(--warn-100);font-size:var(--t-14);font-weight:700;line-height:1.6;
   color:var(--ink);text-align:left;word-break:break-word}
-.notify-steps{margin:12px 0 0;padding-left:18px;text-align:left;font-size:var(--t-12);
-  color:var(--ink-2);line-height:1.9}

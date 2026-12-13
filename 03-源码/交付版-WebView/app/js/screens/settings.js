@@ -62,7 +62,7 @@
         '<div class="b"><div class="t">通知权限</div><div class="s">已允许 · 「事项提醒」「今日待办」两个渠道都在用</div></div>' +
         '<span class="badge b-ok">已允许</span></div>';
     }
-    return '<a class="sw" href="javascript:void 0" data-act="memo-notify-fix" style="text-decoration:none">' +
+    return '<a class="sw" href="javascript:void 0" data-act="open-notify-settings" style="text-decoration:none">' +
       '<span class="icb icb--warn">' + U.ic('bell', 'ic--18') + '</span>' +
       '<div class="b"><div class="t">通知权限未开启</div><div class="s">到点不会有系统通知，点这里按步骤开启</div></div>' +
       '<span class="badge b-accent">未允许</span></a>';
@@ -78,6 +78,11 @@
       '有未到点提醒时常驻一条静音通知，息屏 / 清理后台后更不容易被系统清掉',
       'toggle-memo-guard', on);
   }
+
+  /* 权限被关时只做一件事：打开系统通知设置，不弹自定义引导、不在别处反复提示 */
+  GZ.action('open-notify-settings', function () {
+    if (!GZ.memo.openNotifySettings()) U.toast('请到系统设置 → 应用 → 工账 → 通知里允许', 'err');
+  });
 
   GZ.action('toggle-memo-guard', function (el) {
     var br = window.AndroidBridge;

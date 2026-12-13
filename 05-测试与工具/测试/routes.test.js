@@ -564,7 +564,26 @@ function getJSON(p) {
   if (!memoOk) failed++;
   console.log((memoOk ? 'PASS' : 'FAIL') + '  memo-remind-inapp       ' + JSON.stringify(memoV));
 
+  // 行为断言：事项页不再常驻通知权限提示（只在打开提醒/保存时弹系统框）
+  const noNag = await send('Runtime.evaluate', {
+    expression: `(function(){
+      var m=GZ.memo.insert({text:'不常驻提示验证', remind_ms:Date.now()+3600000});
+      GZ.go('memo/'+m.id, true);
+      return new Promise(function(res){ setTimeout(function(){
+        var t=document.body.textContent||'';
+        var bad=/系统通知未开启|系统通知被关闭|通知已开启|精确提醒未授权|测试提醒|提醒守护未开/.test(t);
+        GZ.memo.remove(m.id);
+        res({detailNag:bad});
+      }, 260); });
+    })()`,
+    awaitPromise: true, returnByValue: true
+  });
+  const noNagV = noNag.result.value || {};
+  const noNagOk = noNagV.detailNag === false;
+  if (!noNagOk) failed++;
+  console.log((noNagOk ? 'PASS' : 'FAIL') + '  memo-no-permission-nag  ' + JSON.stringify(noNagV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 36 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 37 项行为'));
   process.exit(failed ? 1 : 0);
 })();
