@@ -16,7 +16,7 @@ const routes = [
   'categories', 'trades', 'pickers/project', 'project-nodes/pj1', 'cloud', 'cloud-restore',
   'export', 'snapshots', 'trash', 'diagnostics', 'settings/display', 'login', 'unlock',
   'about', 'search?q=保利', 'project-margin/pj1', 'project-budget/pj1',
-  'processes', 'process-items/pr1', 'memo', 'memo-form', 'reminder-help', 'settlement-io'
+  'processes', 'process-items/pr1', 'memo', 'memo-form', 'reminder-help', 'settlement-io', 'settlements'
 ];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -583,7 +583,73 @@ function getJSON(p) {
   if (!noNagOk) failed++;
   console.log((noNagOk ? 'PASS' : 'FAIL') + '  memo-no-permission-nag  ' + JSON.stringify(noNagV));
 
+  // 行为断言：对账页标签旁有结算单直达按钮
+  await send('Runtime.evaluate', { expression: `GZ.go('recon', true)` });
+  await sleep(250);
+  const stlEntry = await send('Runtime.evaluate', {
+    expression: `(function(){
+      var a=document.querySelector('.rc-segrow a.rc-shortcut');
+      var seg=document.querySelector('.rc-segrow .seg');
+      return {has:!!a,href:a?a.getAttribute('href'):'',label:a?a.textContent.trim():'',sameRow:!!(a&&seg&&Math.abs(a.getBoundingClientRect().top-seg.getBoundingClientRect().top)<4)};
+    })()`,
+    returnByValue: true
+  });
+  const stlEntryV = stlEntry.result.value || {};
+  const stlEntryOk = stlEntryV.has && stlEntryV.href === '#/settlements' && stlEntryV.label.indexOf('结算单') >= 0 && stlEntryV.sameRow;
+  if (!stlEntryOk) failed++;
+  console.log((stlEntryOk ? 'PASS' : 'FAIL') + '  settlements-entry       ' + JSON.stringify(stlEntryV));
+
+  // 行为断言：结算单列表的数量与三种筛选（项目 / 工人 / 状态）
+  const stlList = await send('Runtime.evaluate', {
+    expression: `(function(){
+      var db=GZ.store.get();
+      var sup=db.parties.filter(function(p){return !p.deleted_at&&p.type==='SUPPLIER';})[0];
+      var pj2=db.projects.filter(function(p){return !p.deleted_at;})[1];
+      var extraLines=[];
+      if(sup&&pj2){
+        db.settlements.push({id:'test-sup',project_id:pj2.id,party_id:sup.id,title:'结算单',subtotal_cents:200000,adjustment_cents:0,total_cents:200000,status:'DRAFT',issued_on:'2026-12-12',note:'测试',deleted_at:null,serial_no:'JS-TEST-SUP'});
+        db.settlementLines.push({id:'test-sup-l1',settlement_id:'test-sup',seq:1,zone:'现场',name:'材料',unit:'项',qty_milli:1000,unit_price_cents:200000,amount_cents:200000,note:'',visible:true,price_item_id:null});
+        db.txns.push({id:'test-sup-pay',type:'EXPENSE',amount_cents:200000,occurred_on:'2026-12-12',category_id:'c1',account_id:'a1',project_id:pj2.id,party_id:sup.id,settlement_id:'test-sup',deleted_at:null,created_at:'2026-12-12',settle_state:'SETTLED',counted_in_balance:1});
+      }
+      var all=GZ.domain.settlementList().filter(function(v){return v.status!=='VOID';});
+      var worker=all.filter(function(v){var p=GZ.store.party(v.party_id);return p&&p.type==='WORKER';}).length;
+      var pj1=all.filter(function(v){return v.project_id==='pj1';}).length;
+      var unpaid=all.filter(function(v){return v.unpaid>0&&v.status!=='DRAFT';}).length;
+      var paid=all.filter(function(v){return v.unpaid<=0;}).length;
+      var drafts=all.filter(function(v){return v.status==='DRAFT';}).length;
+      GZ.go('settlements', true);
+      var n0=document.querySelectorAll('.accrow').length;
+      var sum0=(document.querySelector('.card .t11')||{}).textContent||'';
+      GZ.go('settlements?type=WORKER', true);
+      var n1=document.querySelectorAll('.accrow').length;
+      GZ.go('settlements?project=pj1', true);
+      var n2=document.querySelectorAll('.accrow').length;
+      GZ.go('settlements?status=unpaid', true);
+      var n3=document.querySelectorAll('.accrow').length;
+      GZ.go('settlements?status=paid', true);
+      var n4=document.querySelectorAll('.accrow').length;
+      GZ.go('settlements?status=draft', true);
+      var n5=document.querySelectorAll('.accrow').length;
+      var chips=document.querySelectorAll('.chip').length;
+      db.settlements=db.settlements.filter(function(x){return x.id!=='test-sup';});
+      db.settlementLines=db.settlementLines.filter(function(x){return x.settlement_id!=='test-sup';});
+      db.txns=db.txns.filter(function(x){return x.id!=='test-sup-pay';});
+      return {total:all.length,worker:worker,pj1:pj1,unpaid:unpaid,paid:paid,drafts:drafts,n0:n0,n1:n1,n2:n2,n3:n3,n4:n4,n5:n5,chips:chips,sum:sum0};
+    })()`,
+    returnByValue: true
+  });
+  const stlListV = stlList.result.value || {};
+  const cap = n => Math.min(30, n);
+  const stlListOk = stlListV.total === 3 && stlListV.worker === 2 && stlListV.pj1 === 2
+    && stlListV.unpaid === 1 && stlListV.paid === 1 && stlListV.drafts === 2
+    && stlListV.n0 === 3 && stlListV.n1 === 2 && stlListV.n2 === 2
+    && stlListV.n3 === 1 && stlListV.n4 === 1 && stlListV.n5 === 2
+    && stlListV.chips >= 4 && String(stlListV.sum).indexOf('待付') >= 0
+    && String(stlListV.sum).indexOf('草稿') >= 0;
+  if (!stlListOk) failed++;
+  console.log((stlListOk ? 'PASS' : 'FAIL') + '  settlements-filter      ' + JSON.stringify(stlListV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 37 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 39 项行为'));
   process.exit(failed ? 1 : 0);
 })();

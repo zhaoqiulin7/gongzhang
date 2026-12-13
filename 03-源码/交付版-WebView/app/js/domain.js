@@ -333,14 +333,49 @@
   };
 
   /* ---------- 结算单 ---------- */
-  D.settlementView = function (st) {
-    if (!st) return null;
-    var paid = 0, pays = [];
+  /* 一次扫流水与明细建索引：列表页要一次算几十张单的已付/行数，
+     逐张 settlementView 会变成 O(单数 × 流水数)。索引口径与原实现完全一致。 */
+  D.settlementIndex = function () {
+    var paid = {}, pays = {}, lines = {};
     GZ.store.live().forEach(function (t) {
-      if (t.settlement_id === st.id && t.type === 'EXPENSE') { paid += t.amount_cents; pays.push(t); }
+      if (!t.settlement_id || t.type !== 'EXPENSE') return;
+      paid[t.settlement_id] = (paid[t.settlement_id] || 0) + t.amount_cents;
+      (pays[t.settlement_id] = pays[t.settlement_id] || []).push(t);
     });
-    var lines = GZ.store.get().settlementLines.filter(function (l) { return l.settlement_id === st.id; })
-      .sort(function (a, b) { return a.seq - b.seq; });
+    var all = GZ.store.get().settlementLines || [];
+    for (var i = 0; i < all.length; i++) {
+      var l = all[i];
+      if (!l) continue;
+      (lines[l.settlement_id] = lines[l.settlement_id] || []).push(l);
+    }
+    Object.keys(lines).forEach(function (k) { lines[k].sort(function (a, b) { return a.seq - b.seq; }); });
+    Object.keys(pays).forEach(function (k) {
+      pays[k].sort(function (a, b) {
+        if (a.occurred_on !== b.occurred_on) return a.occurred_on < b.occurred_on ? -1 : 1;
+        return (a.created_at || '') < (b.created_at || '') ? -1 : 1;
+      });
+    });
+    return { paid: paid, pays: pays, lines: lines };
+  };
+
+  D.settlementView = function (st, idx) {
+    if (!st) return null;
+    var paid = 0, pays = [], lines = [];
+    if (idx) {
+      paid = idx.paid[st.id] || 0;
+      pays = (idx.pays[st.id] || []).slice();
+      lines = (idx.lines[st.id] || []).slice();
+    } else {
+      GZ.store.live().forEach(function (t) {
+        if (t.settlement_id === st.id && t.type === 'EXPENSE') { paid += t.amount_cents; pays.push(t); }
+      });
+      lines = GZ.store.get().settlementLines.filter(function (l) { return l.settlement_id === st.id; })
+        .sort(function (a, b) { return a.seq - b.seq; });
+      pays.sort(function (a, b) {
+        if (a.occurred_on !== b.occurred_on) return a.occurred_on < b.occurred_on ? -1 : 1;
+        return (a.created_at || '') < (b.created_at || '') ? -1 : 1;
+      });
+    }
     var zones = [];
     lines.forEach(function (l) {
       if (zones.indexOf(l.zone) < 0) zones.push(l.zone);
@@ -349,17 +384,15 @@
     return Object.assign({}, st, {
       paid: paid, unpaid: unpaid, lines: lines, zones: zones,
       zoneCount: zones.length, lineCount: lines.length,
-      pays: pays.sort(function (a, b) {
-        if (a.occurred_on !== b.occurred_on) return a.occurred_on < b.occurred_on ? -1 : 1;
-        return (a.created_at || '') < (b.created_at || '') ? -1 : 1;
-      }),
+      pays: pays,
       status2: st.status === 'VOID' ? 'VOID' : (paid >= st.total_cents ? 'PAID' : st.status)
     });
   };
 
   D.settlementList = function (pjId) {
+    var idx = D.settlementIndex();
     return GZ.store.liveSettlements().filter(function (s) { return !pjId || s.project_id === pjId; })
-      .map(D.settlementView);
+      .map(function (s) { return D.settlementView(s, idx); });
   };
 
   /* ---------- GZ-RB-028 毛利管控：预算毛利 / 执行毛利 / 结项复盘 ----------

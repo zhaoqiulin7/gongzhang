@@ -48,11 +48,20 @@
         '</div></div>';
 
       html += '<main class="main main--withtab main--tight">';
-      html += '<div class="seg seg-2" style="margin-bottom:var(--s3)">' +
+      /* 两个标签页旁直达结算单列表：不再「项目 → 施工结算单 → 逐张点开」。
+         已按项目 / 类型筛选时把条件带过去，省得再选一次。 */
+      var stlQs = [];
+      if (q.project) stlQs.push('project=' + encodeURIComponent(q.project));
+      if (q.type && q.type !== 'ALL') stlQs.push('type=' + q.type);
+      var stlHref = '#/settlements' + (stlQs.length ? '?' + stlQs.join('&') : '');
+      html += '<div class="rc-segrow">' +
+        '<div class="seg seg-2" style="margin:0">' +
         '<a class="seg-i seg-rc" href="#/recon">' + U.ic('contacts', 'ic--16') + '往来对账 <span class="c">' +
         partiesAll.length + '</span></a>' +
         '<a class="seg-i seg-td" href="#/recon/todo">' + U.ic('e-clock', 'ic--16') + '收付款待办 <span class="c">' +
-        todos.length + '</span></a></div>';
+        todos.length + '</span></a></div>' +
+        '<a class="rc-shortcut" href="' + stlHref + '" aria-label="结算单列表">' +
+        U.ic('template', 'ic--16') + '<span>结算单</span></a></div>';
 
       /* 往来对账 */
       html += '<div class="only-default">';

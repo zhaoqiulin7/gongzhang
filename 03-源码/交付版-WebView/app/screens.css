@@ -1010,3 +1010,18 @@ html[data-native] .lk-top{padding-top:12px}
 .memo-ring{margin-top:12px;padding:12px 14px;border-radius:var(--r-sm);background:var(--warn-50);
   border:1px solid var(--warn-100);font-size:var(--t-14);font-weight:700;line-height:1.6;
   color:var(--ink);text-align:left;word-break:break-word}
+
+/* ── 对账页：标签页旁的结算单直达按钮 ─────────── */
+.rc-segrow{display:flex;align-items:stretch;gap:var(--s2);margin-bottom:var(--s3)}
+.rc-segrow .seg{flex:1;min-width:0}
+.rc-shortcut{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  padding:0 12px;min-height:50px;border-radius:var(--r-md);
+  background:var(--world-50);border:1px solid var(--world-200);color:var(--world-800);
+  font-size:var(--t-12);font-weight:700;white-space:nowrap;
+}
+.rc-shortcut:active{background:var(--world-100)}
+@media (max-width:359px){
+  .rc-shortcut{padding:0 10px;min-width:46px}
+  .rc-shortcut span{display:none}
+}

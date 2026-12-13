@@ -141,6 +141,7 @@
       /* 底栏：首页 / 记事 / 项目 / 对账 / 我的；流水与搜索归到首页，避免出现无高亮项 */
       var active = name === 'home' || name === 'memo' || name === 'projects' || name === 'recon' || name === 'profile'
         ? name
+        : name === 'settlements' ? 'recon'
         : (name.indexOf('project') === 0 || name.indexOf('pricebook') === 0) ? 'projects'
         : (name === 'ledger' || name === 'txn' || name === 'search') ? 'home'
         : 'profile';
