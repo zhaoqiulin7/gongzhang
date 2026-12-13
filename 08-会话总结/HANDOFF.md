@@ -1,12 +1,183 @@
 # HANDOFF · 工账项目交接说明
 
-> 更新：2026-12-12　分支：`w1-sqlite`　最新版本：**1.24.0**（源码 / 正式包 / 测试包一致）
-> 远端状态：`70bc95f` 本地提交；1.24.0 改动待提交，标签 `v1.24.0` 待打
-> 正式包：`06-发布产物/release-v1.24.0/gongzhang-webview-1.24.0.apk`（521,821 B，`CN=GONGZHANG`，SHA-256 `af7b0ddf…819f98`）
-> 测试包：`05-测试与工具/dist/gongzhang-webview-1.24.0-test.apk`（debug 签名 + debuggable，仅内测）
-> 测试材料：`05-测试与工具/真机验证/`（含 `变更报告-1.22.23-启动页图标与待办通知.md`、`缺陷修复报告-1.22.20-全年看板金额隐私.md`）、`05-测试与工具/adb工具/`
+> 更新：2026-12-13　分支：`w1-sqlite`（本地领先 `origin/w1-sqlite` **32 个提交**，未推送）
+> 源码 / 测试包：**1.24.1**（`versionCode 1240100`）；**正式包仍为 1.24.0**，本轮没有出正式包
+> 测试包：`05-测试与工具/dist/gongzhang-webview-1.24.1-test.apk`（665,573 B，SHA-256 `9792d080…b3cd`，debug 签名 + debuggable，仅内测）
+> 真机：Mi 10（`970c4e0a`，USB，Android 13 / MIUI 14）、24129PN74C（无线调试，Android 17 / HyperOS 4.0；原 1.24.0 正式包已卸载，现装同一测试包）
+> 门禁：`domain.test.js` 206 项 / `routes.test.js` 41 条路由 + 40 项行为 / `smoke-ui.js` 47 屏 / `check_schema` 19 表 9 视图，`ci-check.js` 全绿
+> 说明：本文件即 `handoff.md`（Windows 大小写不敏感，两个名字是同一文件）
 
 ---
+
+# A. 项目总结（截至 1.24.1）
+
+## A.1 一句话
+工账是给工长 / 小施工队用的**离线**工地记账与结算工具：本机存全部账目，不登录、不联网也能用；以「流水」为唯一金额来源，项目、结算单、对账、记事都围绕它做视图，换机用加密备份导出 / 导入。
+
+## A.2 核心功能（用户视角）
+
+| 模块 | 能做什么 |
+|---|---|
+| 记账 | 支出 / 收入 / 内部转账；分类、项目、往来对象、账户、凭证（最多 9 张）；结清状态；快速金额与键盘收起 |
+| 流水 | 全年按月汇总 → 点月看明细 → 自定义区间；年柱图 / 月环形图；筛选与搜索 |
+| 项目 | 建档（合同额、工期、负责人、合同编号）、工程进度与节点款、项目损益与毛利预警、项目流水 |
+| 结算 | 按对象单价体系自动带价建单（草稿 → 确认 → 继续付款 → 已付清），单价快照、撤销确认、付款闭环；单据导出 PDF / Excel / CSV |
+| 结算单批量 | 标准 13 列模板导入（校验后落草稿、草稿可覆盖）、导出全部 / 本项目，导出文件可改完再导回 |
+| 结算单列表 | 从对账页直达，按项目 / 工人 / 负责人 / 供应商 / 状态筛选，按月分组折叠，长按或右滑直接付款 / 确认 |
+| 对账 | 往来单位未结清总览、收付款待办、批量结清 / 催收、差额原因 |
+| 现场记事 | 文字 + 关联项目 + 可顺手生成一笔流水；到点提醒（系统通知 + 页内弹层 + 震动 + 自带钟声） |
+| 基础档案 | 项目负责人 / 工人 / 供应商、账户、分类、工种、单价体系与模板、工序库 |
+| 数据与安全 | 完整备份 `.gzj/.gzjx`（AES-256 可选）、快照、回收站、存储自检、账本锁屏（系统凭据 / 专属密码） |
+| 导出 | 账表 Excel（4 表）/ CSV、结算单 PDF（图片式分页，含页眉与签名栏）、系统分享 |
+
+## A.3 已完成模块与代码落点
+
+| 模块 | 入口 | 主要文件 |
+|---|---|---|
+| 首页 / 四键快捷 | `#/home` | `screens/home.js`、`app.css`（`.qbtn`） |
+| 记一笔 / 流水 / 图表 / 详情 | `#/entry`、`#/ledger`、`#/txn/:id` | `screens/entry.js`、`ledger.js`、`txn-detail.js`、`chart.js` |
+| 项目 / 进度节点 / 损益 | `#/projects`、`#/project/:id`、`#/project-nodes/:id` | `screens/projects.js`、`project-detail.js`、`project-nodes.js`、`project-form.js`、`margin.js` |
+| 结算单 / 建单 | `#/settlement/:id`、`#/settlement-form/:id` | `screens/settlement.js`、`settlement-form.js` |
+| 结算单列表 | `#/settlements` | `screens/settlements.js`（本轮新增） |
+| 批量导入导出 | `#/settlement-io` | `js/settlement-io.js`、`screens/settlement-io.js`、`js/xlsx.js`（读 + 写） |
+| 对账 | `#/recon`、`#/recon/todo` | `screens/recon.js`、`domain.partyRows/reconTotals/todos` |
+| 现场记事与提醒 | `#/memo`、`#/memo-form` | `js/memo.js`、`screens/memo.js`；原生 `MemoAlarms`、`MemoNotify`、`MemoAlarmReceiver`、`MemoGuardService` |
+| 档案 / 单价体系 | `#/parties`、`#/pricebook`、`#/trades` | `screens/archive.js`、`pricebook.js`、`master.js` |
+| 数据 / 导出 / 备份 | `#/data-hub`、`#/export`、`#/settlement-io` | `screens/data.js`、`master.js`、`backup.js`、`crypto.js` |
+| 锁屏与隐私 | `#/unlock`、`#/settings` | `screens/auth.js`、`router.js`、原生 `BiometricPrompt` |
+| 显示与提醒设置 | `#/settings` | `screens/settings.js`、`reminder-help.js` |
+
+## A.4 主要技术点
+
+- **纯原生 JS + hash 路由**，零构建、零框架：`GZ.screen(name, {render, mount})` + `GZ.action(name, fn)` 注册表（`ui.js`），`router.js` 统一渲染、底栏、主题、锁屏判定。
+- **持久化**：WebView 经 `GzDb` 桥写 SQLite，逐实体 `gz_entity(kind, id, payload)`，WAL；浏览器 / 单测自动回退 `localStorage`。`store.js` 维护懒索引（按数组长度失效）。
+- **金额口径**：全部存整数分、数量存千分位；行金额 `floor((qty_milli × price_cents + 500) / 1000)`（`domain.lineAmount`，与原生 `Pricing.lineAmount` 对齐）；草稿不计入应付 / 待付。
+- **自研 xlsx**：写（CRC32 + ZIP + inlineStr + 金额格式）与读（ZIP 中央目录 + raw inflate + sharedStrings + 日期序列号），无第三方依赖；CSV 自动判别 UTF-8 / GBK。
+- **导出**：PDF 走原生 `PrintManager`（A4 分页、页眉页脚、末页签名栏），Excel / CSV / 模板走文件桥保存或系统分享。
+- **通知**：`AlarmManager.setAlarmClock`（精确闹钟，未授权退化为 `setAndAllowWhileIdle`）+ 广播接收器按库复核；渠道 `gz_memo_v2` 用自带钟声（`res/raw/gz_chime.wav`）+ `USAGE_ALARM`；前台服务 `MemoGuardService`（specialUse）在有未到点提醒时常驻静音通知，顺带重建闹钟。
+- **页内兜底**：`memo.startWatch()` 到点弹「事项到点」+ 震动 + 双音；息屏 / 后台被冻结时，回到前台补弹（超过 24h 的旧提醒不再弹）。
+- **测试体系**：headless Chrome + CDP 跑路由与行为断言；`domain.test.js` 纯逻辑单测；`smoke-ui.js` 指纹 / 屏幕清单基线；`check_schema.py` 与原生 19 表 9 视图逐列对照；真机用 `adb forward localabstract:webview_devtools_remote_<pid>` 驱动同一套评估脚本。
+
+## A.5 当前状态
+
+- 功能面：A.2 全部可用，1.24.1 测试包已在两台真机跑通本轮所有新功能。
+- 质量面：门禁全绿（见文首数字）；本轮新增 `stl-io-*`、`memo-*`、`settlements-*` 共 8 项行为断言；47 屏基线已重写。
+- 交付面：**正式包未出**（缺 release keystore 文件，`06-发布产物` 仍是 1.24.0）；**32 个本地提交未推送**。
+- 环境面：国产 ROM 的自启动 / 后台限制、精确闹钟授权仍需用户手动开；无云备份、无备案 / 软著材料、多机型矩阵未做。
+
+---
+
+# B. 本会话交接（2026-12-13）
+
+## B.1 需求背景（用户七轮请求）
+
+1. 结算单要能**批量导入导出**：给标准模板，必须按模板提交，导入给明确错误提示，导出文件能改完再导回；同时把首页「账户调账」改成「记一笔结算」，并重做首页四个按钮（不要深绿高亮）。
+2. 追加：另一台真机可用**无线调试**测试。
+3. 现场记事**到点无通知、无声音**。
+4. 提醒**铃声换更清晰、音量更大**，并「向系统申请通知常驻」。
+5. 常驻的**权限提示太烦**：只保留在合适交互节点弹系统权限框。
+6. 对账页两个标签旁加**结算单列表**按钮，可按项目 / 工人 / 供应商筛选（先评估可行性）。
+7. 采纳上一轮建议：列表**按月分组折叠** + 行内**长按 / 右滑直接付款或确认**。
+
+## B.2 已确定的方案（含取舍）
+
+### B.2.1 结算单批量导入导出（`js/settlement-io.js`）
+- 13 列表头 = `settlements` + `settlement_lines` 字段；模板、导出、导入**共用一份 `COLUMNS`**，导出文件天然可导回。
+- 一张单多行：按「结算单号」归组；单号留空则按「项目 + 对象 + 日期 + 备注」；续行可继承上一行表头（含全空续行）。
+- 校验：表头缺必填列拦截；逐行报「第 N 行：…」（对象 / 项目找不到、日期非法、数量 / 单价非数字或精度超限、小计不符、调整重复）；**一张单任一行错则整张不导入**。
+- 覆盖规则：只有 `DRAFT` 可被同单号覆盖；已确认 / 已付款 / 已作废拒绝；导入一律落草稿。
+- 文件：`.xlsx`（自研 inflate）与 `.csv`（UTF-8 / GBK）；`.xls`、ZIP64、加密工作簿明确报错。
+- 入口：`#/settlement-io`（模板下载、字段说明、选文件 → 预览 → 确认、导出全部 / 本项目）；项目详情结算区、数据与备份各一个入口。
+
+### B.2.2 首页四键
+- 第 4 键「账户调账」→「记一笔结算」→ `#/settlement-form/new`。
+- 四键取消深绿填充：统一浅底卡片 + 34px 彩色图标块（支出朱红 / 收入财务绿 / 结算品牌浅绿 / 记事中性），2×2、58px；≤344px 收窄字号避免折行。
+
+### B.2.3 记事到点提醒（`js/memo.js` + 原生）
+- 根因：新装 Android 13+ **通知权限从未授予**（实测 `granted=false`），原生 `MemoNotify.show` 直接 return；叠加 ROM 前台静音、息屏冻结 WebView、精确闹钟未授权。
+- 方案：页内看门狗（到点弹层 + 震动 + 双音，回到前台补弹）+ 通知自查（`memoNotifyOk`）+ 精确闹钟 / 渠道静音检查（后续提示已按第 5 轮收敛）。
+- 提醒写入仍走 `MemoAlarms`，广播按库复核；App 启动 / 回前台 `syncAll` 重建闹钟。
+
+### B.2.4 铃声与常驻
+- 自带 `res/raw/gz_chime.wav`（两声 E6→A6，峰值 0.92）；渠道升级 `gz_memo_v2`（**必须换 id 才能换铃声**），`USAGE_ALARM` 走闹钟音量，自定义震动；旧渠道 `gz_memo` 首次建渠道时删除。
+- 新增 `MemoGuardService`（前台服务，`FOREGROUND_SERVICE_SPECIAL_USE` + `specialUse`）：有未到点提醒时常驻一条静音、不可滑掉的通知「提醒守护中 / 下一条 HH:MM」；无提醒自动退出；开关在「显示与提醒 → 提醒守护（常驻通知）」，默认开。
+
+### B.2.5 权限提示收敛
+- 删除：启动自动申请、记事列表横幅、详情通知 / 测试 / 精确闹钟 / 守护状态行、保存后的自定义引导层、`memoNotifyTest` 桥。
+- 保留：只在「打开提醒开关」「保存带提醒事项」弹**系统权限框**；设置页保留一行真实状态（已允许 / 未允许），点未允许直达系统通知设置。
+
+### B.2.6 对账页结算单直达（`screens/settlements.js`）
+- 两个标签右侧加次级按钮（400px 时 84×51，与标签同排同高；≤359px 收成 46px 图标），已选的项目 / 类型会带到列表。
+- 新页筛选：对象（工人 / 负责人 / 供应商）、项目、状态（全部 / 待付 / 已付清 / 草稿），query 驱动可回退；30 张一页。
+- 性能：新增 `domain.settlementIndex()` 一次扫流水与明细，`settlementView(st, idx)` 复用；121 单 / 8000 流水压测 **31.6ms → 0.7ms**。
+- 口径：草稿不计入待付，汇总单列「草稿 N 张 ¥X（未确认不计入待付）」。
+
+### B.2.7 月份分组 + 手势
+- 按开单月份分组折叠，月份头显示张数与待付合计，折叠状态会话内记住。
+- 长按 460ms 或右滑 56px（纵向 <40px）弹动作面板：已确认未付清 → 继续付款（预填对象 / 项目 / 账户 / 金额 / 单号 / 结算单 id，与详情页同参数）；草稿 → 确认结算单；任何状态 → 查看明细。
+- 长按后拦截紧随的 click 防误跳；纵向滑动 >10px 立刻取消长按。
+
+## B.3 验证与证据
+
+| 项 | 结果 |
+|---|---|
+| `domain.test.js` | 206 项通过（含 settlementIndex 改造后回归） |
+| `routes.test.js` | 41 条路由 + 40 项行为；本轮新增 `stl-io-page/validate/roundtrip`、`memo-remind-inapp`、`memo-no-permission-nag`、`settlements-entry/filter/gesture`，改写 `home-quick-4` |
+| `ci-check.js` | 47 屏 UI 基线、19 表 / 9 视图、指纹、版本一致性全绿 |
+| 真机 Mi 10 | 导入导出（模板 / 导出落下载、CSV 导入 1 张 2 行、48 行可读回）；提醒（前台弹层、后台补弹、重启重建闹钟、v2 渠道）；对账入口 / 列表 / 筛选 / 分组 / 折叠 / 长按 / 右滑 |
+| 真机 24129PN74C | 同包同流程通过；权限未授予时页内弹层仍可用；错误表逐行提示 |
+| 截图 | `05-测试与工具/真机验证/截图-1.24.1/28`–`54`，规则与断言记在 `五屏对照-1.24.1.md` 第十二至十六节 |
+
+## B.4 待办事项
+
+**P0（发版前）**
+1. 出 1.24.1 正式包：需要 release keystore（`android/keystore/gongzhang-release.jks` + `keystore.properties`，当前仓库内没有），产物放 `06-发布产物/release-v1.24.1/`，并补变更说明。
+2. 推送 32 个本地提交与标签（网络恢复后 `git push origin w1-sqlite --tags`），避免再次断档。
+3. 清理两台真机的测试数据：草稿 `JS-20261212-8BQ1`、`JS-20261212-F2W4`、导入验证记事等；第二台现在是 debug 包，需要时重装正式包。
+
+**P1（下一轮）**
+4. 结算单导入对 `.xls` 只给提示不支持；若用户实际多为 WPS 默认 `.xls`，需加「另存为 xlsx」引导或转换能力。
+5. 手势在桌面浏览器不可发现；评估在行尾加一个「…」入口（保留长按 / 右滑，不替代）。
+6. HyperOS / Android 14 精确闹钟默认关；界面已不再常驻提示，只在「显示与提醒 → 提醒没响」页说明，需要观察真实用户是否还会卡住。
+7. 列表分页按行切，跨页同月会在下一页续段；单量大时可改为按月份组分页。
+
+**P2（排期外）**
+8. 云备份 / 登录仍是演示态（入口已隐藏）；备案 / 软著 / 隐私 URL 未启动。
+9. 多机型矩阵（小屏 / 大屏 / Android 9–15）与 3 万笔流水压测未做。
+10. 通知渠道 v2 是新建渠道：升级用户若自定义过旧渠道铃声 / 震动，会回到自带钟声（可接受，记录备查）。
+
+## B.5 后续开发注意事项
+
+- **金额口径不要动**：`domain.lineAmount` 是全站唯一公式；界面合计与保存、导入校验、原生 `Pricing` 必须一致。改口径先跑 `domain.test.js`。
+- **草稿不是应付**：`unpaid` 仍是「总额 − 已付」，但汇总 / 筛选里的「待付」只算 `status !== 'DRAFT'`；草稿单列。
+- **通知**：换铃声必须换渠道 id（系统记住首次创建的声音）；不要把「启动自动申请权限」「列表 / 详情常驻提示」加回来；权限请求只在打开提醒开关与保存带提醒事项两处。
+- **前台服务**：`MemoGuardService` 依赖 `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` 与 manifest 的 `specialUse` 类型；targetSdk 升级时先复查 FGS 限制。
+- **性能**：列表聚合一律走 `settlementIndex()`，不要逐张 `settlementView(st)`；`settlementView` 的第二参是可选索引，不传时行为与旧版完全一致。
+- **xlsx 读**：支持 stored / deflate，不支持 ZIP64 / 加密；`readCsv` 已做 UTF-8 → GBK 回退。
+- **手势**：阈值（460ms / 56px / 40px / 10px）与 click 拦截是配套的，改任一项要重跑 `settlements-gesture`。
+- **测试流程**：改 `app.css/screens.css/index.html` 或增删屏幕后必须 `node 05-测试与工具/测试/smoke-ui.js --update`，否则 `ci-check` 的指纹 / 屏幕清单会 FAIL；先跑 `routes.test.js` 再跑 `ci-check.js`。
+- **真机自动化**：`adb forward tcp:9223 localabstract:webview_devtools_remote_<pid>`（pid 用 `pidof com.gongzhang.app`）；MIUI 的「USB 安装提示」8 秒自动取消，用 `uiautomator dump` 找「继续安装」再 `input tap`。
+- **Git Bash**：`/sdcard/...` 会被改写成 `C:/Program Files/Git/sdcard/...`，adb push/pull 前加 `MSYS_NO_PATHCONV=1`。
+- **文件命名**：Windows 大小写不敏感，`HANDOFF.md` 与 `handoff.md` 是同一文件，不要新建同名小写文件。
+
+## B.6 本会话提交
+
+| 提交 | 内容 |
+|---|---|
+| `0396419` | 结算单批量导入导出 + 首页四键改版 |
+| `42f32eb` | 双真机实测记录 |
+| `3bd647f` | 记事到点提醒补页内弹层、通知权限自查与状态提示 |
+| `7401278` | 打开提醒时即申请权限；补真机未授权实测 |
+| `e1352f7` | 自带钟声 + 闹钟通道 + 提醒守护常驻通知 |
+| `040f2f2` | 通知权限提示收敛（只保留系统框） |
+| `e9fe7f7` | 对账页直达结算单列表 + 索引优化 |
+| `709159a` | 按月分组折叠 + 长按 / 右滑付款 / 确认 |
+
+---
+
+## 附：历史记录（按时间倒序）
+
+> 以下为 1.24.1 之前的交接与验收记录，细节仍有效；版本相关结论以 A / B 两节和各节日期为准。
 
 ## 零之零、2026-12-13 记事到点提醒修复
 
