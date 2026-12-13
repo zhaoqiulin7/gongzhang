@@ -175,7 +175,7 @@ function getJSON(p) {
   console.log((fabOk ? 'PASS' : 'FAIL') + '  fab-52-center           ' + JSON.stringify(fabV));
 
   // 行为断言：流水汇总卡吸顶并收成细条（UX-308）
-  await send('Runtime.evaluate', { expression: `GZ.go('ledger', true)` });
+  await send('Runtime.evaluate', { expression: `GZ.go('ledger?month=2026-12', true)` });
   await sleep(400);
   const lgr = await send('Runtime.evaluate', {
     expression: `new Promise(function(r){var el=document.getElementById('lgr-sum');var h0=el?el.offsetHeight:0;window.scrollTo(0,650);setTimeout(function(){r({stuck:!!(el&&el.classList.contains('is-stuck')),h0:h0,h1:el?el.offsetHeight:0,sub:(document.querySelector('.lgr-sum .monthbar-2')?getComputedStyle(document.querySelector('.lgr-sum .monthbar-2')).display:'')});},350);})`,
@@ -373,7 +373,31 @@ function getJSON(p) {
   if (!colOk) failed++;
   console.log((colOk ? 'PASS' : 'FAIL') + '  money-color             ' + JSON.stringify(colV));
 
+  // 行为断言：首页模块顺序（收支概览 → 今日三件事 → 现场记事 → 最近流水）
+  await send('Runtime.evaluate', { expression: `GZ.go('home', true)` });
+  await sleep(300);
+  const ord = await send('Runtime.evaluate', {
+    expression: `(function(){var h=document.querySelector('main').innerHTML;return {ov:h.indexOf('收支概览'),todo:h.indexOf('今日三件事'),memo:h.indexOf('现场记事'),recent:h.indexOf('最近收支流水')};})()`,
+    returnByValue: true
+  });
+  const ordV = ord.result.value || {};
+  const ordOk = ordV.ov >= 0 && ordV.ov < ordV.todo && ordV.todo < ordV.memo && ordV.memo < ordV.recent;
+  if (!ordOk) failed++;
+  console.log((ordOk ? 'PASS' : 'FAIL') + '  home-module-order       ' + JSON.stringify(ordV));
+
+  // 行为断言：连续无流水月份合并（相邻空月最多 1 行）
+  await send('Runtime.evaluate', { expression: `GZ.go('ledger?year=2026', true)` });
+  await sleep(300);
+  const eg = await send('Runtime.evaluate', {
+    expression: `(function(){var rows=Array.from(document.querySelectorAll('.monthrow'));var run=0,max=0,empty=0;rows.forEach(function(r){if(r.classList.contains('is-empty')){run++;empty++;if(run>max)max=run;}else run=0;});return {rows:rows.length,empty:empty,maxRun:max,text:rows.filter(function(r){return r.classList.contains('is-empty');}).map(function(r){return r.textContent.trim();})};})()`,
+    returnByValue: true
+  });
+  const egV = eg.result.value || {};
+  const egOk = egV.maxRun <= 1 && egV.empty < 12;
+  if (!egOk) failed++;
+  console.log((egOk ? 'PASS' : 'FAIL') + '  empty-months-merged     ' + JSON.stringify(egV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 26 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 28 项行为'));
   process.exit(failed ? 1 : 0);
 })();

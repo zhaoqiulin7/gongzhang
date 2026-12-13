@@ -182,15 +182,28 @@
 
       /* ── 全年视图：12 个月汇总 ── */
       if (view === 'year' && !empty) {
-        var ordered = months.slice().reverse();
         html += '<p class="t11 muted only-data" style="padding:0 2px var(--s2)">点月份进入该月明细 · ' +
           summary.activeMonths + ' 个月有流水</p>';
-        html += '<section class="card only-data">' + ordered.map(function (x) {
-          var href = hrefFor({ month: x.ym, year: null });
+        /* 连续无流水月份合并为一段，例如「1-7 月 无流水」 */
+        var rows = [];
+        months.forEach(function (x) {
           if (!x.count) {
-            return '<a class="monthrow is-empty" href="' + href + '">' +
-              '<div class="mr-hd"><b>' + x.month + ' 月</b><span class="mr-c">无流水</span></div></a>';
+            var last = rows[rows.length - 1];
+            if (last && last.empty) last.to = x.month;
+            else rows.push({ empty: true, from: x.month, to: x.month });
+          } else {
+            rows.push({ empty: false, m: x });
           }
+        });
+        rows.reverse();
+        html += '<section class="card only-data">' + rows.map(function (r) {
+          if (r.empty) {
+            var range = r.from === r.to ? r.from + ' 月' : r.from + '-' + r.to + ' 月';
+            return '<div class="monthrow is-empty"><div class="mr-hd"><b>' + range + '</b>' +
+              '<span class="mr-c">无流水</span></div></div>';
+          }
+          var x = r.m;
+          var href = hrefFor({ month: x.ym, year: null });
           var isCur = x.ym === curYM;
           return '<a class="monthrow' + (isCur ? ' is-cur' : '') + '" href="' + href + '">' +
             '<div class="mr-hd"><b>' + x.month + ' 月</b>' + (isCur ? U.badge('本月', 'b-ok') : '') +

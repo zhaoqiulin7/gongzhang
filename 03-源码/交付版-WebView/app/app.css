@@ -96,6 +96,9 @@ ul{margin:0;padding:0;list-style:none}
 /* ── 主体 ──────────────────────────────────── */
 .main{padding:var(--s3) var(--pad) 0}
 .main--tight{padding-top:var(--s2)}
+.main > .sec:first-child{margin-top:0}
+.home-block{margin-top:var(--s4)}
+.home-block .sec-hd:first-child{margin-top:var(--s1)}
 /* GZ-RB-024 加大底部留白，最后一条内容可滚出悬浮键与底栏；回滚：恢复 78px */
 .main--withtab{padding-bottom:calc(var(--tabbar-h) + var(--safe-bottom) + 108px)}
 .main--withdock{padding-bottom:calc(88px + var(--safe-bottom))}
@@ -1132,7 +1135,7 @@ html[data-wall="1"] .appsub{color:var(--ink-2)}
    GZ-RB-052 · 现场记事与到点提醒
    加法式接入：沿用卡片 / 行 / 徽标 / 表单变量，不改动流水与首页原有区块
    ============================================================ */
-.memo-card{margin-top:var(--s3)}
+.memo-card{margin-top:var(--s4)}
 .memo-line{display:flex;align-items:center;gap:var(--s3);padding:11px var(--s4);color:inherit;text-decoration:none;min-height:54px}
 .memo-line + .memo-line{border-top:1px solid var(--line-soft)}
 .memo-line:active{background:var(--surface-2)}
