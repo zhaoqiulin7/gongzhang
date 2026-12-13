@@ -2,6 +2,9 @@
 (function (root) {
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
+  /* P0 性能：项目卡分段渲染（默认 30 张，点「加载更多」+30） */
+  var PAGE = 30, STEP = 30;
+  var limit = PAGE, sig = '', total = 0;
 
   function money0(c) { return c % 100 === 0 ? GZ.money(c).replace('.00', '') : GZ.money(c); }
   function pct(p) {
@@ -20,9 +23,13 @@
       var list = all.filter(function (p) {
         if (status !== 'ALL' && p.status !== status) return false;
         if (!kw) return true;
-        return (p.code + ' ' + p.name + ' ' + p.owner_name + ' ' + (p.address || '')).toLowerCase().indexOf(kw) >= 0;
+        return ((p.contract_no || '') + ' ' + (p.code || '') + ' ' + p.name + ' ' + p.owner_name + ' ' + (p.address || '')).toLowerCase().indexOf(kw) >= 0;
       });
       var empty = all.length === 0;
+      total = list.length;
+      var sk = status + '|' + kw + '|' + all.length;
+      if (sk !== sig) { sig = sk; limit = PAGE; }
+      var shown = list.slice(0, Math.min(limit, total));
       var counts = { ALL: all.length, ACTIVE: 0, DONE: 0, CLOSED: 0 };
       all.forEach(function (p) { counts[p.status] = (counts[p.status] || 0) + 1; });
       var t = GZ.domain.projectTotals();
@@ -49,7 +56,8 @@
         '<div class="c c--out"><div class="k">实付支出</div><div class="v num minus">-¥' + money0(t.expense) + '</div></div></div></section>';
 
       html += '<section class="only-data" style="margin-top:var(--s3)">' +
-        list.map(card).join('') +
+        shown.map(card).join('') +
+        (total > limit ? '<button class="loadmore" type="button" data-act="projects-more">加载更多（还有 ' + (total - limit) + ' 个项目）</button>' : '') +
         '<p class="foot-note">余额与收支按实际收付计算，毛利按合同额减实际支出计算。<br>工账 · 现场工簿系统</p></section>';
 
       html += '<section class="only-empty"><div class="card mt3">' +
@@ -72,6 +80,12 @@
     }
   });
 
+  GZ.action('projects-more', function () {
+    limit = Math.min(total, limit + STEP);
+    GZ._keepScrollNext = true;
+    GZ.reload();
+  });
+
   function chip(key, label, n, active) {
     return '<a class="chip' + (active === key ? ' chip--on' : '') + '" href="#/projects?status=' + key + '">' + label +
       '<span class="c">' + n + '</span></a>';
@@ -82,16 +96,16 @@
     var pctv = p.progress;
     var badge = p.status === 'ACTIVE' ? U.badge('进行中', 'b-warn') :
       p.status === 'DONE' ? U.badge('已完工', 'b-neutral') : U.badge('已结清', 'b-ok');
+    /* GZ-RB-028：报价被判定不可行时在卡片上直接标出来，便于日后复盘为什么放弃 */
+    var quoteBadge = p.quote_state === 'REJECTED' ? U.badge('不可行报价', 'b-accent') : '';
     var nodes = GZ.domain.projectNodeViews(p.id);
     var ticks = nodes.map(function (n, i) {
       var left = nodes.length > 1 ? (i / (nodes.length - 1)) * 100 : 0;
       return '<span class="tick" style="left:' + left + '%" title="' + GZ.esc(n.name) + '"></span>';
     }).join('');
     return '<a class="pj" href="#/project/' + p.id + '">' +
-      '<div class="pj-top"><span class="pj-code num">' + p.code + '</span>' + badge + '</div>' +
+      '<div class="pj-top"><span class="pj-code num">' + GZ.esc(GZ.domain.projectContractNo(p)) + '</span>' + badge + quoteBadge + '</div>' +
       '<h3 class="pj-t">' + GZ.esc(p.name) + '</h3>' +
-      '<div class="pj-meta"><span>客户 ' + GZ.esc(p.owner_name || '—') + '</span><span>工长 ' + GZ.esc(p.manager || '陈工长') + '</span>' +
-      '<span>' + (p.duration_days || 0) + ' 工天</span></div>' +
       '<div class="pj-prog"><div class="l"><span>工期 ' + GZ.md(p.start_on) + ' → ' + GZ.md(p.planned_end_on) + '</span>' +
       '<span class="r">进度 ' + p.nodeDone + '/' + p.nodeTotal + ' · ' + Math.round(pctv * 100) + '%</span></div>' +
       '<div class="bar bar--ticks' + (pctv >= 1 ? ' bar--ok' : '') + '"><i style="width:' + Math.round(pctv * 100) + '%"></i>' + ticks + '</div></div>' +
@@ -99,8 +113,6 @@
       '<div><div class="k">已收 <span class="u-tag">现</span></div><div class="v num plus">¥' + money0(x.income) + '</div></div>' +
       '<div><div class="k">已付 <span class="u-tag">现</span></div><div class="v num minus">¥' + money0(x.expense) + '</div></div>' +
       '<div><div class="k">结余</div><div class="v num">¥' + money0(x.cashNet) + '</div></div></div>' +
-      '<div class="pj-foot">' +
-      '<span>预估毛利 ¥' + money0(x.gross) + '（' + (x.margin == null ? '—' : pct(x.margin)) + '）</span>' +
-      '<span class="r"><span class="pj-more">详情</span>' + U.ic('chr-s', 'ic--14') + '</span></div></a>';
+      '</a>';
   }
 })(window);

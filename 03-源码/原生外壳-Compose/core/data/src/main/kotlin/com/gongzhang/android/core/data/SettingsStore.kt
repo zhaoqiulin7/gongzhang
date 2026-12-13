@@ -12,7 +12,15 @@ data class AppSettings(
     val strongLight: Boolean = false,
     val hideAmount: Boolean = false,
     val reminders: Boolean = true,
+    /** 账本锁屏总开关（对应 WebView 交付版 settings.lock）。 */
     val unlock: Boolean = false,
+    /**
+     * GZ-RB-027 锁屏验证方式：SYSTEM（系统锁屏，默认）/ APP（仅账本密码）/ BOTH（两者皆可）。
+     * 与 WebView 交付版 settings.lockAuth.mode 同口径。
+     */
+    val lockMode: String = "SYSTEM",
+    /** 是否已设置工账专属密码（原生线不存哈希，仅同步开关语义）。 */
+    val lockAppEnabled: Boolean = false,
 )
 
 @Singleton
@@ -26,6 +34,12 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
     fun setReminders(v: Boolean) = write { putBoolean("reminders", v) }
     fun setUnlock(v: Boolean) = write { putBoolean("unlock", v) }
 
+    /** GZ-RB-027：设置锁屏验证方式。取值 SYSTEM / APP / BOTH。 */
+    fun setLockMode(v: String) = write { putString("lockMode", v) }
+
+    /** GZ-RB-027：同步「是否已设置专属密码」标志（哈希仍由 WebView 交付版持有）。 */
+    fun setLockAppEnabled(v: Boolean) = write { putBoolean("lockAppEnabled", v) }
+
     private fun write(block: android.content.SharedPreferences.Editor.() -> Unit) {
         prefs.edit().apply(block).apply()
         _state.value = read()
@@ -36,5 +50,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         hideAmount = prefs.getBoolean("hideAmount", false),
         reminders = prefs.getBoolean("reminders", true),
         unlock = prefs.getBoolean("unlock", false),
+        lockMode = prefs.getString("lockMode", "SYSTEM") ?: "SYSTEM",
+        lockAppEnabled = prefs.getBoolean("lockAppEnabled", false),
     )
 }

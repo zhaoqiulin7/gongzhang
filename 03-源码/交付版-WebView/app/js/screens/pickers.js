@@ -26,7 +26,7 @@
             GZ.esc((p.code + ' ' + p.name + ' ' + p.owner_name).toLowerCase()) + '">' +
             '<span class="av' + tone + '">' + GZ.esc(p.name.charAt(0)) + '</span>' +
             '<div class="b"><div class="t">' + GZ.esc(p.name) + '</div>' +
-            '<div class="s">' + p.code + ' · ' + GZ.esc(p.owner_name) + ' · ' +
+            '<div class="s">' + GZ.esc(GZ.domain.projectContractNo(p)) + ' · ' + GZ.esc(p.owner_name) + ' · ' +
             (p.status === 'ACTIVE' ? '进行中' : p.status === 'DONE' ? '已完工' : '已结清（只读）') + '</div></div>' +
             '<span class="ck">' + U.ic('check', 'ic--14') + '</span></div>';
         }).join('') + '</div>';
@@ -38,7 +38,7 @@
         html += '<div class="srch"><i class="ic ic--18 ic-search" style="color:var(--muted)"></i>' +
           '<input id="pk-search" type="search" placeholder="搜姓名、单位、电话" aria-label="搜索对象"></div>';
         html += '<div class="card" style="margin-top:var(--s3)">';
-        var groups = [['WORKER', '工人'], ['CREW', '班组'], ['SUPPLIER', '供应商'], ['OWNER', '业主']];
+        var groups = [['WORKER', '工人'], ['CREW', '项目负责人'], ['SUPPLIER', '供应商'], ['OWNER', '业主']];
         groups.forEach(function (g) {
           var arr = db.parties.filter(function (p) { return p.type === g[0] && !p.deleted_at; });
           if (!arr.length) return;

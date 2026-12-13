@@ -4,59 +4,116 @@
   var GZ = root.GZ, U = GZ.ui;
   var draft = null;
 
+  /* GZ-RB-018 最多 9 张凭证：九宫格缩略图 + 单张删除。回滚：恢复单图版本 */
   function voucherSlotHTML() {
-    if (draft && draft.attachment) return '<button class="vouch-thumb" type="button" data-act="view-draft-voucher" aria-label="查看凭证"><img src="' + draft.attachment + '" alt="凭证照片"></button>' +
-      '<button class="vouch-x" type="button" data-act="remove-voucher" aria-label="移除凭证">×</button>';
-    return '<button class="vouchbtn" type="button" data-act="add-voucher">' + GZ.ui.ic('camera', 'ic--14') + '加凭证</button>';
+    var list = (draft && draft.attachments) || [];
+    var cells = list.map(function (a, i) {
+      var src = a.thumb || (/^(data:|assets\/)/.test(a.ref || '') ? a.ref : '');
+      return '<span class="vouch-cell"><button class="vouch-thumb" type="button" data-act="view-draft-voucher" data-arg="' + i + '" aria-label="查看第 ' + (i + 1) + ' 张凭证">' +
+        (src ? '<img src="' + src + '" alt="凭证照片">' : '<span class="t11 muted">已添加</span>') + '</button>' +
+        '<button class="vouch-x" type="button" data-act="remove-voucher" data-arg="' + i + '" aria-label="移除这张凭证">×</button></span>';
+    }).join('');
+    if (list.length < 9) cells += '<button class="vouchbtn" type="button" data-act="add-voucher">' +
+      GZ.ui.ic('camera', 'ic--14') + (list.length ? '再加' : '加凭证') + '</button>';
+    return '<span class="vouch-grid">' + cells + '</span>';
   }
 
   function today() { return GZ.store.today(); }
 
+  /* P0 UX-301：键盘可收起，收起后露出备注 / 往来款 / 凭证 */
+  function applyPadState() {
+    var h = document.documentElement;
+    if (draft && draft.padCollapsed) h.setAttribute('data-kb', 'off'); else h.removeAttribute('data-kb');
+    var b = document.querySelector('.pad-toggle');
+    if (b) {
+      b.textContent = draft && draft.padCollapsed ? '展开' : '收起';
+      b.setAttribute('aria-expanded', draft && draft.padCollapsed ? 'false' : 'true');
+    }
+  }
+
+  GZ.action('toggle-pad', function () {
+    if (!draft) return;
+    draft.padCollapsed = !draft.padCollapsed;
+    applyPadState();
+    GZ.haptic(8);
+  });
+
+  /* P1-12：分类按最近 5 次使用置顶，其余仍按 sort；只读本地流水，不改账 */
+  function recentCatOrder(list) {
+    var seen = {}, order = [];
+    (GZ.store.get().txns || []).filter(function (t) { return t && !t.deleted_at && t.category_id; })
+      .sort(function (a, b) {
+        var ak = String(a.created_at || a.occurred_on || ''), bk = String(b.created_at || b.occurred_on || '');
+        return ak < bk ? 1 : ak > bk ? -1 : 0;
+      })
+      .forEach(function (t) {
+        if (order.length >= 5 || seen[t.category_id]) return;
+        seen[t.category_id] = 1; order.push(t.category_id);
+      });
+    return list.slice().sort(function (a, b) {
+      var ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+      if (ia !== ib) {
+        if (ia < 0) return 1;
+        if (ib < 0) return -1;
+        return ia - ib;
+      }
+      return (a.sort || 0) - (b.sort || 0);
+    });
+  }
+
   function initDraft(q) {
     var db = GZ.store.get();
     var type = (q.type || q.state || 'expense').toUpperCase();
-    if (type === 'EXPENSE' || type === 'INCOME' || type === 'TRANSFER') { /* ok */ }
-    else type = 'EXPENSE';
+    if (type !== 'EXPENSE' && type !== 'INCOME' && type !== 'TRANSFER') type = 'EXPENSE';
     var dir = type === 'INCOME' ? 'IN' : type === 'TRANSFER' ? 'TRANSFER' : 'OUT';
     var cats = db.categories.filter(function (c) { return c.direction === dir && c.active; });
-    var cat = cats[0];
+    /* 分类、项目、往来对象、账户、日期、结清状态由领域层按最近习惯推导；
+       下面只处理深链 / 模板 / 复制草稿带来的显式覆盖。 */
+    var dft = GZ.domain.entryDefaults(type);
+    var cat = dft.category, proj = dft.project, party = dft.party, acc = dft.account, to = dft.toAccount;
     if (q.cat) {
       var byName = cats.filter(function (c) { return c.name === q.cat; })[0];
       if (byName) cat = byName;
     }
-    var proj = null;
-    if (q.project) proj = GZ.store.proj(q.project);
-    else if (q.proj) proj = db.projects.filter(function (p) { return p.name.indexOf(q.proj) === 0 || p.name === q.proj; })[0];
-    else if (type !== 'TRANSFER') {
-      /* 默认带出最近一笔的项目；没有就取第一个在建项目 */
-      var lastT = db.txns.filter(function (t) { return !t.deleted_at && t.project_id; })
-        .sort(function (a, b) { return a.occurred_on < b.occurred_on ? 1 : -1; })[0];
-      proj = (lastT && GZ.store.proj(lastT.project_id)) || db.projects.filter(function (p) { return p.status === 'ACTIVE'; })[0];
-    }
-    var party = null;
-    if (q.partyId) party = GZ.store.party(q.partyId);
-    else if (q.party) party = db.parties.filter(function (p) { return p.name === q.party; })[0];
-    else if (type === 'INCOME') party = db.parties.filter(function (p) { return p.type === 'OWNER'; })[0];
-    else if (type === 'EXPENSE') party = db.parties.filter(function (p) { return p.type === 'WORKER' && p.id === 'p1'; })[0];
-    var acc = db.accounts.filter(function (a) { return !a.closed_at && !a.deleted_at; })[0];
+    if (q.project) proj = GZ.store.proj(q.project) || proj;
+    else if (q.proj) proj = db.projects.filter(function (p) { return p.name.indexOf(q.proj) === 0 || p.name === q.proj; })[0] || proj;
+    if (q.partyId) party = GZ.store.party(q.partyId) || party;
+    else if (q.party) party = db.parties.filter(function (p) { return p.name === q.party; })[0] || party;
     if (q.acct) {
       var a2 = db.accounts.filter(function (a) { return a.name === q.acct; })[0];
       if (a2) acc = a2;
-    } else if (type !== 'TRANSFER') {
-      var lastA = db.txns.filter(function (t) { return !t.deleted_at && t.account_id; })
-        .sort(function (a, b) { return a.occurred_on < b.occurred_on ? 1 : -1; })[0];
-      var a3 = lastA && GZ.store.acc(lastA.account_id);
-      if (a3 && !a3.closed_at) acc = a3;
     }
-    var to = db.accounts.filter(function (a) { return !a.closed_at && !a.deleted_at && a.id !== (acc || {}).id; })[0];
+    if (acc && to && to.id === acc.id) {
+      to = db.accounts.filter(function (a) { return !a.closed_at && !a.deleted_at && a.id !== acc.id; })[0] || null;
+    }
     draft = {
       type: type, catId: cat ? cat.id : null, projectId: proj ? proj.id : (q.project || null),
       partyId: party ? party.id : null, accountId: acc ? acc.id : 'a1', toAccountId: to ? to.id : 'a2',
-      date: q.date || today(), amountRaw: q.amt ? String(q.amt).replace(/,/g, '') : '',
-      note: q.note || '', settled: q.settled === '0' ? false : true,
-      bill: q.bill || null, settlementId: q.settlement || null, attachment: null, count: 0, total: 0, flashUntil: 0, completed: false
+      date: q.date || dft.date, amountRaw: q.amt ? String(q.amt).replace(/,/g, '') : '',
+      note: q.note || '', settled: q.settled === '0' ? false : dft.settled,
+      bill: q.bill || null, settlementId: q.settlement || null, attachments: [], count: 0, total: 0, flashUntil: 0, padCollapsed: false, completed: false
     };
     if (!proj && q.project) draft.projectId = q.project;
+    /* P1-12：从流水复制为草稿——保留类型/分类/项目/对象/账户/备注，金额与日期清空 */
+    if (q.from) {
+      var src = GZ.store.txn(q.from);
+      if (src && !src.deleted_at) {
+        draft.type = src.type;
+        draft.catId = src.category_id || draft.catId;
+        draft.projectId = src.project_id || null;
+        draft.partyId = src.party_id || null;
+        draft.accountId = src.account_id || draft.accountId;
+        draft.toAccountId = src.to_account_id || draft.toAccountId;
+        draft.amountRaw = '';
+        draft.date = today();
+        draft.note = src.note || '';
+        draft.settled = src.settle_state === 'SETTLED';
+        draft.attachments = [];
+        draft.bill = src.settlement_id || null;
+        draft.settlementId = src.settlement_id || null;
+        draft.fromTxnId = src.id;
+      }
+    }
   }
 
   function amtCents() { return GZ.parseYuan(draft.amountRaw); }
@@ -73,17 +130,18 @@
             accountId: tx.account_id, toAccountId: tx.to_account_id || 'a2', date: tx.occurred_on,
             amountRaw: GZ.centsToInput(tx.amount_cents), note: tx.note || '',
             settled: tx.settle_state === 'SETTLED', bill: tx.settlement_id || null, settlementId: tx.settlement_id || null,
-            attachment: tx.attachment || null, count: 0, total: 0, flashUntil: 0, editId: tx.id, completed: false
+            attachments: GZ.attList(tx), count: 0, total: 0, flashUntil: 0, editId: tx.id, completed: false
           };
         }
-      } else if (!draft || draft.completed || q.fresh === '1' || (wantType && draft.type !== wantType) || q.bill || q.amt ||
+      } else if (!draft || draft.completed || q.fresh === '1' || (!q.from && wantType && draft.type !== wantType) || q.bill || q.amt ||
+        (q.from && draft.fromTxnId !== q.from) ||
         (q.party && !draft.partyId) || (q.acct && !draft.accountId) || q.proj) {
         initDraft(q);
       }
       var db = GZ.store.get();
       var type = draft.type;
       var dir = type === 'INCOME' ? 'IN' : type === 'TRANSFER' ? 'TRANSFER' : 'OUT';
-      var cats = db.categories.filter(function (c) { return c.direction === dir && c.active; }).sort(function (a, b) { return a.sort - b.sort; });
+      var cats = recentCatOrder(db.categories.filter(function (c) { return c.direction === dir && c.active; }));
       var proj = GZ.store.proj(draft.projectId);
       var party = GZ.store.party(draft.partyId);
       var acc = GZ.store.acc(draft.accountId);
@@ -99,7 +157,7 @@
         '<h1>记一笔</h1><div class="hd-acts"><a class="hd-tpl" href="#/pickers/template?type=' + type + '">' +
         U.ic('copy', 'ic--14') + '模板</a><button class="r" type="button" data-act="entry-clear">' + U.ic('trash', 'ic--14') + '清空</button></div></header></div>';
 
-      html += '<main style="padding-bottom:292px">';
+      html += '<main class="entry-main">';
       html += '<div style="padding:0 var(--pad) var(--s3)"><div class="seg seg-3">' +
         '<a class="seg-i seg-exp" href="#/entry?type=expense">支出</a>' +
         '<a class="seg-i seg-inc" href="#/entry?type=income">收入</a>' +
@@ -112,7 +170,7 @@
         '<span class="int ' + (type === 'INCOME' ? 'plus' : type === 'EXPENSE' ? 'minus' : '') + '" data-amt-int>0</span>' +
         '<span class="dec" data-amt-dec>.00</span><span class="caret" aria-hidden="true"></span>' +
         '<span class="ok-flash" aria-hidden="true">' + U.ic('check', 'ic--18') + '已记账</span></div>' +
-        '<div class="hint" data-hint>' + (billHint || ('保存后计入 ' + monthLabel + '流水，余额与本月结余实时更新')) + '</div></div>';
+        '<div class="hint" data-hint>' + (billHint || ('项目、对象、账户已按上次习惯填好 · 保存后计入 ' + monthLabel + '流水')) + '</div></div>';
 
       /* 分类 */
       if (type !== 'TRANSFER') {
@@ -147,7 +205,7 @@
       /* 备注 + 凭证 */
       html += '<div class="notebar"><input id="entry-note" type="text" value="' + GZ.esc(draft.note) + '" placeholder="备注：施工内容 / 结算说明" aria-label="备注">' +
         '<span id="voucher-slot" class="voucher-slot">' + voucherSlotHTML() + '</span>' +
-        '<input type="file" id="voucher-file" accept="image/*" style="display:none"></div>';
+        '<input type="file" id="voucher-file" accept="image/*" multiple style="display:none"></div>';
 
       /* 往来款开关 */
       html += '<div class="settle"><span>往来款</span>' +
@@ -158,22 +216,23 @@
       html += '</main>';
 
       /* 键盘 */
-      html += '<div class="pad"><div class="quick-amt" aria-label="常用金额">' +
+      html += '<div class="pad"><button class="pad-toggle" type="button" data-act="toggle-pad" aria-expanded="' + (draft.padCollapsed ? 'false' : 'true') + '">' + (draft.padCollapsed ? '展开' : '收起') + '</button>' +
+        '<div class="quick-amt" aria-label="常用金额">' +
         [500, 1000, 3000].map(function (n) { return '<button type="button" data-quick="' + (n * 100) + '">¥' + GZ.money0(n * 100) + '</button>'; }).join('') +
         '<button type="button" data-quick="' + (last ? last.amount : 530000) + '">上次 ' + GZ.money0(last ? last.amount : 530000) +
         '<small class="u">' + GZ.esc(last ? last.cat : '工费') + '</small></button></div>' +
         '<div class="pad-keys">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0'].map(function (k) {
           return '<button class="key" type="button" data-key="' + k + '">' + k + '</button>';
         }).join('') + '<button class="key key--fn" type="button" data-key="back" aria-label="退格">' + U.ic('bs', 'ic--22') + '</button></div>' +
-        '<div class="pad-act"><button type="button" class="btn btn--ghost" data-save-again>保存并继续</button>' +
-        '<button type="button" class="btn btn--primary" data-save>保存</button></div></div>';
+        '<div class="pad-act"><button type="button" class="btn btn--ghost" data-save-again>保存并再记</button>' +
+        '<button type="button" class="btn btn--primary" data-save>保存本笔</button></div></div>';
 
       /* 成功浮层 */
       html += '<div class="save-done" id="save-done" role="dialog" aria-modal="true"><div class="sd-card">' +
         '<span class="sd-check">' + U.ic('check', 'ic--24') + '</span>' +
         '<p class="sd-title" id="sd-title">已记为支出</p><p class="sd-amt num" id="sd-amt">¥0.00</p>' +
         '<p class="sd-meta" id="sd-meta"></p><p class="sd-tally" id="sd-tally"></p>' +
-        '<div class="sd-acts"><button type="button" class="btn btn--ghost" data-again>再记一笔</button>' +
+        '<div class="sd-acts"><button type="button" class="btn btn--ghost" data-again>继续记一笔</button>' +
         '<a class="btn btn--primary" href="#/ledger" data-done>完成，看流水</a></div></div></div>';
 
       return { html: html, state: type.toLowerCase(), title: '记一笔' };
@@ -184,6 +243,7 @@
       var dir = type === 'INCOME' ? 'IN' : type === 'TRANSFER' ? 'TRANSFER' : 'OUT';
       var cats = db.categories.filter(function (c) { return c.direction === dir && c.active; });
       var pad = GZ.$('.pad');
+      applyPadState();
 
       /* 金额渲染 */
       function renderAmt() {
@@ -245,7 +305,16 @@
 
       /* 备注 */
       var note = document.getElementById('entry-note');
-      if (note) note.addEventListener('input', function () { draft.note = note.value; });
+      if (note) {
+        note.addEventListener('input', function () { draft.note = note.value; });
+        /* GZ-RB-034：备注用系统键盘输入时隐藏自定义金额键盘，避免两层键盘叠在一起遮挡内容 */
+        note.addEventListener('focus', function () { document.documentElement.setAttribute('data-ime', '1'); });
+        note.addEventListener('blur', function () {
+          setTimeout(function () {
+            if (document.activeElement !== note) document.documentElement.removeAttribute('data-ime');
+          }, 120);
+        });
+      }
 
       /* 凭证 */
       var file = document.getElementById('voucher-file');
@@ -263,32 +332,63 @@
           return false;
         }
         if (cents > 99999999999) { GZ.ui.toast('单笔金额不能超过 999,999,999.99', 'err'); return false; }
-        if (!draft.catId) { GZ.ui.toast('请选择分类', 'err'); return false; }
+        if (!draft.catId) { GZ.ui.toast('这个方向还没有可用分类，请先到「分类」里加一个', 'err'); return false; }
+        if (!GZ.isRealDate(draft.date)) { GZ.ui.toast('发生日期无效，请重新选择', 'err'); return false; }
         if (draft.type === 'TRANSFER' && draft.accountId === draft.toAccountId) { GZ.ui.toast('转出与转入账户不能相同', 'err'); return false; }
         return true;
       }
 
+      var saving = false;
       function save(again) {
+        if (saving || !validate()) return;
+        saving = true;
+        var btns = [document.querySelector('[data-save]'), document.querySelector('[data-save-again]')];
+        btns.forEach(function (b) {
+          if (!b) return;
+          b.classList.add('is-saving');
+          b.setAttribute('disabled', '');
+          b.setAttribute('data-old-text', b.textContent);
+          b.textContent = '保存中…';
+        });
+        /* 先让「保存中」上屏，再执行本地写入；写入是同步的，约一帧后完成 */
+        setTimeout(function () {
+          try { doSave(again); } finally {
+            saving = false;
+            btns.forEach(function (b) {
+              if (!b || !b.parentNode) return;
+              b.classList.remove('is-saving');
+              b.removeAttribute('disabled');
+              b.textContent = b.getAttribute('data-old-text') || '保存';
+            });
+          }
+        }, 40);
+      }
+
+      function doSave(again) {
         if (!validate()) return;
         var cents = amtCents();
         var settled = draft.settled;
-        var due = settled ? draft.date : GZ.addDays(draft.date, 7);
+        var due = GZ.domain.entryDueDate(draft.type, settled, draft.date);
         var data = {
           type: draft.type, amount_cents: cents, occurred_on: draft.date, category_id: draft.catId,
           project_id: draft.type === 'TRANSFER' ? null : (draft.projectId || null),
           party_id: draft.partyId || null, account_id: draft.accountId,
           to_account_id: draft.type === 'TRANSFER' ? draft.toAccountId : null,
-          note: (draft.note || '').slice(0, 200), counted_in_balance: 1,
+          note: (draft.note || '').slice(0, 200),
+          counted_in_balance: draft.editId ? (((GZ.store.txn(draft.editId) || {}).counted_in_balance) === 0 ? 0 : 1) : 1,
           settle_state: draft.type === 'TRANSFER' ? 'SETTLED' : (settled ? 'SETTLED' : 'UNSETTLED'),
           settled_on: (draft.type === 'TRANSFER' || settled) ? draft.date : null,
           review_state: draft.editId ? ((GZ.store.txn(draft.editId) || {}).review_state || 'NORMAL') : 'NORMAL',
           due_on: draft.type === 'TRANSFER' ? null : (draft.editId ? ((GZ.store.txn(draft.editId) || {}).due_on || due) : due),
-          settlement_id: draft.settlementId || null, attachment: draft.attachment || null
+          settlement_id: draft.settlementId || null,
+          attachment: (draft.attachments[0] || {}).ref || null,
+          attachment_thumb: (draft.attachments[0] || {}).thumb || null,
+          attachments: draft.attachments.slice(0, 9)
         };
-        /* 收入挂到节点款：取该项目最早未收满的节点 */
+        /* 收入挂到节点款：由领域层取该项目最早未收满的节点 */
         if (draft.type === 'INCOME' && draft.projectId) {
-          var node = GZ.domain.projectNodeViews(draft.projectId).filter(function (n) { return n.unreceived > 0; })[0];
-          if (node) data.project_node_id = node.id;
+          var nodeId = GZ.domain.entryNode(draft.projectId);
+          if (nodeId) data.project_node_id = nodeId;
         }
         if (draft.editId) {
           var eid = draft.editId;
@@ -328,7 +428,9 @@
           var pa = GZ.store.party(draft.partyId);
           document.getElementById('sd-title').textContent = '已记为' + (draft.type === 'EXPENSE' ? '支出' : draft.type === 'INCOME' ? '收入' : '调账');
           document.getElementById('sd-amt').textContent = '¥' + GZ.money(cents);
-          document.getElementById('sd-meta').textContent = [c.name, pa ? pa.name : '', p ? p.name.split(' ').slice(0, 2).join(' ') : ''].filter(Boolean).join(' · ');
+          var nd = t && t.project_node_id ? GZ.store.node(t.project_node_id) : null;
+          document.getElementById('sd-meta').textContent = [c.name, pa ? pa.name : '', p ? p.name.split(' ').slice(0, 2).join(' ') : '',
+            nd ? (nd.short || nd.name) + '节点款' : ''].filter(Boolean).join(' · ');
           document.getElementById('sd-tally').textContent = '本次共记 ' + draft.count + ' 笔';
           draft.completed = true;
           document.getElementById('save-done').classList.add('is-on');
@@ -376,19 +478,33 @@
         if (slot) slot.innerHTML = voucherSlotHTML();
       }
       GZ.actions['add-voucher'] = function () { if (file) file.click(); };
-      GZ.actions['view-draft-voucher'] = function () { U.viewPhoto(draft.attachment); };
-      GZ.actions['remove-voucher'] = function () {
-        draft.attachment = null; paintVoucher(); U.toast('已移除凭证');
+      GZ.actions['view-draft-voucher'] = function (el) {
+        var i = parseInt(el.getAttribute('data-arg'), 10) || 0;
+        var a = draft.attachments[i];
+        GZ.attSrc(a && a.ref).then(U.viewPhoto).catch(function (e) { U.toast(e.message || '凭证打不开', 'err'); });
+      };
+      GZ.actions['remove-voucher'] = function (el) {
+        var i = parseInt(el.getAttribute('data-arg'), 10) || 0;
+        draft.attachments.splice(i, 1);
+        paintVoucher(); U.toast('已移除这张凭证');
       };
       if (file) file.addEventListener('change', function () {
-        var f = file.files && file.files[0];
-        if (!f) return;
-        U.toast('正在处理照片…');
-        GZ.readPhoto(f).then(function (dataUrl) {
-          draft.attachment = dataUrl;
+        var files = Array.prototype.slice.call(file.files || []);
+        if (!files.length) return;
+        var room = 9 - draft.attachments.length;
+        if (room <= 0) { U.toast('最多添加 9 张凭证', 'err'); file.value = ''; return; }
+        var picked = files.slice(0, room);
+        U.toast('正在处理 ' + picked.length + ' 张照片…');
+        var chain = Promise.resolve(), added = 0;
+        picked.forEach(function (f) {
+          chain = chain.then(function () {
+            return GZ.savePhoto(f).then(function (p) { draft.attachments.push({ ref: p.ref, thumb: p.thumb }); added++; });
+          });
+        });
+        chain.then(function () {
           paintVoucher();
-          U.toast('凭证已添加');
-        }).catch(function (e) { U.toast(e.message || '照片读取失败', 'err'); });
+          U.toast(files.length > room ? '最多 9 张，本次仅添加前 ' + room + ' 张' : '已添加 ' + added + ' 张凭证');
+        }).catch(function (e) { paintVoucher(); U.toast(e.message || '照片读取失败', 'err'); });
         file.value = '';
       });
 

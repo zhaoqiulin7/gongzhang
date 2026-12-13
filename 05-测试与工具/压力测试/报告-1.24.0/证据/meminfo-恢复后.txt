@@ -1,0 +1,58 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 177585463 Realtime: 967094400
+
+** MEMINFO in pid 22556 [com.gongzhang.app] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap     9659     8836      768     7696    10276    31032    27369     3662
+  Dalvik Heap   109537   109096      380      126   110800    13266     3316     9950
+ Dalvik Other     1625      984      540      325     2236                           
+        Stack      624      436      188      480      632                           
+       Ashmem      681       60        0        0     1364                           
+      Gfx dev    12688    12688        0        0    12688                           
+    Other dev       55       12       28        0      380                           
+     .so mmap    17411      292    11976        5    44936                           
+    .jar mmap     2559        0      484        0    34644                           
+    .apk mmap    39054      432    18608        0    62852                           
+    .ttf mmap     2258        0      248        0     6360                           
+    .dex mmap    10953       80     7084        0    15916                           
+    .oat mmap      517        0       48        0    13308                           
+    .art mmap     1345      704      312       86    11636                           
+   Other mmap     1366      176      588        0     2428                           
+   EGL mtrack    40288    40288        0        0    40288                           
+    GL mtrack      576      576        0        0      576                           
+      Unknown     6468     5064     1364     1668     6792                           
+        TOTAL   268050   179724    42616    10386   378112    44298    30685    13612
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:   110112                         122436
+         Native Heap:     8836                          10276
+                Code:    39252                         178268
+               Stack:      436                            632
+            Graphics:    53552                          53552
+       Private Other:    10152
+              System:    45710
+             Unknown:                                   12948
+ 
+           TOTAL PSS:   268050            TOTAL RSS:   378112       TOTAL SWAP PSS:    10386
+ 
+ Objects
+               Views:        8         ViewRootImpl:        1
+         AppContexts:        6           Activities:        1
+              Assets:       30        AssetManagers:        0
+       Local Binders:       46        Proxy Binders:       56
+       Parcel memory:        9         Parcel count:       38
+    Death Recipients:        5      OpenSSL Sockets:        0
+            WebViews:        1
+ 
+ SQL
+         MEMORY_USED:      156
+  PAGECACHE_OVERFLOW:       89          MALLOC_SIZE:    69226
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b)          cache  Dbname
+         4      112             44     68385/31/4  /data/user/0/com.gongzhang.app/databases/gongzhang.db
+         4        4                         0/0/0    (attached) temp

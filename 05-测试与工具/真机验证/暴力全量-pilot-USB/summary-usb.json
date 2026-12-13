@@ -1,0 +1,74 @@
+{
+  "mode": "usb",
+  "serial": "970c4e0a",
+  "device": {
+    "model": "Mi 10",
+    "android": "13",
+    "sdk": "33",
+    "abi": "arm64-v8a"
+  },
+  "rounds": 4,
+  "done": 4,
+  "pass": 4,
+  "fail": 0,
+  "avgMs": 15693,
+  "maxMs": 17554,
+  "failRounds": [],
+  "lastRound": {
+    "round": 4,
+    "mode": "usb",
+    "serial": "970c4e0a",
+    "device": {
+      "model": "Mi 10",
+      "android": "13",
+      "sdk": "33",
+      "abi": "arm64-v8a"
+    },
+    "startedAt": "2026-12-08T14:31:30.549Z",
+    "screens": {
+      "total": 38,
+      "ok": 38,
+      "failed": []
+    },
+    "flows": {
+      "entry-save": {
+        "txns": "20→21",
+        "amount": 50000
+      },
+      "ledger-views": {
+        "months": 12,
+        "dayGroups": 4,
+        "rangeRows": 4,
+        "y2025": "2026 年全年"
+      },
+      "margin-charts": {
+        "svg": 7,
+        "chartNodes": 9
+      },
+      "recon": {
+        "tabs": 2,
+        "rows": 10
+      },
+      "search": {
+        "results": 0
+      },
+      "lock-guard": {
+        "locked": "#/unlock",
+        "restored": "#/home"
+      },
+      "backup": {
+        "txns": 21,
+        "bytes": 47117,
+        "check": 8
+      }
+    },
+    "jsErrors": [],
+    "crash": {
+      "error": "Command failed: C:\\Users\\zhaoqiulin7\\AppData\\Local\\Android\\Sdk\\platform-tools\\adb.exe -s 970c4e0a shell logcat -d | grep -v ' adbd ' | grep -c 'Process: com.gongzhang.app, PID:'"
+    },
+    "pass": true,
+    "failReasons": [],
+    "durationMs": 17025
+  },
+  "updatedAt": "2026-12-08T14:31:48.386Z"
+}

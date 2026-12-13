@@ -45,6 +45,7 @@
     'projects-on': '<path d="M3.5 7.5h6l2 2h9v9.5h-17z" fill="currentColor" stroke="none"/>',
     'recon-on': '<path d="M12 3.5v17M4 7h16M7 7l-3.2 6.2h6.4zM17 7l-3.2 6.2h6.4z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>',
     'me-on': '<circle cx="12" cy="8" r="3.6" fill="currentColor" stroke="none"/><path d="M4.8 20c0-3.6 3.2-6.2 7.2-6.2s7.2 2.6 7.2 6.2z" fill="currentColor" stroke="none"/>',
+    'book-on': '<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8a3 3 0 0 1-3-3z" fill="currentColor" stroke="none"/>',
     trash: '<path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13"/>',
     print: '<path d="M7 8V3.5h10V8"/><rect x="4" y="8" width="16" height="7.5" rx="2"/><path d="M7 13h10v7.5H7z"/>',
     cloud: '<path d="M7 18.5a4.2 4.2 0 0 1-.5-8.4 5.5 5.5 0 0 1 10.7-1.4A3.8 3.8 0 0 1 19 18.5z"/>',

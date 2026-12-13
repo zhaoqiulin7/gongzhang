@@ -1,0 +1,456 @@
+{
+  "schema": "gongzhang.state/1",
+  "doc_id": "GZ-STATE-2026-12-12",
+  "human_doc": "./4.0-现状说明-给开发.md",
+  "meta": {
+    "product": "工账 GONGZHANG",
+    "one_liner": "工长/项目经理在工地用的离线工程账本：记一笔 → 对账结清 → 按单价出结算单 → 看项目毛利",
+    "doc_type": "现状总结与交接说明",
+    "audience": ["开发", "评审", "AI 智能体"],
+    "generated_at": "2026-12-12",
+    "verification_date": "2026-12-12",
+    "verification_method": "读源码 + 实跑门禁 + 浏览器逐页渲染",
+    "repo_root": "D:\\codebuddy工作区\\工账app",
+    "released_version": "1.24.0",
+    "working_version": "1.24.0",
+    "base_commit": "70bc95f",
+    "base_tag_desc": "v1.23.2-1-g70bc95f",
+    "working_tree": {
+      "state": "dirty",
+      "modified": 19,
+      "untracked": 9,
+      "committed": false,
+      "packaged": false,
+      "tagged": false
+    },
+    "authority": "本文件与同目录 4.0-现状说明-给开发.md 的实测结论优先于 01-文档/ 下的历史文档",
+    "completion": {
+      "feature": 0.90,
+      "engineering": 0.60,
+      "delivery": 0.40,
+      "compliance": 0.05
+    }
+  },
+  "verification": {
+    "commands": [
+      "node 05-测试与工具/测试/domain.test.js",
+      "node 05-测试与工具/测试/db.test.js",
+      "node 05-测试与工具/测试/lock.test.js",
+      "node 05-测试与工具/测试/backup.test.js",
+      "node 05-测试与工具/测试/memo.test.js",
+      "node 05-测试与工具/测试/routes.test.js",
+      "node 05-测试与工具/测试/smoke-ui.js",
+      "node 05-测试与工具/测试/ci-check.js"
+    ],
+    "gates": {
+      "domain_assertions": 187,
+      "db_assertions": 81,
+      "lock_assertions": 61,
+      "backup_assertions": 39,
+      "memo_assertions": 20,
+      "assertions_total": 388,
+      "routes": 38,
+      "screens_smoke": 44,
+      "schema_tables": 19,
+      "schema_views": 9,
+      "all_passed": true
+    },
+    "render_check": {
+      "served_at": "http://localhost:4173",
+      "screens_rendered": ["home", "ledger", "entry", "projects", "project/pj1", "project-margin/pj1", "recon", "settlement/st1", "memo", "memo-form", "profile"],
+      "result": "无 JS 报错，布局与 1.23.2 截图一致；1.24 新增记事页为空态（种子无 memos）"
+    }
+  },
+  "scale": {
+    "app_files": 138,
+    "app_size_mb": 1.2,
+    "js_lines": 11071,
+    "css_bytes_approx": 146000,
+    "java_shell_lines": 1622,
+    "bridge_methods": {"sqlite": 5, "native_capability": 28},
+    "screens": 44,
+    "smoke_routes": 38,
+    "schema_version": 10,
+    "top_level_keys": 25,
+    "collection_keys": 20,
+    "singleton_keys": 5,
+    "inline_svg_icons": 51,
+    "kmp_kt_files": 34,
+    "compose_kt_files": 20
+  },
+  "architecture": {
+    "delivery_form": "Android WebView 混合应用：HTML + CSS + 原生 ES5 JS（无框架、无构建）+ Java 外壳 + 原生 SQLite",
+    "package": "com.gongzhang.app",
+    "min_sdk": 26,
+    "target_sdk": 36,
+    "orientation": "portrait",
+    "layers": [
+      {"name": "WebView 层", "path": "03-源码/交付版-WebView/app/", "role": "44 屏 UI、hash 路由、组件、无框架 ES5"},
+      {"name": "口径层", "path": "app/js/domain.js", "role": "777 行纯函数：余额/月结/损益/节点/结算/毛利/待办"},
+      {"name": "存储层", "path": "app/js/store.js + app/js/db.js", "role": "内存账本 + 5 段迁移 + 写穿 diff"},
+      {"name": "持久化", "path": "android-shell/.../DbBridge.java", "role": "SQLite 事务；失败回退 localStorage"},
+      {"name": "原生能力", "path": "android-shell/.../MainActivity.java", "role": "状态栏/文件/分享/通知/闹钟/生物识别"}
+    ],
+    "lines_of_truth": [
+      {"line": "WebView 交付线", "path": "03-源码/交付版-WebView", "status": "生产"},
+      {"line": "KMP/Compose 原生线", "path": "03-源码/原生内核-KMP + 原生外壳-Compose", "status": "参考线，不发布（ADR-001）"},
+      {"line": "工事簿 PWA 原型", "path": "03-源码/工事簿-原型", "status": "未并入主 App"}
+    ],
+    "data_flow": "router → screens/*.js → ui.js → domain.js → store.js → db.js → GzDb(SQLite) | localStorage"
+  },
+  "features": [
+    {
+      "id": "F01", "name": "记账", "level": "delivered", "mark": "●",
+      "capabilities": ["收/支/转账", "自绘数字键盘（含保存并继续）", "分类/项目/对象/账户/日期", "备注 200 字", "最多 9 张凭证（1600px + 360px 缩略图）", "编辑", "结清/反结清", "软删除"],
+      "files": ["app/js/screens/entry.js", "app/js/util.js"]
+    },
+    {
+      "id": "F02", "name": "流水", "level": "delivered", "mark": "●",
+      "capabilities": ["全年/按月/自定义三视图", "项目筛选", "按日分组", "月度汇总卡", "金额隐私开关", "全局搜索（项目/分类/对象/备注/金额）", "行左滑结清"],
+      "files": ["app/js/screens/ledger.js", "app/js/screens/search.js"]
+    },
+    {
+      "id": "F03", "name": "项目", "level": "delivered", "mark": "●",
+      "capabilities": ["建档/编辑", "合同编号自动生成+冲突检测", "负责人", "工期推算", "状态", "项目损益四宫格", "结算单摘要"],
+      "files": ["app/js/screens/projects.js", "app/js/screens/project-form.js", "app/js/screens/project-detail.js"]
+    },
+    {
+      "id": "F04", "name": "节点", "level": "implemented_unverified", "mark": "◐",
+      "capabilities": ["按比例(bp)/按金额分摊", "完工确认", "三字段编辑", "节点款（收入自动挂最早未收满节点）"],
+      "files": ["app/js/screens/project-nodes.js", "app/js/domain.js"]
+    },
+    {
+      "id": "F05", "name": "毛利", "level": "implemented_unverified", "mark": "◐",
+      "capabilities": ["预算→执行→结项三层", "双口径（发生成本/现金）", "执行毛利率", "报价可行度", "预警规则", "零依赖 SVG 图表"],
+      "files": ["app/js/screens/margin.js", "app/js/chart.js"]
+    },
+    {
+      "id": "F06", "name": "预算", "level": "implemented_unverified", "mark": "◐",
+      "capabilities": ["预算明细", "报价状态", "预警提示"],
+      "files": ["app/js/screens/margin.js"]
+    },
+    {
+      "id": "F07", "name": "工序/标准成本", "level": "implemented_unverified", "mark": "◐",
+      "capabilities": ["工序类别库", "标准成本项", "预算行自动补 process_id"],
+      "files": ["app/js/screens/archive.js", "app/js/domain.js"]
+    },
+    {
+      "id": "F08", "name": "对账", "level": "delivered", "mark": "●",
+      "capabilities": ["按单位分组", "未结总览", "类型/项目/搜索筛选", "收付款待办", "结清/批量结清/催收", "深链高亮"],
+      "files": ["app/js/screens/recon.js"]
+    },
+    {
+      "id": "F09", "name": "结算单", "level": "delivered", "mark": "●",
+      "capabilities": ["建单/编辑/确认/付款/付清/作废/撤销确认", "区域分组 47 行明细", "带价建单", "PDF/Excel/CSV 导出", "系统分享"],
+      "files": ["app/js/screens/settlement.js", "app/js/screens/settlement-form.js"]
+    },
+    {
+      "id": "F10", "name": "单价体系", "level": "delivered", "mark": "●",
+      "capabilities": ["按往来对象建体系", "条目（区域/单位/单价）", "设默认", "模板导入", "条目增删改"],
+      "files": ["app/js/screens/pricebook.js"]
+    },
+    {
+      "id": "F11", "name": "档案", "level": "delivered", "mark": "●",
+      "capabilities": ["往来对象/工种/分类/账户/工序", "账户期初/注销/恢复", "停用不删历史"],
+      "files": ["app/js/screens/archive.js"]
+    },
+    {
+      "id": "F12", "name": "现场记事（1.24 新增）", "level": "implemented_unverified", "mark": "◐",
+      "capabilities": ["四筛选列表", "内容/关联项目/到点提醒/同时记账", "原生 AlarmManager 精确提醒+开机重排", "事项详情", "完成/重开/删除"],
+      "files": ["app/js/memo.js", "app/js/screens/memo.js", "android-shell/src/com/gongzhang/app/MemoAlarms.java"]
+    },
+    {
+      "id": "F13", "name": "数据安全", "level": "delivered", "mark": "●",
+      "capabilities": ["SQLite 写穿+事务", "localStorage 回退", "软删除+回收站", "快照校验和", ".gzj/.gzjx 备份（AES-256-GCM，PBKDF2 210k）", "多层导入校验", "锁屏三模式"],
+      "files": ["app/js/store.js", "app/js/db.js", "app/js/backup.js", "app/js/crypto.js"]
+    },
+    {
+      "id": "F14", "name": "导出", "level": "delivered", "mark": "●",
+      "capabilities": ["Excel 4 张表（手写 xlsx）", "CSV（BOM）", "PDF 逐页位图（页眉页脚+签名栏）", "系统分享"],
+      "files": ["app/js/xlsx.js", "app/js/screens/settlement.js"]
+    },
+    {
+      "id": "F15", "name": "通知/外壳", "level": "delivered", "mark": "●",
+      "capabilities": ["今日待办渠道通知", "精确闹钟", "开机重排", "免打扰 22:00-07:00", "权限降级", "启动页", "自适应图标", "系统状态栏", "返回键", "分享 Provider"],
+      "files": ["android-shell/src/com/gongzhang/app/MainActivity.java", "android-shell/src/com/gongzhang/app/TodoNotify.java"]
+    },
+    {
+      "id": "F16", "name": "云备份", "level": "skeleton", "mark": "○",
+      "capabilities": ["页面存在", "CLOUD_READY=false", "仅展示未开通并引导本地备份"],
+      "files": ["app/js/screens/data.js"]
+    },
+    {
+      "id": "F17", "name": "原生 KMP/Compose", "level": "skeleton", "mark": "○",
+      "capabilities": ["Room 19 表/9 视图", "口径引擎", "14 路由骨架"],
+      "files": ["03-源码/原生内核-KMP", "03-源码/原生外壳-Compose"]
+    },
+    {
+      "id": "F18", "name": "工事簿原型", "level": "skeleton", "mark": "○",
+      "capabilities": ["记事/语音/拍照/定位", "到点提醒", "费用合并", "模块注册表", "PWA 离线"],
+      "files": ["03-源码/工事簿-原型"]
+    }
+  ],
+  "flows": [
+    {
+      "id": "FLOW-A", "name": "记一笔 → 流水 → 对账结清",
+      "trigger": "FAB 记一笔 / 首页快捷卡 / 项目详情 / 记事转记账",
+      "steps": [
+        "entry 草稿：类型/金额/分类/项目/对象/账户/日期/凭证",
+        "校验：金额>0、≤999,999,999.99、分类必填、日期合法、转账账户不同",
+        "store.insertTxn：settle_state=UNSETTLED（转账恒 SETTLED），due_on=发生日+7天",
+        "流水三视图 / 首页最近 6 笔 / 项目实支与已收刷新",
+        "对账结清（单笔/批量/按单位）→ 移出待办"
+      ],
+      "rules": ["仅 counted_in_balance=1 且已结清或待确认的流水进现金口径", "收入流水自动挂最早未收满节点"],
+      "code_refs": ["app/js/screens/entry.js", "app/js/domain.js"]
+    },
+    {
+      "id": "FLOW-B", "name": "单价 → 结算单 → 付款 → 毛利",
+      "trigger": "项目详情 → 新建结算单",
+      "steps": [
+        "往来对象建档 + 单价体系（默认体系+条目）",
+        "选项目+对象，按单价带出行，调数量存草稿",
+        "确认（DRAFT→CONFIRMED）",
+        "付款：生成关联 settlement_id 的支出流水",
+        "付清（已付≥合计）→ 可作废 VOID",
+        "项目损益/毛利看板更新"
+      ],
+      "states": ["DRAFT", "CONFIRMED", "PAID", "VOID"],
+      "rules": ["已付款或已作废不可改金额", "已付=关联支出之和，不单独落库"],
+      "code_refs": ["app/js/screens/settlement.js", "app/js/screens/settlement-form.js", "app/js/domain.js"]
+    },
+    {
+      "id": "FLOW-C", "name": "项目建档 → 节点 → 节点款",
+      "trigger": "项目列表 → 新建项目",
+      "steps": [
+        "project-form：编号/名称/业主/负责人/合同额/起止/工期",
+        "节点比例（bp 合计 10000）或金额 → 节点金额=合同额×bp",
+        "收入流水自动挂节点",
+        "节点已收/未收刷新",
+        "完工确认写入 completed_on"
+      ],
+      "code_refs": ["app/js/screens/project-form.js", "app/js/screens/project-nodes.js", "app/js/domain.js"]
+    },
+    {
+      "id": "FLOW-D", "name": "数据安全（写穿/备份/恢复/锁屏）",
+      "trigger": "每次保存 / 我的 → 数据与备份 / 启动",
+      "steps": [
+        "写穿：save() 算 diff → 逐实体事务 upsert/delete，失败回退 localStorage",
+        "备份：快照 或 导出 .gzj（明文）/.gzjx（AES-GCM）",
+        "恢复：格式→版本→校验和→必需集合→流水条数→外键/金额，任一失败即拒绝",
+        "锁屏：系统凭据/4-8位账本密码/两者；离开>60s 回前台才重锁"
+      ],
+      "code_refs": ["app/js/store.js", "app/js/db.js", "app/js/backup.js", "app/js/crypto.js", "app/js/screens/auth.js"]
+    },
+    {
+      "id": "FLOW-E", "name": "现场记事 → 提醒 → 转账",
+      "trigger": "首页现场记事 / 我的 → 现场记事与提醒",
+      "steps": [
+        "记一条事项：内容/关联项目/到点提醒/同时记一笔账",
+        "到点提醒：原生 AlarmManager 排程（关应用也提醒）",
+        "同时记账：生成关联 txn（金额只记一次）",
+        "点通知直达事项 → 完成/重开"
+      ],
+      "rules": ["memo 只存文字/项目/提醒/txn_id 引用，金额口径全部交给 txns"],
+      "code_refs": ["app/js/memo.js", "app/js/screens/memo.js", "android-shell/src/com/gongzhang/app/MemoAlarms.java"]
+    }
+  ],
+  "screens": [
+    {"name": "home", "route": "#/home", "tab": "home"},
+    {"name": "ledger", "route": "#/ledger", "tab": "ledger"},
+    {"name": "entry", "route": "#/entry", "tab": "none"},
+    {"name": "search", "route": "#/search", "tab": "ledger"},
+    {"name": "txn", "route": "#/txn/:id", "tab": "ledger"},
+    {"name": "projects", "route": "#/projects", "tab": "projects"},
+    {"name": "project", "route": "#/project/:id", "tab": "projects"},
+    {"name": "project-form", "route": "#/project-form/:id|new", "tab": "projects"},
+    {"name": "project-nodes", "route": "#/project-nodes/:id", "tab": "projects"},
+    {"name": "project-margin", "route": "#/project-margin/:id", "tab": "projects"},
+    {"name": "project-budget", "route": "#/project-budget/:id", "tab": "projects"},
+    {"name": "recon", "route": "#/recon", "tab": "recon"},
+    {"name": "settlement", "route": "#/settlement/:id", "tab": "none"},
+    {"name": "settlement-form", "route": "#/settlement-form/:id", "tab": "none"},
+    {"name": "pricebook", "route": "#/pricebook/:partyId", "tab": "projects"},
+    {"name": "pricebook-item", "route": "#/pricebook-item/:id", "tab": "projects"},
+    {"name": "parties", "route": "#/parties", "tab": "profile"},
+    {"name": "party-form", "route": "#/party-form/:id", "tab": "profile"},
+    {"name": "accounts", "route": "#/accounts", "tab": "profile"},
+    {"name": "account-form", "route": "#/account-form/:id", "tab": "profile"},
+    {"name": "categories", "route": "#/categories", "tab": "profile"},
+    {"name": "trades", "route": "#/trades", "tab": "profile"},
+    {"name": "processes", "route": "#/processes", "tab": "profile"},
+    {"name": "process-items", "route": "#/process-items/:id", "tab": "profile"},
+    {"name": "pickers", "route": "#/pickers/:kind", "tab": "none"},
+    {"name": "memo", "route": "#/memo", "tab": "home"},
+    {"name": "memo-form", "route": "#/memo-form", "tab": "none"},
+    {"name": "profile", "route": "#/profile", "tab": "profile"},
+    {"name": "profile-edit", "route": "#/profile-edit", "tab": "profile"},
+    {"name": "archive-hub", "route": "#/archive-hub", "tab": "profile"},
+    {"name": "security-hub", "route": "#/security-hub", "tab": "profile"},
+    {"name": "data-hub", "route": "#/data-hub", "tab": "profile"},
+    {"name": "display-hub", "route": "#/display-hub", "tab": "profile"},
+    {"name": "settings", "route": "#/settings", "tab": "profile"},
+    {"name": "snapshots", "route": "#/snapshots", "tab": "profile"},
+    {"name": "trash", "route": "#/trash", "tab": "profile"},
+    {"name": "cloud", "route": "#/cloud", "tab": "profile"},
+    {"name": "cloud-restore", "route": "#/cloud-restore", "tab": "profile"},
+    {"name": "export", "route": "#/export", "tab": "profile"},
+    {"name": "diagnostics", "route": "#/diagnostics", "tab": "profile"},
+    {"name": "login", "route": "#/login", "tab": "none"},
+    {"name": "forget", "route": "#/forget", "tab": "none"},
+    {"name": "unlock", "route": "#/unlock", "tab": "none"},
+    {"name": "about", "route": "#/about", "tab": "profile"}
+  ],
+  "ui": {
+    "nav": {
+      "tabs": ["首页", "流水", "项目", "对账", "我的"],
+      "tabbar_height_px": 58,
+      "fab": {"label": "记一笔", "size_px": 56, "position": "底部居中悬浮", "hide_on_scroll_down": true},
+      "no_tabbar_screens": ["login", "unlock", "forget", "entry", "memo-form", "settlement", "pickers"],
+      "back": ["关闭弹层优先", "路由栈", "首页退出 App", "左缘 28px 右滑返回"]
+    },
+    "palette": {
+      "brand_dark": "#1E4A38",
+      "brand_deep": "#0F2A1D",
+      "accent_red": "#C0392B",
+      "accent_on_dark": "#E8604A",
+      "canvas": "#F3EEE3",
+      "surface": "#FDFAF3",
+      "grid": "#CDBB98",
+      "ok": "#1F6B4C",
+      "warn": "#8A6116",
+      "dark_canvas": "#0B1512",
+      "dark_surface": "#132420"
+    },
+    "radius_px": {"shell": 24, "card": 16, "control": 10, "small": 6},
+    "font_stack": ["-apple-system", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", "system-ui", "sans-serif"],
+    "type_scale_px": [12, 12.5, 14.5, 17, 19, 30],
+    "motion_ms": {"base": 180, "press": 120, "enter": 320, "stagger": 45},
+    "themes": ["light", "dark", "wall(强光)", "privacy(金额遮挡)", "font-scale"],
+    "layout_skeleton": ["statusbar", "appbar 56/64", "main 卡片流", "gtab 58", "fab", "dock", "sheet/toast/confirm"]
+  },
+  "data_model": {
+    "money_unit": "分（整数）",
+    "derived_not_persisted": ["余额", "月结", "项目损益", "节点已收", "结算已付", "毛利"],
+    "collections": ["txns", "memos", "projects", "nodes", "budgets", "processes", "costTemplates", "parties", "categories", "accounts", "trades", "settlements", "settlementLines", "priceBooks", "priceItems", "snapshots", "trash", "exports", "templates", "audit"],
+    "singletons": ["meta", "profile", "team", "cloud", "settings"],
+    "relations": [
+      "project 1-N nodes/budgets/txns",
+      "party 1-N priceBooks 1-N priceItems",
+      "settlement 1-N settlementLines",
+      "settlement 1-N 付款 txns",
+      "txn 可挂 project_id/party_id/category_id/account_id/project_node_id/settlement_id"
+    ],
+    "soft_delete": "deleted_at + trash",
+    "migrations": "store.js 内 4→10 共 5 段，可重复执行",
+    "native_gap": ["budgets", "processes", "costTemplates", "contract_no", "报价字段", "lockAuth", "memos"]
+  },
+  "issues": [
+    {"id": "P0-01", "priority": "P0", "status": "已闭环（2026-12-12 晚提交）", "title": "1.24.0 全部改动未提交", "evidence": "git status：19 修改 + 9 新增；HEAD=v1.23.2-1-g70bc95f；Manifest 已改 1.24.0", "impact": "可被回滚或误发，交接即丢改动"},
+    {"id": "P0-02", "priority": "P0", "status": "已闭环（release-v1.24.0 已归档，tag 待打）", "title": "1.24.0 无正式包、无 tag", "evidence": "06-发布产物/ 无 release-v1.24.0/", "impact": "无法交付/提审"},
+    {"id": "P0-03", "priority": "P0", "title": "合规 0%", "evidence": "备案/软著/隐私 URL 均未落地", "impact": "商店提审无法开始，周期最长"},
+    {"id": "P0-04", "priority": "P0", "title": "性能基线缺失", "evidence": "无 5000+ 流水下冷启动/保存/滚动/导出数值", "impact": "无法判断是否需要分页/虚拟列表"},
+    {"id": "P0-05", "priority": "P0", "title": "设备矩阵不足", "evidence": "仅 API 33 与 API 37", "impact": "minSdk 26-28 从未验证"},
+
+    {"id": "P1-01", "priority": "P1", "title": "云备份入口存在但未开通", "evidence": "app/js/screens/data.js:8 CLOUD_READY=false", "impact": "用户误解；客服口径需一致"},
+    {"id": "P1-02", "priority": "P1", "title": "PDF 为图片式，文字不可复制/检索", "evidence": "settlement.js 逐页位图 + 系统打印", "impact": "工人核对、财务归档体验差"},
+    {"id": "P1-03", "priority": "P1", "title": "通知 payload 可能陈旧", "evidence": "router.js:202-205 渲染后 1.2s 才上报", "impact": "通知条数偶尔滞后"},
+    {"id": "P1-04", "priority": "P1", "title": "厂商后台限制", "evidence": "MIUI 需电池白名单，界面仅提示", "impact": "到点提醒可能不响"},
+    {"id": "P1-05", "priority": "P1", "title": "FAB 用滚动收起规避遮挡", "evidence": "router.js:212-224 + .fab--away", "impact": "首屏金额仍可能被压，属取舍"},
+    {"id": "P1-06", "priority": "P1", "title": "Web 预览仍有静态 9:41 装饰状态栏", "evidence": "原生包隐藏，纯 Web 可见", "impact": "演示易被当 bug"},
+    {"id": "P1-07", "priority": "P1", "title": "记事空状态无示例数据", "evidence": "种子 4 项目/16 笔流水，memos=[]", "impact": "新装用户看不到记事价值"},
+    {"id": "P1-08", "priority": "P1", "title": "9 张凭证上限未在正式包实测", "evidence": "entry.js 已实现 room=9-len", "impact": "第 10 张提示未验收"},
+    {"id": "P1-09", "priority": "P1", "title": "大列表无分页/虚拟滚动", "evidence": "ledger.js/recon.js 全量渲染", "impact": "千级以上滚动掉帧风险"},
+    {"id": "P1-10", "priority": "P1", "title": "搜索为全量 filter，无索引", "evidence": "search.js:17-27", "impact": "数据量大时输入卡顿"},
+
+    {"id": "P2-01", "priority": "P2", "title": "无全局错误采集", "evidence": "无 window.onerror/unhandledrejection，仅 router.render 兜底页", "impact": "线上崩溃不可见"},
+    {"id": "P2-02", "priority": "P2", "title": "脚本加载顺序隐式", "evidence": "33 个 script 靠人工顺序", "impact": "漏一个即白屏，难模块化"},
+    {"id": "P2-03", "priority": "P2", "title": "原生线双轨", "evidence": "Room 19 表 vs WebView 25 键，无 Migration", "impact": "迁移成本高"},
+    {"id": "P2-04", "priority": "P2", "title": "版本号双来源", "evidence": "Manifest 与 GZ.VERSION 靠冒烟比对", "impact": "易漏改"},
+    {"id": "P2-05", "priority": "P2", "title": "字号未真正收敛", "evidence": "声明 6 档，仍有 12.5/14.5 半级", "impact": "视觉节奏不齐"},
+    {"id": "P2-06", "priority": "P2", "title": "无 focus ring", "evidence": "UI优化建议 E2 未做", "impact": "键盘/无障碍焦点不可见"},
+    {"id": "P2-07", "priority": "P2", "title": "数字列 1px 抖动", "evidence": "tabular-nums 未全局落地", "impact": "流水/对账对齐不稳"},
+    {"id": "P2-08", "priority": "P2", "title": "原型与主 App 模型不统一", "evidence": "items(IndexedDB) vs memos(SQLite)", "impact": "并入需迁移"},
+    {"id": "P2-09", "priority": "P2", "title": "仅中文、仅 Android", "evidence": "无 i18n、无 iOS 计划", "impact": "扩展受限"}
+  ],
+  "doc_drift": [
+    {"doc": "00-总览/README.md", "says": "30 屏 / 42 屏、404 项、89 项单测", "actual": "44 屏 / 388 断言 + 38 路由"},
+    {"doc": "工账-1.23版本核查与后续规划-2026-12-10.md", "says": "无 1.23 正式包，正式包是 1.19", "actual": "已被 c00e2f9 及 1.23.2 发布推翻，仅作溯源"},
+    {"doc": "01-文档/当前实现/交付说明.md", "says": "1.13.3 / 89 项", "actual": "1.24.0 / 388 项"},
+    {"doc": "01-文档/交付与验收/已知差异与待办.md", "says": "原型演示级、数据不落库", "actual": "交付版早已真实落库"},
+    {"doc": "00-总览/2.0-待办与发布计划.md", "says": "1.23.2 / 42 屏", "actual": "1.24.0 / 44 屏"}
+  ],
+  "unverified": [
+    "1.24.0 正式签名包安装/冷启动/记事提醒全链路",
+    "API 26-28 与 720x1280 短屏",
+    "2 小时 soak（单档压力已测：3k 可用 / 30k 不崩但不可用）",
+    "备份→清空→导入的附件往返（大图/多图）",
+    "原生 Room 与 WebView 字段一致性"
+  ],
+  "stress_test": {
+    "date": "2026-12-13",
+    "device": "Mi 10 / Android 13 / API 33 / USB",
+    "app": "1.24.0 (1240000) release",
+    "report": "05-测试与工具/压力测试/报告-1.24.0/README.md",
+    "result_json": "05-测试与工具/压力测试/报告-1.24.0/result.json",
+    "tiers": [
+      {"txns": 3000, "projects": 100, "unsettled": 1453, "verdict": "usable", "import_ms": 3400, "first_frame_ms": 364, "jank_pct": 1.09, "pss_mb": 209, "crashes": 0, "anr": 0},
+      {"txns": 30000, "projects": 1000, "unsettled": 10082, "verdict": "no_crash_unusable", "import_ms": 29800, "home_ready_s": 18.2, "projects_ready_s": 51.7, "recon_ready_s": 68.7, "search_ready_s": 110, "pss_mb": 574, "swap_mb": 292, "crashes": 0, "anr": 0}
+    ],
+    "p0_after": {
+      "date": "2026-12-13",
+      "build": "1.24.1-perf-test（debug 签名，用于 WebView CDP 计时）",
+      "route_ms_30000": {"projects": 259, "recon": 472, "recon_todo": 275, "margin": 183, "home": 299, "search_29980": 328},
+      "cold_start_to_home_ms": [5400, 5800],
+      "pss_mb": [183, 193],
+      "swap_mb": [67, 110],
+      "jank_pct": 0.89,
+      "lmkd_kills": 0,
+      "crashes": 0,
+      "anr": 0,
+      "remaining": ["导入 3 万仍 24-30s 无进度", "冷启动剩余 ~5.5s 为 SQLite→JSON→WebView 解析", "大额金额截断未改"]
+    },
+    "honest_limit_between": [3000, 30000],
+    "root_cause": "全量 DOM 渲染（首页待办 / 搜索 / 项目卡 / 对账）+ domain 每次全量扫 txns + nodeView 逐节点全表扫描；无分页与虚拟列表"
+  },
+  "questions": [
+    {"id": "Q01", "topic": "产品", "text": "工事簿原型（语音/拍照/定位/板块化）并入主 App 还是保持独立？"},
+    {"id": "Q02", "topic": "产品", "text": "云备份是隐藏入口还是接后端？"},
+    {"id": "Q03", "topic": "产品", "text": "PDF 是否必须可检索（文字版）？"},
+    {"id": "Q04", "topic": "工程", "text": "1.24.0 何时收尾提交并出正式包？"},
+    {"id": "Q05", "topic": "工程", "text": "原生 KMP 线继续维护还是明确冻结？"},
+    {"id": "Q06", "topic": "工程", "text": "5000 笔流水的性能预算定多少？"},
+    {"id": "Q07", "topic": "工程", "text": "是否补 window.onerror + 本地错误日志 + 诊断包？"},
+    {"id": "Q08", "topic": "UI", "text": "FAB 遮挡接受滚动收起，还是改底部操作条？"},
+    {"id": "Q09", "topic": "UI", "text": "半级字号是否统一到 6 档？"},
+    {"id": "Q10", "topic": "UI", "text": "深色模式页头绿色是否单独调色？"}
+  ],
+  "key_files": {
+    "router_and_shell": "app/js/router.js",
+    "components": "app/js/ui.js",
+    "money_rules": "app/js/domain.js",
+    "ledger_storage": "app/js/store.js",
+    "sqlite_bridge_js": "app/js/db.js",
+    "backup_crypto_lock": ["app/js/backup.js", "app/js/crypto.js", "app/js/screens/auth.js"],
+    "styles": ["app/tokens.css", "app/app.css", "app/screens.css"],
+    "memo": ["app/js/memo.js", "app/js/screens/memo.js"],
+    "android_shell": "android-shell/src/com/gongzhang/app/"
+  },
+  "artifacts": {
+    "screenshots_1232": "06-发布产物/商店截图-1.23.2/ (14 张 1080x1920)",
+    "screenshots_124": "05-测试与工具/真机验证/截图-1.24.0/",
+    "screenshots_124_usb": {
+      "path": "06-发布产物/界面截图-1.24.0/",
+      "count": 36,
+      "resolution": "1080x2340",
+      "device": "Mi 10 / Android 13 / API 33 / USB",
+      "app_version": "1.24.0",
+      "index": "06-发布产物/界面截图-1.24.0/INDEX.json",
+      "readme": "06-发布产物/界面截图-1.24.0/README.md",
+      "method": "adb exec-out screencap + am start --es gz_route"
+    },
+    "stress_test": "05-测试与工具/压力测试/报告-1.24.0/",
+    "release_dir": "06-发布产物/",
+    "latest_release": "06-发布产物/release-v1.24.0/gongzhang-webview-1.24.0.apk"
+  }
+}

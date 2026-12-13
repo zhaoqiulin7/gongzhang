@@ -3,6 +3,38 @@
   'use strict';
   var GZ = root.GZ, U = GZ.ui;
 
+  /* P1-11 今日三件事：固定「今天到期 / 逾期 / 待确认」各 1 条，行内直接动作。
+     不在这里重算金额，全部取自 domain.todos()（含未付结算单与到期节点）。 */
+  function todoSlots(todos, today) {
+    var used = {};
+    function pick(pred) {
+      for (var i = 0; i < todos.length; i++) {
+        var t = todos[i];
+        if (used[t.key]) continue;
+        if (pred(t)) { used[t.key] = 1; return t; }
+      }
+      return null;
+    }
+    var pending = pick(function (t) { return t.badge === '待确认'; });
+    /* 逾期优先展示节点款（动作是「催收」）；没有节点再退回逾期流水（动作是「结清」） */
+    var overdue = pick(function (t) { return t.source === 'node' && (t.badge === '已逾期' || (t.due && t.due < today)); }) ||
+      pick(function (t) { return t.badge === '已逾期' || (t.due && t.due < today); });
+    var todayDue = pick(function (t) { return t.due === today; });
+    var next = !todayDue && pick(function (t) { return t.due && t.due > today; });
+    return [
+      { k: 'today', label: todayDue ? '今天到期' : '最近到期', t: todayDue || next },
+      { k: 'overdue', label: '逾期', t: overdue },
+      { k: 'pending', label: '待确认', t: pending }
+    ];
+  }
+
+  function slotAction(t) {
+    if (t.badge === '待确认') return '确认';
+    if (t.source === 'node') return '催收';
+    if (t.source === 'bill') return '付款';
+    return '结清';
+  }
+
   GZ.screen('home', {
     render: function (ctx) {
       var db = GZ.store.get();
@@ -14,10 +46,14 @@
       var avail = GZ.domain.available();
       var lastEnd = GZ.domain.lastMonthEnd(ym);
       var todos = GZ.domain.todos();
-      var projects = GZ.domain.projectList();
+      var projectCount = GZ.store.liveProjects().length;
+      /* GZ-RB-028：毛利预警（规则开启且命中时才有内容） */
+      var marginAlerts = GZ.domain.marginAlerts();
       var recent = recentFlows(ym);
       var realToday = GZ.iso(new Date());
       var d = GZ.parseISO(realToday);
+
+      var slots = todoSlots(todos, today);
 
       var html = '';
       html += '<div class="top top--brand"><div class="statusbar" aria-hidden="true"></div>' +
@@ -25,35 +61,10 @@
         '<img class="brandmark" src="assets/brand/gz-logo-icon-small.svg" alt="工账 Logo" width="32" height="32">' +
         '<div class="grow"><div class="apptitle">工账<span class="hdr-chip">' + GZ.esc(db.profile.name) + '</span></div>' +
         '<div class="appsub">' + d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + GZ.week(realToday) + '<span class="sub-extra"> · 现场施工中</span></div></div></div>' +
-        '<div class="appbar-r"><a class="hdr-btn" href="#/projects">' + U.ic('e-project', 'ic--14') + projects.length + ' 个项目</a></div>' +
+        '<div class="appbar-r"><a class="hdr-btn" href="#/projects">' + U.ic('e-project', 'ic--14') + projectCount + ' 个项目</a></div>' +
         '</header></div>';
 
       html += '<main class="main main--withtab">';
-
-      /* 今日待办 */
-      html += '<section class="card card--todo only-data" aria-labelledby="todo-h">' +
-        '<div class="card-hd"><h2 id="todo-h">' + U.ic('bell', 'ic--16') + '今日待办' +
-        '<span class="badge b-accent">' + todos.length + ' 项</span></h2>' +
-        '<a class="r" href="#/recon/todo">收付款待办' + U.ic('chr-s', 'ic--14') + '</a></div>' +
-        todos.map(function (t, i) {
-          var cls = i >= 3 ? ' is-extra' : '';
-          var amtCls = t.type === 'INCOME' ? 'plus' : (t.type === 'NODE' ? '' : 'minus');
-          var amt = t.type === 'INCOME' ? '+' + GZ.money(t.amount) : GZ.yuan(t.amount);
-          return '<a class="todo' + cls + '" data-key="' + GZ.esc(t.key) + '" href="#/' + t.target + '">' +
-            '<div class="todo-top"><span class="badge ' + t.badgeCls + '">' + t.badge + '</span>' +
-            '<span class="todo-t">' + GZ.esc(t.title) + '</span>' +
-            '<span class="todo-amt num ' + amtCls + '">' + amt + '</span></div>' +
-            '<div class="todo-bot"><span class="todo-meta">' + t.metaHtml + '</span>' +
-            '<span class="btn btn--sm btn--ghost">处理</span></div></a>';
-        }).join('') +
-        (todos.length > 3 ? '<button class="todo-more" type="button" data-act="todo-more"><span>展开另外 ' + (todos.length - 3) + ' 项</span><i class="ic ic--14 ic-chd chev"></i></button>' : '') +
-        '</section>';
-
-      /* 空账本 */
-      html += '<section class="only-empty"><div class="card" style="margin-top:var(--s6)">' +
-        U.empty('book', '账本还是空的', '记下第一笔工人工费或进度款，本月收支与待办会自动汇总。',
-          U.btn('记第一笔', { href: '#/entry?type=expense', primary: true, icon: 'plus' })) +
-        '</div></section>';
 
       /* 本月收支 */
       html += '<section class="sec only-data"><div class="card">' +
@@ -72,15 +83,80 @@
         '</div></div>' +
         '<div class="card-ft"><a class="card-link" href="#/ledger">进入流水明细与月份对账' + U.ic('chr-s', 'ic--14') + '</a></div>' +
         '</div>' +
-        '<div class="quick">' +
+        '<div class="quick quick--4">' +
         '<a class="qbtn" href="#/entry?type=expense"><span class="qi qi--out"><i class="ic ic--18 ic-arr" style="transform:rotate(-45deg)"></i></span>' +
         '<span class="grow"><span class="qt">记一笔支出</span><span class="qs">工费 / 材料 / 杂费</span></span></a>' +
         '<a class="qbtn" href="#/entry?type=income"><span class="qi qi--in"><i class="ic ic--18 ic-arr" style="transform:rotate(45deg)"></i></span>' +
         '<span class="grow"><span class="qt">记一笔收入</span><span class="qs">进度款 / 预付款</span></span></a>' +
+        '<a class="qbtn" href="#/settlement-form/new"><span class="qi qi--bill">' + U.ic('template', 'ic--18') + '</span>' +
+        '<span class="grow"><span class="qt">记一笔结算</span><span class="qs">工人 / 供应商</span></span></a>' +
+        '<a class="qbtn" href="#/memo-form"><span class="qi qi--memo">' + U.ic('book', 'ic--18') + '</span>' +
+        '<span class="grow"><span class="qt">记一笔记事</span><span class="qs">现场事项</span></span></a>' +
+        '</div></section>';
+
+      /* 今日三件事：固定三段，宁可空着也不把余额挤下首屏 */
+      html += '<section class="card card--todo only-data home-block" aria-labelledby="todo-h">' +
+        '<div class="card-hd"><h2 id="todo-h">' + U.ic('bell', 'ic--16') + '今日三件事' +
+        '<span class="badge b-accent">' + todos.length + ' 项待办</span></h2>' +
+        '<a class="r" href="#/recon/todo">全部待办' + U.ic('chr-s', 'ic--14') + '</a></div>' +
+        slots.map(function (s) {
+          var t = s.t;
+          if (!t) {
+            return '<div class="todo todo--slot" style="opacity:.62">' +
+              '<div class="todo-top"><span class="badge b-neutral">' + s.label + '</span>' +
+              '<span class="todo-t muted">' + (s.k === 'pending' ? '没有待确认款项' : s.k === 'overdue' ? '没有逾期款项' : '今天没有到期款') +
+              '</span><span class="todo-amt num muted">—</span></div></div>';
+          }
+          var amtCls = t.type === 'INCOME' ? 'plus' : (t.type === 'NODE' ? '' : 'minus');
+          var amt = t.type === 'INCOME' ? '+' + GZ.money(t.amount) : GZ.yuan(t.amount);
+          return '<div class="todo todo--slot">' +
+            '<div class="todo-top"><span class="badge ' + t.badgeCls + '">' + s.label + '</span>' +
+            '<a class="todo-t" href="#/' + t.target + '">' + GZ.esc(t.title) + '</a>' +
+            '<span class="todo-amt num ' + amtCls + '">' + amt + '</span></div>' +
+            '<div class="todo-bot"><span class="todo-meta">' + t.metaHtml + '</span>' +
+            '<button class="btn btn--sm btn--ghost" type="button" data-act="todo-act" data-arg="' +
+            GZ.esc(t.key) + '@@' + t.source + '">' + slotAction(t) + '</button></div></div>';
+        }).join('') +
+        '<a class="todo-more" href="#/recon/todo"><span>查看全部 ' + todos.length + ' 项待办</span><i class="ic ic--14 ic-chd chev"></i></a>' +
+        '</section>';
+
+      /* 毛利预警（GZ-RB-028）：规则在「我的 → 显示与提醒 → 更多设置」里开启 */
+      if (marginAlerts.length) {
+        html += '<section class="card card--todo only-data home-block">' +
+          '<div class="card-hd"><h2>' + U.ic('bell', 'ic--16') + '毛利预警' +
+          '<span class="badge b-accent">' + marginAlerts.length + ' 项</span></h2>' +
+          '<a class="r" href="#/projects">项目列表' + U.ic('chr-s', 'ic--14') + '</a></div>' +
+          marginAlerts.slice(0, 3).map(function (a) {
+            var name = a.project ? (a.project.short || a.project.name) : '全局';
+            var href = a.projectId ? '#/project-margin/' + a.projectId : '#/projects';
+            var val = a.unit === '%' ? a.actual.toFixed(1) + '% / ' + a.threshold + '%'
+              : a.unit === 'pp' ? a.actual.toFixed(1) + 'pp / ' + a.threshold + 'pp'
+                : GZ.yuan(a.actual) + ' / ' + GZ.yuan(a.threshold);
+            return '<a class="todo" href="' + href + '">' +
+              '<div class="todo-top"><span class="badge ' + (a.level === 'bad' ? 'b-accent' : 'b-warn') + '">' +
+              GZ.esc(a.label) + '</span>' +
+              '<span class="todo-t">' + GZ.esc(name) + '</span>' +
+              '<span class="todo-amt num">' + val + '</span></div>' +
+              '<div class="todo-bot"><span class="todo-meta">已达阈值 · 点开看毛利看板</span>' +
+              '<span class="btn btn--sm btn--ghost">查看</span></div></a>';
+          }).join('') +
+          (marginAlerts.length > 3
+            ? '<p class="t11 muted" style="padding:8px var(--s4) 12px">还有 ' + (marginAlerts.length - 3) + ' 项，去项目列表逐个看</p>'
+            : '') +
+          '</section>';
+      }
+
+      /* GZ-RB-052：现场记事入口（独立于账本待办；金额仍由流水承担） */
+      html += GZ.memo.homeCard();
+
+      /* 空账本 */
+      html += '<section class="only-empty home-block"><div class="card" style="margin-top:var(--s6)">' +
+        U.empty('book', '账本还是空的', '记下第一笔工人工费或进度款，本月收支与待办会自动汇总。',
+          U.btn('记第一笔', { href: '#/entry?type=expense', primary: true, icon: 'plus' })) +
         '</div></section>';
 
       /* 最近流水 */
-      html += '<section class="sec only-data"><div class="sec-hd">' +
+      html += '<section class="sec only-data home-block"><div class="sec-hd">' +
         '<div class="sec-t">最近收支流水<span class="n">' + recent.length + ' 笔</span></div>' +
         '<a class="sec-meta" href="#/ledger">全部流水' + U.ic('chr-s', 'ic--14') + '</a></div>' +
         '<div class="card">' + recent.map(flowRow).join('') +
@@ -126,14 +202,6 @@
       '<div class="flow-bot"><span class="flow-pj">' + GZ.esc(pj) + '</span>' +
       '<span class="flow-s">' + GZ.esc(s) + '</span>' + U.txnBadge(t) + '</div></a>';
   }
-
-  GZ.action('todo-more', function (el) {
-    var card = el.closest('.card--todo');
-    var open = card.hasAttribute('data-open');
-    if (open) card.removeAttribute('data-open'); else card.setAttribute('data-open', '');
-    el.querySelector('span').textContent = open ? '展开另外 ' + (card.querySelectorAll('.todo').length - 3) + ' 项' : '收起待办';
-    GZ.haptic(8);
-  });
 
   GZ.action('privacy', function () { GZ.ui.privacyToggle(); });
 })(window);

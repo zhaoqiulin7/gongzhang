@@ -1,0 +1,117 @@
+{
+  "device": {
+    "model": "Mi 10",
+    "brand": "Xiaomi",
+    "android": "13",
+    "sdk": "33",
+    "build": "TKQ1.221114.001 test-keys",
+    "serial": "970c4e0a",
+    "abi": "arm64-v8a"
+  },
+  "apk": "gongzhang-webview-1.19.0.apk",
+  "testedAt": "2026-12-08T02:38:39.909Z",
+  "results": [
+    {
+      "id": "P1",
+      "name": "安装流程：全新安装生产包（无残留、版本正确、无 debuggable）",
+      "pass": true,
+      "actual": "安装输出「Success」；MIUI确认弹窗自动点击=是；包信息 versionName=1.19.0     flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]",
+      "expected": "全新安装 Success；版本 1.19.0；flags 中无 DEBUGGABLE（生产包特征）",
+      "durationMs": 6826
+    },
+    {
+      "id": "P2",
+      "name": "冷启动：进程存活、Activity resumed、无崩溃",
+      "pass": true,
+      "actual": "PID=8439；mCurrentFocus=Window{5756161 u0 com.gongzhang.app/com.gongzhang.app.MainActivity}；topResumedActivity=ActivityRecord{a80fe3b u0 com.gongzhang.app/.MainActivity} t19916}；FATAL=0 ANR=0 crashBuf=0",
+      "expected": "进程存活、MainActivity 处于 resumed、无 FATAL/ANR、crash buffer 为空",
+      "durationMs": 9621
+    },
+    {
+      "id": "P3",
+      "name": "首页渲染与演示数据完整",
+      "pass": true,
+      "actual": "Logo=true 余额199,522.45=true 待办=true 底栏5项=true",
+      "expected": "首屏渲染完整：品牌、可用余额、待办、底部 5 个 tab 均可见",
+      "durationMs": 2643
+    },
+    {
+      "id": "P4",
+      "name": "项目列表 → 项目详情可打开，核心模块齐全",
+      "pass": true,
+      "actual": "列表含项目=true、列表显示合同编号=true；详情含工程进度=true 节点款项约定=true 合同编号=true",
+      "expected": "项目列表显示合同编号；详情含「工程进度」「节点款项约定」模块与合同编号",
+      "durationMs": 30633
+    },
+    {
+      "id": "P5",
+      "name": "工程进度模块可标记完工并退回未开始（1.19.0 核心）",
+      "pass": true,
+      "actual": "弹层「确认这一期完工」=true；完工后按钮变「退回未开始」=true、显示实际完成日期=true；退回后恢复「标记完工」=true",
+      "expected": "工程进度模块内可标记完工（写入实际完成时间）并退回未开始，全程无异常",
+      "durationMs": 39274
+    },
+    {
+      "id": "P6",
+      "name": "节点三字段可编辑（名称 / 约定交付时间 / 实际完成时间）",
+      "pass": true,
+      "actual": "编辑表单含名称=true 约定交付=true 实际完成=true；名称实际输入「RENAMEDNODE」保存后生效=true",
+      "expected": "节点行内编辑弹出三个字段，名称改动保存后生效",
+      "durationMs": 41609
+    },
+    {
+      "id": "P7",
+      "name": "新建项目建档：工程代码隐藏、合同编号可见可改、负责人为项目负责人",
+      "pass": true,
+      "actual": "合同编号字段=true（默认「GZ-2026-05」可编辑=true）；工程代码标签=false；同格式可编辑输入框数=1；项目负责人=true 班组字样=false",
+      "expected": "建档表单有「合同编号」「项目负责人」；工程代码无独立标签且不可见可编辑；无「班组」字样",
+      "durationMs": 21135
+    },
+    {
+      "id": "P8",
+      "name": "合同编号唯一性：先建档占号，再用同一编号建档被拦截并提示占用项目（1.19.0 核心）",
+      "pass": true,
+      "actual": "合同编号实际值「GZTEST001」；第一步建档成功=true（列表命中 1）；第二步重复提示=true「该合同编号已被PRODTESTA项目使用 」；列表中该编号项目数=1",
+      "expected": "同一合同编号只能建一次；重复时提示「该合同编号已被 X 项目使用」并拦截保存",
+      "durationMs": 173666
+    },
+    {
+      "id": "P9",
+      "name": "流水页与对账页可打开且有数据",
+      "pass": true,
+      "actual": "流水页内容=true 含金额=true；对账页内容=true",
+      "expected": "流水页与对账页均可打开且有内容",
+      "durationMs": 21411
+    },
+    {
+      "id": "P10",
+      "name": "我的页：档案信息与备份入口可见",
+      "pass": true,
+      "actual": "档案信息=true 备份/数据安全入口=true",
+      "expected": "我的页正常渲染，含账户信息与备份入口",
+      "durationMs": 11154
+    },
+    {
+      "id": "P11",
+      "name": "冷启动持久化：杀进程重启后数据仍在（SQLite 真值不被旧副本覆盖）",
+      "pass": true,
+      "actual": "在首页=true；重启前「¥2,850.00」/「今日待办 11 项」→ 重启后「¥2,850.00」/「今日待办 11 项」；FATAL=0 crashBuf=0",
+      "expected": "杀进程冷启动后首页余额与待办数与重启前一致，无崩溃",
+      "durationMs": 28084
+    },
+    {
+      "id": "P12",
+      "name": "全程无崩溃与异常提示汇总",
+      "pass": true,
+      "actual": "FATAL=0 ANR=0 crashBuffer行=0 WebView JS 错误=0",
+      "expected": "全程 0 崩溃、0 ANR、0 WebView JS 异常",
+      "durationMs": 585
+    }
+  ],
+  "finalCrashScan": {
+    "fatal": [],
+    "anr": [],
+    "crashBuf": 0,
+    "jsError": []
+  }
+}

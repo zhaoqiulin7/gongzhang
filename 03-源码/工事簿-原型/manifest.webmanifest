@@ -1,0 +1,26 @@
+{
+  "name": "工事簿 · 现场随手记",
+  "short_name": "工事簿",
+  "description": "工地现场临时事项：随手记事、定时提醒、账目与事项合并、离线可用。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ECEEEF",
+  "theme_color": "#171D1F",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

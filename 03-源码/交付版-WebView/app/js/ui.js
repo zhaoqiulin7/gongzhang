@@ -27,22 +27,24 @@
       '</header></div>';
   };
 
-  U.tabbar = function (active) {
+  U.tabbar = function (active, opts) {
+    opts = opts || {};
     var todos = GZ.store ? GZ.domain.todos().length : 0;
     var tabs = [
       ['home', '首页', 'home'],
-      ['ledger', '流水', 'flow'],
+      ['memo', '记事', 'memo'],
       ['projects', '项目', 'pj'],
       ['recon', '对账', 'rec'],
       ['profile', '我的', 'me']
     ];
-    var showFab = active === 'home' || active === 'ledger';
+    var showFab = opts.fab === true;
     return '<nav class="tabbar" aria-label="主导航">' + tabs.map(function (t) {
       var on = active === t[0] ? ' on' : '';
-      var icoKey = { home: 'home', flow: 'ledger', pj: 'projects', rec: 'recon', me: 'me' }[t[2]];
+      var icoKey = { home: 'home', memo: 'book', pj: 'projects', rec: 'recon', me: 'me' }[t[2]];
+      var onKey = GZ.icons.P[icoKey + '-on'] ? icoKey + '-on' : icoKey;
       return '<a class="tab' + on + '" href="#/' + t[0] + '"' + (on ? ' aria-current="page"' : '') + '>' +
         GZ.icons.svg(icoKey, 23, 'tab-ico off') +
-        GZ.icons.svg(icoKey + '-on', 23, 'tab-ico on') +
+        GZ.icons.svg(onKey, 23, 'tab-ico on') +
         (t[0] === 'recon' && todos ? '<span class="tab-badge num">' + todos + '</span>' : '') +
         '<span class="tab-lb">' + t[1] + '</span></a>';
     }).join('') + (showFab ?
@@ -51,7 +53,8 @@
   };
 
   U.dock = function (active) {
-    /* dock 只包 tabbar；记一笔按钮已并入 tabbar，所有页面共享同一底栏 */
+    /* dock 只包 tabbar；流水/搜索不属于独立 Tab，统一高亮首页 */
+    if (active === 'ledger' || active === 'search' || active === 'txn') active = 'home';
     return '<div class="dock">' + U.tabbar(active) + '</div>';
   };
 
@@ -100,6 +103,30 @@
     U._tt = setTimeout(function () { el.className = 'gz-toast' + (kind === 'err' ? ' err' : ''); }, 2200);
   };
 
+  /* UX-502：可复用的进度浮层，供导入备份等长任务分阶段更新 */
+  U.taskProgress = function (title) {
+    var el = document.getElementById('gz-progress');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'gz-progress';
+      el.className = 'prg';
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+    el.innerHTML = '<div class="prg-card" role="dialog" aria-modal="true">' +
+      '<div class="prg-t">' + GZ.esc(title || '处理中') + '</div>' +
+      '<div class="prg-s">请勿退出应用</div>' +
+      '<div class="prg-bar"><i></i></div><div class="prg-p num">0%</div></div>';
+    function set(pct, sub) {
+      var i = el.querySelector('.prg-bar i'), t = el.querySelector('.prg-p'), s2 = el.querySelector('.prg-s');
+      if (i) i.style.width = Math.max(0, Math.min(100, pct)) + '%';
+      if (t) t.textContent = Math.round(pct) + '%';
+      if (s2 && sub) s2.textContent = sub;
+    }
+    set(5);
+    return { set: set, done: function () { el.hidden = true; el.innerHTML = ''; } };
+  };
+
   U.closeSheet = function () {
     var w = document.getElementById('gz-sheet');
     if (w) { w.hidden = true; w.innerHTML = ''; }
@@ -121,9 +148,11 @@
       var key = b.getAttribute('data-sheet-act');
       var act = (o.actions || []).filter(function (a) { return a.key === key; })[0];
       if (act && act.run) {
-        /* 先执行，再关弹层：prompt 需要从输入框取值 */
-        act.run();
-        U.closeSheet();
+        /* 先执行，再关弹层：prompt 需要从输入框取值。
+           GZ-RB-028c：run 返回 'keepOpen' 时不关闭——用于「删除」这类要在弹层里
+           再叠一层确认框的场景，否则新弹层会被这里的 closeSheet 立刻清空。 */
+        var keep = act.run();
+        if (keep !== 'keepOpen') U.closeSheet();
       } else {
         U.closeSheet();
         if (o.onAction) o.onAction(key);
@@ -166,7 +195,11 @@
       });
       setTimeout(function () {
         var v = document.getElementById('gz-prompt-inp');
-        if (v) { v.focus(); v.select(); }
+        if (v) {
+          v.focus(); v.select();
+          /* GZ-RB-017 键盘弹出后把输入框滚到可见区；回滚：删除 scrollIntoView 调用 */
+          setTimeout(function () { try { v.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 320);
+        }
       }, 60);
     });
   };
@@ -211,10 +244,87 @@
     if (!src) { U.toast('暂无凭证照片', 'err'); return; }
     U.sheet({
       title: title || '凭证照片',
-      body: '<div class="vouch-view"><img src="' + src + '" alt="凭证照片"></div>',
+      body: '<div class="vouch-view" style="overflow:hidden;touch-action:none"><img src="' + src + '" alt="凭证照片" style="transform-origin:center center;transition:transform .12s ease"></div>',
       actions: [{ key: 'close', label: '关闭' }]
     });
+    /* GZ-RB-005 双击放大/还原，放大后可拖动；回滚：删除本段 */
+    setTimeout(function () {
+      var wrap = document.querySelector('.vouch-view');
+      if (!wrap) return;
+      var img = wrap.querySelector('img'), scale = 1, tx = 0, ty = 0;
+      function apply() { img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')'; }
+      var lastTap = 0;
+      wrap.addEventListener('click', function () {
+        var now = Date.now();
+        if (now - lastTap < 300) {
+          scale = scale > 1 ? 1 : 2;
+          if (scale === 1) { tx = 0; ty = 0; }
+          apply();
+        }
+        lastTap = now;
+      });
+      var sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
+      wrap.addEventListener('pointerdown', function (e) {
+        if (scale <= 1) return;
+        drag = true; sx = e.clientX; sy = e.clientY; ox = tx; oy = ty;
+        try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      wrap.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        tx = ox + (e.clientX - sx); ty = oy + (e.clientY - sy); apply();
+      });
+      wrap.addEventListener('pointerup', function () { drag = false; });
+      wrap.addEventListener('pointercancel', function () { drag = false; });
+    }, 80);
   };
+
+  /* GZ-RB-034：软键盘弹出后把聚焦输入框滚进可视区。
+     Android WebView 的 layout viewport 不随键盘缩小（innerHeight 不变），
+     但 visualViewport.height 会缩小；按两者差值上移页面，避免输入框被键盘压住。
+     说明：弹层内的输入框由 .gz-sheet 自身滚动与固定定位负责，这里只处理文档内表单。 */
+  (function () {
+    var last = null;
+    function syncKb() {
+      var vv = window.visualViewport;
+      var kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+      document.documentElement.style.setProperty('--kb', kb + 'px');
+      return kb;
+    }
+    function keepVisible() {
+      syncKb();
+      if (!last || !document.contains(last)) return;
+      var vv = window.visualViewport;
+      var limit = (vv ? vv.height : window.innerHeight) - 12;
+      var r = last.getBoundingClientRect();
+      if (r.bottom > limit) {
+        try { window.scrollBy(0, r.bottom - limit); } catch (e) {}
+        r = last.getBoundingClientRect();
+      }
+      if (r.top < 8) {
+        try { window.scrollBy(0, r.top - 8); } catch (e) {}
+      }
+    }
+    document.addEventListener('focusin', function (e) {
+      var t = e.target;
+      if (!t || !/^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+      if (t.type === 'file' || t.type === 'date') return;
+      last = t;
+      setTimeout(keepVisible, 320);
+      setTimeout(keepVisible, 650);
+    });
+    document.addEventListener('focusout', function () {
+      last = null;
+      setTimeout(function () {
+        var vv = window.visualViewport;
+        if (!vv || vv.height >= window.innerHeight - 20) {
+          document.documentElement.style.setProperty('--kb', '0px');
+        }
+      }, 200);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () { setTimeout(keepVisible, 60); });
+    }
+  })();
 
 })(window);
 

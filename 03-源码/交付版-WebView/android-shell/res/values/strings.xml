@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 应用名：不直接写进 AndroidManifest，避免 aapt2 在 Windows 上按系统代码页误读 UTF-8 中文 -->
+    <string name="app_name">&#24037;&#36134;</string>
+</resources>
