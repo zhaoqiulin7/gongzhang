@@ -397,7 +397,30 @@ function getJSON(p) {
   if (!egOk) failed++;
   console.log((egOk ? 'PASS' : 'FAIL') + '  empty-months-merged     ' + JSON.stringify(egV));
 
+  // 行为断言：底栏改为「记事」，且首页 4 个快捷操作（UX 请求）
+  await send('Runtime.evaluate', { expression: `GZ.go('memo', true)` });
+  await sleep(300);
+  const nav = await send('Runtime.evaluate', {
+    expression: `(function(){var lbs=Array.from(document.querySelectorAll('.tab-lb')).map(function(x){return x.textContent;});var on=document.querySelector('.tab.on .tab-lb');return {lbs:lbs,on:on?on.textContent:''};})()`,
+    returnByValue: true
+  });
+  const navV = nav.result.value || {};
+  const navOk = navV.lbs.join('|') === '首页|记事|项目|对账|我的' && navV.on === '记事';
+  if (!navOk) failed++;
+  console.log((navOk ? 'PASS' : 'FAIL') + '  tabbar-memo             ' + JSON.stringify(navV));
+
+  await send('Runtime.evaluate', { expression: `GZ.go('home', true)` });
+  await sleep(300);
+  const qa = await send('Runtime.evaluate', {
+    expression: `(function(){var a=Array.from(document.querySelectorAll('.quick .qbtn'));return {n:a.length,primary:a.filter(function(x){return x.classList.contains('qbtn--primary');}).length,hrefs:a.map(function(x){return x.getAttribute('href');})};})()`,
+    returnByValue: true
+  });
+  const qaV = qa.result.value || {};
+  const qaOk = qaV.n === 4 && qaV.primary === 2 && qaV.hrefs.indexOf('#/memo-form') >= 0;
+  if (!qaOk) failed++;
+  console.log((qaOk ? 'PASS' : 'FAIL') + '  home-quick-4            ' + JSON.stringify(qaV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 28 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 30 项行为'));
   process.exit(failed ? 1 : 0);
 })();

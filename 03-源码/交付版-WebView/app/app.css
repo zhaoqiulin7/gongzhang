@@ -218,6 +218,14 @@ ul{margin:0;padding:0;list-style:none}
   border-radius:var(--r-md);box-shadow:var(--shadow-1);
 }
 .qbtn:active{background:var(--surface-2)}
+/* 首页快捷操作：支出/收入用品牌深绿强调，记事/调账为浅底 */
+.qbtn--primary{background:var(--world-800);border-color:var(--world-700);color:var(--on-green);box-shadow:var(--shadow-2)}
+.qbtn--primary .qi{background:rgba(253,250,243,.16);color:var(--on-green)}
+.qbtn--primary .qt{color:var(--on-green)}
+.qbtn--primary .qs{color:rgba(253,250,243,.72)}
+.qbtn--primary:active{background:var(--world-700)}
+.qbtn--ghost .qi{background:var(--world-50);color:var(--world-800)}
+.quick--4{grid-template-columns:1fr 1fr}
 .qbtn .qi{
   width:28px;height:28px;border-radius:var(--r-sm);display:grid;place-items:center;flex-shrink:0;
 }

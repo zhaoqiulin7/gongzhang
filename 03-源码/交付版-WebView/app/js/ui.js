@@ -32,7 +32,7 @@
     var todos = GZ.store ? GZ.domain.todos().length : 0;
     var tabs = [
       ['home', '首页', 'home'],
-      ['ledger', '流水', 'flow'],
+      ['memo', '记事', 'memo'],
       ['projects', '项目', 'pj'],
       ['recon', '对账', 'rec'],
       ['profile', '我的', 'me']
@@ -40,10 +40,11 @@
     var showFab = opts.fab !== false && (active === 'home' || active === 'ledger');
     return '<nav class="tabbar" aria-label="主导航">' + tabs.map(function (t) {
       var on = active === t[0] ? ' on' : '';
-      var icoKey = { home: 'home', flow: 'ledger', pj: 'projects', rec: 'recon', me: 'me' }[t[2]];
+      var icoKey = { home: 'home', memo: 'book', pj: 'projects', rec: 'recon', me: 'me' }[t[2]];
+      var onKey = GZ.icons.P[icoKey + '-on'] ? icoKey + '-on' : icoKey;
       return '<a class="tab' + on + '" href="#/' + t[0] + '"' + (on ? ' aria-current="page"' : '') + '>' +
         GZ.icons.svg(icoKey, 23, 'tab-ico off') +
-        GZ.icons.svg(icoKey + '-on', 23, 'tab-ico on') +
+        GZ.icons.svg(onKey, 23, 'tab-ico on') +
         (t[0] === 'recon' && todos ? '<span class="tab-badge num">' + todos + '</span>' : '') +
         '<span class="tab-lb">' + t[1] + '</span></a>';
     }).join('') + (showFab ?
