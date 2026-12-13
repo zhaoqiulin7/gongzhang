@@ -84,14 +84,14 @@
         '<div class="card-ft"><a class="card-link" href="#/ledger">进入流水明细与月份对账' + U.ic('chr-s', 'ic--14') + '</a></div>' +
         '</div>' +
         '<div class="quick quick--4">' +
-        '<a class="qbtn qbtn--primary" href="#/entry?type=expense"><span class="qi"><i class="ic ic--18 ic-arr" style="transform:rotate(-45deg)"></i></span>' +
+        '<a class="qbtn" href="#/entry?type=expense"><span class="qi qi--out"><i class="ic ic--18 ic-arr" style="transform:rotate(-45deg)"></i></span>' +
         '<span class="grow"><span class="qt">记一笔支出</span><span class="qs">工费 / 材料 / 杂费</span></span></a>' +
-        '<a class="qbtn qbtn--primary" href="#/entry?type=income"><span class="qi"><i class="ic ic--18 ic-arr" style="transform:rotate(45deg)"></i></span>' +
+        '<a class="qbtn" href="#/entry?type=income"><span class="qi qi--in"><i class="ic ic--18 ic-arr" style="transform:rotate(45deg)"></i></span>' +
         '<span class="grow"><span class="qt">记一笔收入</span><span class="qs">进度款 / 预付款</span></span></a>' +
-        '<a class="qbtn qbtn--ghost" href="#/memo-form"><span class="qi">' + U.ic('book', 'ic--18') + '</span>' +
-        '<span class="grow"><span class="qt">记一笔记事</span><span class="qs">现场事项 · 可设提醒</span></span></a>' +
-        '<a class="qbtn qbtn--ghost" href="#/entry?type=transfer"><span class="qi">' + U.ic('wallet', 'ic--18') + '</span>' +
-        '<span class="grow"><span class="qt">账户调账</span><span class="qs">内部转账 / 提备用金</span></span></a>' +
+        '<a class="qbtn" href="#/settlement-form/new"><span class="qi qi--bill">' + U.ic('template', 'ic--18') + '</span>' +
+        '<span class="grow"><span class="qt">记一笔结算</span><span class="qs">工人 / 供应商</span></span></a>' +
+        '<a class="qbtn" href="#/memo-form"><span class="qi qi--memo">' + U.ic('book', 'ic--18') + '</span>' +
+        '<span class="grow"><span class="qt">记一笔记事</span><span class="qs">现场事项</span></span></a>' +
         '</div></section>';
 
       /* 今日三件事：固定三段，宁可空着也不把余额挤下首屏 */

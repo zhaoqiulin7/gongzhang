@@ -136,7 +136,7 @@
     if (oldBar) oldBar.parentNode.removeChild(oldBar);
     document.body.classList.remove('has-gtab');
     app.classList.remove('has-gtab');
-    var full = { login: 1, unlock: 1, forget: 1, entry: 1, 'memo-form': 1, settlement: 1, pickers: 1 };
+    var full = { login: 1, unlock: 1, forget: 1, entry: 1, 'memo-form': 1, settlement: 1, 'settlement-io': 1, pickers: 1 };
     if (!full[name] && !app.querySelector('.tabbar') && !app.querySelector('.actionbar')) {
       /* 底栏：首页 / 记事 / 项目 / 对账 / 我的；流水与搜索归到首页，避免出现无高亮项 */
       var active = name === 'home' || name === 'memo' || name === 'projects' || name === 'recon' || name === 'profile'

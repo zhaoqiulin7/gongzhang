@@ -156,6 +156,7 @@
       var html = U.top({ title: '数据与备份', back: true });
       html += '<main class="main"><section class="card">' +
         row('#/export', 'export', '导出 / 导入备份', '生成 .gzj 或加密 .gzjx，新机导入恢复', '') +
+        row('#/settlement-io', 'template', '结算单批量导入导出', '标准模板 Excel / CSV，电脑上整理后批量导入', '') +
         row('#/snapshots', 'e-snaps', '账本快照', '保留最多 7 份，可回滚到某个时间点', snaps + ' 份') +
         row('#/trash', 'e-clear', '回收站（' + GZ.TRASH_DAYS + ' 天）', '已删除流水可恢复或彻底删除', trash + ' 笔') +
         row('#/diagnostics', 'check-circle', '存储自检', '完整性、介质、快照与回退原因', '') +

@@ -321,5 +321,49 @@
       fr.readAsDataURL(file);
     });
   };
+
+  /* ── 文件出口 ──────────────────────────────────
+     WebView 里 window.open / a[download] 都不可靠：优先走原生桥，
+     saveFile 落系统「下载」目录，shareFile 打开系统分享（微信 / QQ / 邮件）。
+     浏览器调试环境再退回 a[download]。 */
+  GZ.file = {
+    toBase64: function (blob) {
+      return blob.arrayBuffer().then(function (buf) {
+        var bytes = new Uint8Array(buf), bin = '', step = 0x8000;
+        for (var i = 0; i < bytes.length; i += step) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+        }
+        return btoa(bin);
+      });
+    },
+    save: function (name, blob, type) {
+      if (window.AndroidBridge && window.AndroidBridge.saveFile && blob.arrayBuffer) {
+        GZ.file.toBase64(blob).then(function (b64) {
+          window.AndroidBridge.saveFile(name, b64, type || blob.type || 'application/octet-stream');
+          GZ.ui.toast('已保存到下载目录：' + name);
+        });
+        return;
+      }
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+      GZ.ui.toast('已导出：' + name);
+    },
+    share: function (name, blob, type) {
+      if (window.AndroidBridge && window.AndroidBridge.shareFile && blob.arrayBuffer) {
+        GZ.file.toBase64(blob).then(function (b64) {
+          var ok = false;
+          try { ok = window.AndroidBridge.shareFile(name, b64, type || blob.type || 'application/octet-stream'); } catch (e) {}
+          if (ok) GZ.ui.toast('已打开分享：' + name);
+          else GZ.file.save(name, blob, type);
+        });
+        return;
+      }
+      GZ.file.save(name, blob, type);
+    }
+  };
 })(window);
 

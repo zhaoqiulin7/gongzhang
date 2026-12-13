@@ -161,9 +161,12 @@
             (s.status2 === 'PAID' ? U.badge('已付清', 'b-ok') : U.badge('待付', 'b-warn')) + '</div></a>';
         }).join('') +
         /* GZ-RB-012 只有本项目存在结算单才给入口，避免空 id 落到别人的单据 */
+        '<div class="card-ft card-ft--2">' +
         (stls.length
-          ? '<div class="card-ft"><a class="card-link" href="#/settlement/' + stls[0].id + '">打开结算单' + U.ic('chr-s', 'ic--14') + '</a></div>'
-          : '<div class="card-ft"><a class="card-link" href="#/settlement-form/new?project=' + p.id + '">' + U.ic('plus', 'ic--14') + '新建第一张结算单</a></div>') + '</div></details>';
+          ? '<a class="card-link" href="#/settlement/' + stls[0].id + '">打开结算单' + U.ic('chr-s', 'ic--14') + '</a>'
+          : '<a class="card-link" href="#/settlement-form/new?project=' + p.id + '">' + U.ic('plus', 'ic--14') + '新建第一张</a>') +
+        '<a class="card-link" href="#/settlement-io?project=' + p.id + '">' + U.ic('import', 'ic--14') + '批量导入导出</a>' +
+        '</div></div></details>';
 
       /* 5 项目收支明细 */
       html += '<details class="card" style="margin-top:var(--s2)" open><summary class="collapsed-hd">' +

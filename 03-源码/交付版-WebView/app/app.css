@@ -137,6 +137,10 @@ ul{margin:0;padding:0;list-style:none}
   min-height:44px;font-size:var(--t-14);font-weight:600;color:var(--link);
 }
 .card-link:active{background:var(--world-50)}
+/* 卡片底部两个并列入口（结算单：打开 / 批量导入导出） */
+.card-ft--2{display:grid;grid-template-columns:1fr 1fr}
+.card-ft--2 .card-link{font-size:var(--t-12);min-height:42px}
+.card-ft--2 .card-link + .card-link{border-left:1px solid var(--line-soft)}
 
 /* 待办卡：赭色头 */
 .card--todo{border-color:var(--warn-100)}
@@ -212,27 +216,25 @@ ul{margin:0;padding:0;list-style:none}
 .arch .a-t{font-size:var(--t-12);font-weight:600;line-height:1.25;color:var(--ink)}
 .arch .a-n{font-size:var(--t-11);color:var(--muted);line-height:1.2}
 .qbtn{
-  display:flex;align-items:center;gap:var(--s2);
-  min-height:52px;padding:0 var(--s3);
+  display:flex;align-items:center;gap:10px;
+  min-height:58px;padding:9px 11px;
   background:var(--surface);border:1px solid var(--line);
   border-radius:var(--r-md);box-shadow:var(--shadow-1);
+  transition:background .12s var(--ease-out),transform .12s var(--ease-out);
 }
-.qbtn:active{background:var(--surface-2)}
-/* 首页快捷操作：支出/收入用品牌深绿强调，记事/调账为浅底 */
-.qbtn--primary{background:var(--world-800);border-color:var(--world-700);color:var(--on-green);box-shadow:var(--shadow-2)}
-.qbtn--primary .qi{background:rgba(253,250,243,.16);color:var(--on-green)}
-.qbtn--primary .qt{color:var(--on-green)}
-.qbtn--primary .qs{color:rgba(253,250,243,.72)}
-.qbtn--primary:active{background:var(--world-700)}
-.qbtn--ghost .qi{background:var(--world-50);color:var(--world-800)}
+.qbtn:active{background:var(--surface-2);transform:scale(.985)}
+/* 首页四个快捷操作：统一浅底卡片，只用图标块区分含义，不做深绿填充 */
 .quick--4{grid-template-columns:1fr 1fr}
 .qbtn .qi{
-  width:28px;height:28px;border-radius:var(--r-sm);display:grid;place-items:center;flex-shrink:0;
+  width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex-shrink:0;
+  background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line-soft);
 }
-.qbtn .qi--out{background:var(--accent-50);color:var(--accent)}
-.qbtn .qi--in{background:var(--ok-50);color:var(--ok)}
-.qbtn .qt{display:block;font-size:var(--t-14);font-weight:700;line-height:1.25}
-.qbtn .qs{display:block;font-size:var(--t-11);color:var(--muted);margin-top:1px}
+.qbtn .qi--out{background:var(--accent-50);color:var(--accent);border-color:var(--accent-100)}
+.qbtn .qi--in{background:var(--money-in-50);color:var(--money-in);border-color:var(--ok-100)}
+.qbtn .qi--bill{background:var(--world-50);color:var(--world-800);border-color:var(--world-100)}
+.qbtn .qi--memo{background:var(--surface-2);color:var(--ink-2);border-color:var(--line)}
+.qbtn .qt{display:block;font-size:var(--t-14);font-weight:700;line-height:1.25;color:var(--ink)}
+.qbtn .qs{display:block;font-size:var(--t-11);color:var(--muted);margin-top:2px;line-height:1.25}
 
 /* ── 流水行 ────────────────────────────────── */
 .flow{display:block;padding:11px var(--s4);padding-right:40px;position:relative}
@@ -1210,3 +1212,10 @@ html[data-theme="dark"] .memo-link{color:var(--world-200)}
   background:var(--surface-2);font:inherit;font-size:var(--t-12);font-weight:600;color:var(--ink-2);
   white-space:nowrap;max-width:112px;overflow:hidden;text-overflow:ellipsis}
 .hdr-filter.is-on{background:var(--world-50);border-color:var(--world-200);color:var(--world-800)}
+/* 窄屏（≤344px）：四个快捷块收窄图标与字号，避免标题被折成两行 */
+@media (max-width:344px){
+  .qbtn{gap:8px;padding:8px 9px;min-height:56px}
+  .qbtn .qi{width:30px;height:30px;border-radius:9px}
+  .qbtn .qt{font-size:var(--t-12)}
+  .qbtn .qs{font-size:var(--t-11);margin-top:1px}
+}

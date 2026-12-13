@@ -16,7 +16,7 @@ const routes = [
   'categories', 'trades', 'pickers/project', 'project-nodes/pj1', 'cloud', 'cloud-restore',
   'export', 'snapshots', 'trash', 'diagnostics', 'settings/display', 'login', 'unlock',
   'about', 'search?q=保利', 'project-margin/pj1', 'project-budget/pj1',
-  'processes', 'process-items/pr1', 'memo', 'memo-form', 'reminder-help'
+  'processes', 'process-items/pr1', 'memo', 'memo-form', 'reminder-help', 'settlement-io'
 ];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -409,11 +409,21 @@ function getJSON(p) {
   await send('Runtime.evaluate', { expression: `GZ.go('home', true)` });
   await sleep(300);
   const qa = await send('Runtime.evaluate', {
-    expression: `(function(){var a=Array.from(document.querySelectorAll('.quick .qbtn'));return {n:a.length,primary:a.filter(function(x){return x.classList.contains('qbtn--primary');}).length,hrefs:a.map(function(x){return x.getAttribute('href');})};})()`,
+    expression: `(function(){
+      var a=Array.from(document.querySelectorAll('.quick .qbtn'));
+      function isDark(el){var m=(getComputedStyle(el).backgroundColor.match(/\\d+/g)||[]).map(Number);return m.length>2&&m[0]<70&&m[1]<95&&m[2]<75;}
+      return {n:a.length,primary:a.filter(function(x){return x.classList.contains('qbtn--primary');}).length,
+        dark:a.filter(isDark).length,hrefs:a.map(function(x){return x.getAttribute('href');}),
+        titles:a.map(function(x){return x.querySelector('.qt').textContent;}),
+        h:a[0]?a[0].offsetHeight:0,icons:a.map(function(x){return !!x.querySelector('.qi .ic')||!!x.querySelector('.qi svg');})};
+    })()`,
     returnByValue: true
   });
   const qaV = qa.result.value || {};
-  const qaOk = qaV.n === 4 && qaV.primary === 2 && qaV.hrefs.indexOf('#/memo-form') >= 0;
+  const qaOk = qaV.n === 4 && qaV.primary === 0 && qaV.dark === 0 && qaV.h >= 56
+    && (qaV.icons || []).every(Boolean)
+    && (qaV.titles || []).join('|') === '记一笔支出|记一笔收入|记一笔结算|记一笔记事'
+    && (qaV.hrefs || []).join('|') === '#/entry?type=expense|#/entry?type=income|#/settlement-form/new|#/memo-form';
   if (!qaOk) failed++;
   console.log((qaOk ? 'PASS' : 'FAIL') + '  home-quick-4            ' + JSON.stringify(qaV));
 
@@ -440,7 +450,98 @@ function getJSON(p) {
   if (!chMOk) failed++;
   console.log((chMOk ? 'PASS' : 'FAIL') + '  ledger-chart-month      ' + JSON.stringify(chMV));
 
+  // 行为断言：结算单批量导入导出页（模板 13 列、入口、无底栏）
+  await send('Runtime.evaluate', { expression: `GZ.go('settlement-io', true)` });
+  await sleep(300);
+  const io = await send('Runtime.evaluate', {
+    expression: `(function(){
+      var cols=Array.from(document.querySelectorAll('.io-col .io-k')).map(function(x){return x.textContent.replace(/(必填|可空)$/,'');});
+      var acts=Array.from(document.querySelectorAll('[data-act^="stl-"]')).map(function(b){return b.getAttribute('data-act')+':'+(b.getAttribute('data-arg')||'');});
+      return {cols:cols.length,match:cols.join('|')===GZ.stlIO.TITLES.join('|'),
+        file:!!document.getElementById('stl-file'),gtab:document.querySelectorAll('.gtab').length,
+        acts:acts.join(','),fields:document.querySelectorAll('.io-fields').length};
+    })()`,
+    returnByValue: true
+  });
+  const ioV = io.result.value || {};
+  const ioOk = ioV.cols === 13 && ioV.match && ioV.file && ioV.gtab === 0 && ioV.fields === 1
+    && ioV.acts.indexOf('stl-tpl:xlsx') >= 0 && ioV.acts.indexOf('stl-import:') >= 0
+    && ioV.acts.indexOf('stl-export:xlsx:all') >= 0;
+  if (!ioOk) failed++;
+  console.log((ioOk ? 'PASS' : 'FAIL') + '  stl-io-page             ' + JSON.stringify(ioV));
+
+  // 行为断言：导入校验（正常归组 + 逐行报错 + 表头缺失 + 调整重复）
+  const stlIo = await send('Runtime.evaluate', {
+    expression: `(function(){
+      var db=GZ.store.get();
+      var p=db.projects.filter(function(x){return !x.deleted_at;})[0];
+      var party=db.parties.filter(function(x){return !x.deleted_at&&x.active!==0&&x.type!=='OWNER';})[0];
+      var head=GZ.stlIO.TITLES.slice();
+      var ok=GZ.stlIO.parse([head,
+        ['JS-T-0001',p.name,party.name,'2026-12-01','',0,'3 层','墙砖铺贴','㎡',10,100,1000,''],
+        ['JS-T-0001','','','','','','3 层','地砖铺贴','㎡',5,200,1000,'']]);
+      var bad=GZ.stlIO.parse([head,
+        ['',p.name,'查无此人','2026-12-01','',0,'','墙砖','㎡',10,100,1000,''],
+        ['',p.name,party.name,'2026-12-01','',0,'','地砖','㎡','十',100,1000,''],
+        ['',p.name,party.name,'2026-12-01','',0,'','找平','㎡',2,100,300,''],
+        ['',p.name,party.name,'2026-02-30','',0,'','踢脚','m',2,100,200,'']]);
+      var hdr=GZ.stlIO.parse([['结算单号','项目'],['','']]);
+      var adj=GZ.stlIO.parse([head,
+        ['JS-T-0002',p.name,party.name,'2026-12-01','',5,'','墙砖','㎡',1,100,100,''],
+        ['JS-T-0002','','','','',8,'','地砖','㎡',1,100,100,'']]);
+      return {okG:ok.groups.length,okL:ok.okRows,okE:ok.errors.length,
+        badE:bad.errors.length,badMsg:bad.errors.map(function(e){return e.msg;}).join(' / '),
+        hdrE:hdr.headerErrors.length,hdrMsg:(hdr.headerErrors[0]||''),
+        adjE:adj.errors.length,adjMsg:(adj.errors[0]||{}).msg||''};
+    })()`,
+    returnByValue: true
+  });
+  const stlIoV = stlIo.result.value || {};
+  const stlIoOk = stlIoV.okG === 1 && stlIoV.okL === 2 && stlIoV.okE === 0
+    && stlIoV.badE >= 4 && stlIoV.badMsg.indexOf('结算对象') >= 0 && stlIoV.badMsg.indexOf('数量') >= 0
+    && stlIoV.badMsg.indexOf('小计') >= 0 && stlIoV.badMsg.indexOf('日期') >= 0
+    && stlIoV.hdrE === 1 && stlIoV.hdrMsg.indexOf('表头不符合模板') >= 0
+    && stlIoV.adjE >= 1 && stlIoV.adjMsg.indexOf('调整') >= 0;
+  if (!stlIoOk) failed++;
+  console.log((stlIoOk ? 'PASS' : 'FAIL') + '  stl-io-validate         ' + JSON.stringify(stlIoV));
+
+  // 行为断言：模板可读回、导出可再导入（草稿覆盖）、已确认单拒绝覆盖
+  const rt = await send('Runtime.evaluate', {
+    expression: `(function(){
+      var tpl=GZ.xlsx.read(GZ.xlsx.build(GZ.stlIO.templateSheets()));
+      var db=GZ.store.get();
+      var p=db.projects.filter(function(x){return !x.deleted_at;})[0];
+      var party=db.parties.filter(function(x){return !x.deleted_at&&x.active!==0&&x.type!=='OWNER';})[0];
+      var head=GZ.stlIO.TITLES.slice();
+      var parsed=GZ.stlIO.parse([head,
+        ['JS-T-9001',p.name,party.name,'2026-12-05','批量导入测试',0,'3 层','墙砖铺贴','㎡',4,250,1000,''],
+        ['JS-T-9001','','','','','','3 层','地砖铺贴','㎡',2,300,600,'']]);
+      var out=GZ.stlIO.apply(parsed);
+      var st=GZ.store.stl(out.ids[0]);
+      var again=GZ.stlIO.parse(GZ.stlIO.buildRows());
+      var mine=again.groups.filter(function(g){return g.serial===st.serial_no;})[0]||null;
+      var confirmed=db.settlements.filter(function(s){return !s.deleted_at&&s.status==='CONFIRMED';})[0];
+      var guard='';
+      if(confirmed){
+        var cp=GZ.store.proj(confirmed.project_id),cpa=GZ.store.party(confirmed.party_id);
+        var g2=GZ.stlIO.parse([head,[GZ.stlIO.serialOf(confirmed),cp?cp.name:'',cpa?cpa.name:'',confirmed.issued_on,'',0,'','项','项',1,1,1,'']]);
+        guard=(g2.errors[0]||{}).msg||'no-error';
+      }
+      return {sheet:tpl.sheet,tplRows:tpl.rows.length,tplCols:(tpl.rows[0]||[]).length,
+        created:out.created,updated:out.updated,lines:out.lines,total:st?st.total_cents:0,status:st?st.status:'',
+        expRows:again.totalRows,mine:!!mine,mineMode:mine?mine.mode:'',guard:guard};
+    })()`,
+    returnByValue: true
+  });
+  const rtV = rt.result.value || {};
+  const rtOk = rtV.sheet === '结算单' && rtV.tplRows === 1 && rtV.tplCols === 13
+    && rtV.created === 1 && rtV.lines === 2 && rtV.total === 160000 && rtV.status === 'DRAFT'
+    && rtV.expRows >= 2 && rtV.mine === true && rtV.mineMode === 'update'
+    && rtV.guard.indexOf('不能导入覆盖') >= 0;
+  if (!rtOk) failed++;
+  console.log((rtOk ? 'PASS' : 'FAIL') + '  stl-io-roundtrip        ' + JSON.stringify(rtV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 32 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 35 项行为'));
   process.exit(failed ? 1 : 0);
 })();
