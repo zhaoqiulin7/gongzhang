@@ -54,7 +54,7 @@
   }
 
   function chip(href, label, n, on) {
-    return '<a class="chip' + (on ? ' chip--on' : '') + '" href="' + href + '">' + label +
+    return '<a class="chip' + (on ? ' chip--on' : '') + (n === 0 && label !== '全部' ? ' is-zero' : '') + '" href="' + href + '">' + label +
       '<span class="c num">' + n + '</span></a>';
   }
 
@@ -221,7 +221,7 @@
           U.ic('chr-s', 'ic--16') + '</a>' +
           '<p class="t11 muted" style="padding:0 var(--s4) var(--s4);line-height:1.7">这条记事不会再生成第二笔账；删除记事也不会删除流水。</p>';
       } else {
-        html += '<div class="switchrow"><span class="pi pi--warn">' + U.ic('wallet', 'ic--18') + '</span>' +
+        html += '<div class="switchrow" style="border-top:1px solid var(--line-soft);margin-top:var(--s2)"><span class="pi pi--warn">' + U.ic('wallet', 'ic--18') + '</span>' +
           '<div class="grow"><div class="pr-t">同时记一笔账</div><div class="pr-s">生成一笔普通流水，金额只记一次</div></div>' +
           '<button type="button" class="switch" id="m-ledger-sw" role="switch" aria-checked="false"></button></div>' +
           '<div id="m-ledger-body" style="display:none;padding:0 var(--s4) var(--s4)">' +

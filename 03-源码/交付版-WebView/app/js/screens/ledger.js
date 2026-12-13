@@ -138,12 +138,19 @@
           : dayLabel(rangeFrom, rangeFrom.slice(0, 4) !== rangeTo.slice(0, 4)) + ' – ' + dayLabel(rangeTo, rangeFrom.slice(0, 4) !== rangeTo.slice(0, 4));
 
       var prevHref = stepHref(-1), nextHref = stepHref(1);
+      /* UX-404：翻页 / 筛选收进页头，去掉单独一行日期条 */
+      var navHtml = '<div class="hdr-nav">' +
+        (view === 'range'
+          ? '<button class="hdr-ic" type="button" data-act="pick-range" aria-label="改日期">' + U.ic('calendar', 'ic--18') + '</button>'
+          : (prevHref ? '<a class="hdr-ic" href="' + prevHref + '" aria-label="上一' + (view === 'year' ? '年' : '月') + '">' + U.ic('chl', 'ic--18') + '</a>'
+            : '<span class="hdr-ic off">' + U.ic('chl', 'ic--18') + '</span>') +
+            (nextHref ? '<a class="hdr-ic" href="' + nextHref + '" aria-label="下一' + (view === 'year' ? '年' : '月') + '">' + U.ic('chr', 'ic--18') + '</a>'
+              : '<span class="hdr-ic off">' + U.ic('chr', 'ic--18') + '</span>')) +
+        '<button class="hdr-ic" type="button" data-act="ledger-filter" aria-label="按项目筛选">' + U.ic('tags', 'ic--18') + '</button></div>';
       var html = U.top({
         title: '流水明细',
         badge: { text: (view === 'year' ? summary.count : shown.length) + ' 笔', cls: 'b-neutral' },
-        right: view === 'range'
-          ? '<button class="btn btn--sm btn--ghost" type="button" data-act="pick-range">' + U.ic('calendar', 'ic--14') + '改日期</button>'
-          : ''
+        right: navHtml
       });
 
       html += '<main class="main main--withtab">';
@@ -156,22 +163,6 @@
         '<a class="seg-i' + (view === 'range' ? ' seg-i--on' : '') + '" href="javascript:void 0" data-act="pick-range">自定义</a>' +
         '</div>';
 
-      /* 范围切换条 */
-      if (view !== 'range') {
-        html += '<div class="lgrange">' +
-          (prevHref ? '<a class="swbtn" href="' + prevHref + '" aria-label="上一' + (view === 'year' ? '年' : '月') + '">' + U.ic('chl', 'ic--18') + '</a>'
-            : '<span class="swbtn off">' + U.ic('chl', 'ic--18') + '</span>') +
-          '<span class="lbl">' + rangeText + '</span>' +
-          (nextHref ? '<a class="swbtn" href="' + nextHref + '" aria-label="下一' + (view === 'year' ? '年' : '月') + '">' + U.ic('chr', 'ic--18') + '</a>'
-            : '<span class="swbtn off">' + U.ic('chr', 'ic--18') + '</span>') +
-          '<button class="swbtn" type="button" data-act="ledger-filter" aria-label="按项目筛选">' + U.ic('tags', 'ic--18') + '</button>' +
-          '</div>';
-      } else {
-        html += '<div class="lgrange"><span class="lbl">' + rangeText + '</span>' +
-          '<a class="btn btn--sm btn--ghost" href="' + hrefFor({ from: null, to: null, year: curYear }) + '">回到全年</a>' +
-          '<button class="swbtn" type="button" data-act="ledger-filter" aria-label="按项目筛选">' + U.ic('tags', 'ic--18') + '</button></div>';
-      }
-
       /* 项目过滤提示（GZ-RB-010） */
       if (projId) {
         var curProj = GZ.store.proj(projId);
@@ -182,7 +173,7 @@
 
       /* ── 汇总卡 ── */
       html += '<section class="card only-data lgr-sum" id="lgr-sum"><div class="monthbar">' +
-        '<span class="t">' + (view === 'year' ? year + ' 年全年总汇' : (view === 'month' ? '当月收支总汇' : '所选区间收支')) + '</span>' +
+        '<span class="t">' + (view === 'year' ? year + ' 年全年总汇' : (view === 'month' ? GZ.monthLabel(month) + ' 收支总汇' : rangeText)) + '</span>' +
         '<span class="v num ' + (summary.net >= 0 ? '' : 'minus') + '">结余 ' + (summary.net >= 0 ? '+' : '-') + GZ.money(Math.abs(summary.net)) + '</span></div>' +
         '<div class="monthbar-2"><div class="c"><span class="k"><i class="ic ic--14 ic-arr" style="transform:rotate(45deg)"></i>总收入</span>' +
         '<span class="v num plus">+' + GZ.money(summary.income) + '</span></div>' +

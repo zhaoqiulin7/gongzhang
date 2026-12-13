@@ -72,7 +72,7 @@
       var la = GZ.store.lockAuth();
       var modeText = la.mode === 'SYSTEM' ? '系统锁屏' : (la.mode === 'APP' ? '仅账本密码' : '系统锁屏 + 账本密码');
       html += '<section><div class="sec-hd"><div class="sec-t">数据与安全</div><span class="sec-meta">备份 · 锁屏</span></div><div class="card">' +
-        row('#/data-hub', 'import', '数据与备份', data.snapshots + ' 份快照 · 回收站 ' + data.trash + ' 笔 · 导出换机', '') +
+        row('#/data-hub', 'e-snaps', '数据与备份', data.snapshots + ' 份快照 · 回收站 ' + data.trash + ' 笔 · 导出换机', '') +
         toggleRowTop('lock', '', '账本锁屏', '打开 App 时需验证身份，默认用手机系统锁屏', 'toggle-lock', !!db.settings.lock) +
         rowTop('#/security-hub', 'lock', '安全设置', '验证方式：' + modeText + (la.appEnabled ? ' · 已设账本密码' : ' · 未设账本密码'), '') +
         '</div></section>';

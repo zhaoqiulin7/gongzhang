@@ -222,11 +222,11 @@ function getJSON(p) {
   await send('Runtime.evaluate', { expression: `GZ.go('ledger', true)` });
   await sleep(300);
   const lgf = await send('Runtime.evaluate', {
-    expression: `(function(){var b=document.querySelector('[data-act="ledger-filter"]');if(b)b.click();return new Promise(function(r){setTimeout(function(){r({btn:!!b,sheet:!!document.querySelector('#gz-sheet .gz-sheet')});},200);});})()`,
+    expression: `(function(){var b=document.querySelector('[data-act="ledger-filter"]');if(b)b.click();return new Promise(function(r){setTimeout(function(){r({btn:!!b,sheet:!!document.querySelector('#gz-sheet .gz-sheet'),noRange:!document.querySelector('.lgrange'),nav:document.querySelectorAll('.hdr-ic').length});},200);});})()`,
     awaitPromise: true, returnByValue: true
   });
   const lgfV = lgf.result.value || {};
-  const lgfOk = lgfV.btn && lgfV.sheet;
+  const lgfOk = lgfV.btn && lgfV.sheet && lgfV.noRange && lgfV.nav >= 3;
   if (!lgfOk) failed++;
   console.log((lgfOk ? 'PASS' : 'FAIL') + '  ledger-project-filter   ' + JSON.stringify(lgfV));
 
@@ -330,7 +330,38 @@ function getJSON(p) {
   if (!adOk) failed++;
   console.log((adOk ? 'PASS' : 'FAIL') + '  single-add-entry        ' + JSON.stringify(adV));
 
+  // 行为断言：二级页页头统一 52、选择框无内边框、分类行密度（UX-403/407/408）
+  await send('Runtime.evaluate', { expression: `GZ.go('export', true)` });
+  await sleep(250);
+  const ph = await send('Runtime.evaluate', { expression: `({h:Math.round(document.querySelector('.top .appbar').offsetHeight)})`, returnByValue: true });
+  const phV = ph.result.value || {};
+  const phOk = phV.h === 52;
+  if (!phOk) failed++;
+  console.log((phOk ? 'PASS' : 'FAIL') + '  paper-header-52         ' + JSON.stringify(phV));
+
+  await send('Runtime.evaluate', { expression: `GZ.go('memo-form', true)` });
+  await sleep(250);
+  const sel = await send('Runtime.evaluate', {
+    expression: `(function(){var s=document.querySelector('.field-in select.inp');return {n:!!s,border:s?getComputedStyle(s).borderTopWidth:'-'};})()`,
+    returnByValue: true
+  });
+  const selV = sel.result.value || {};
+  const selOk = selV.n && selV.border === '0px';
+  if (!selOk) failed++;
+  console.log((selOk ? 'PASS' : 'FAIL') + '  select-single-border    ' + JSON.stringify(selV));
+
+  await send('Runtime.evaluate', { expression: `GZ.go('categories', true)` });
+  await sleep(250);
+  const cr = await send('Runtime.evaluate', {
+    expression: `(function(){var a=Array.from(document.querySelectorAll('.cat-row')).map(function(x){return Math.round(x.offsetHeight);});return {n:a.length,max:Math.max.apply(null,a.concat([0]))};})()`,
+    returnByValue: true
+  });
+  const crV = cr.result.value || {};
+  const crOk = crV.n > 0 && crV.max <= 54;
+  if (!crOk) failed++;
+  console.log((crOk ? 'PASS' : 'FAIL') + '  category-density        ' + JSON.stringify(crV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 22 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 25 项行为'));
   process.exit(failed ? 1 : 0);
 })();

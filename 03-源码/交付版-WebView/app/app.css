@@ -79,6 +79,10 @@ ul{margin:0;padding:0;list-style:none}
 
 /* 纸色头（二级页） */
 .top--paper{background:var(--surface);border-bottom:1px solid var(--line);box-shadow:var(--shadow-1)}
+/* UX-403：二级页页头统一高度与字号 */
+.top--paper .appbar{height:52px}
+.top--paper .apptitle,.top--paper h1{font-size:var(--t-17)}
+.top--paper .appsub{font-size:var(--t-11);margin-top:0}
 .top--paper .appsub{color:var(--muted)}
 
 /* 返回键 */
@@ -277,7 +281,7 @@ ul{margin:0;padding:0;list-style:none}
 .monthsw .m{font-size:var(--t-14);font-weight:700;padding:0 2px;white-space:nowrap;display:flex;align-items:center;gap:5px}
 
 /* ── 筛选 chips ─────────────────────────────── */
-.chips{display:flex;gap:var(--s2);overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chips{display:flex;gap:var(--s2);overflow-x:auto;padding:2px var(--s4) 6px 0;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;
@@ -377,6 +381,7 @@ ul{margin:0;padding:0;list-style:none}
   background:var(--surface);border:1px solid var(--line-strong);
   border-radius:var(--r-sm);
 }
+.field-in select.inp{border:0;background:transparent;padding-left:0;padding-right:0;min-height:44px}
 .field-in input{
   width:0;flex:1 1 auto;min-width:0;min-height:44px;border:0;background:transparent;outline:none;
   font:inherit;font-size:var(--t-14);color:var(--ink);
@@ -1183,3 +1188,11 @@ html[data-theme="dark"] .memo-link{color:var(--world-200)}
   line-height:1.4;text-align:center;cursor:pointer}
 .loadmore--sm{margin:var(--s2) 0 0;padding:9px var(--s4);font-size:var(--t-11)}
 .loadmore:active{background:var(--surface-3)}
+
+.chip.is-zero{opacity:.55}
+
+/* UX-404：页头内的翻页 / 筛选按钮 */
+.hdr-nav{display:flex;align-items:center;gap:4px}
+.hdr-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
+.hdr-ic.off{opacity:.35}

@@ -503,6 +503,9 @@ html[data-kb="off"] .entry-main{padding-bottom:calc(96px + var(--safe-bottom))}
 .status .b{flex:1}
 .status .t{font-size:var(--t-14);font-weight:600}
 .status .s{font-size:var(--t-11);color:var(--muted);margin-top:2px;line-height:1.5}
+.cat-row{padding:3px var(--s4);min-height:52px}
+.cat-row .t{line-height:1.3}
+.cat-row .s{line-height:1.25;margin-top:1px}
 .cat-row .grab{width:14px;flex-shrink:0;color:var(--muted-2);display:grid;place-items:center;cursor:grab}
 .cat-row.off .t,.cat-row.off .s{color:var(--muted)}
 .tr{display:flex;align-items:center;gap:var(--s3);padding:12px var(--s4);min-height:60px}
