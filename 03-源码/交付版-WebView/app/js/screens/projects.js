@@ -106,8 +106,6 @@
     return '<a class="pj" href="#/project/' + p.id + '">' +
       '<div class="pj-top"><span class="pj-code num">' + GZ.esc(GZ.domain.projectContractNo(p)) + '</span>' + badge + quoteBadge + '</div>' +
       '<h3 class="pj-t">' + GZ.esc(p.name) + '</h3>' +
-      '<div class="pj-meta"><span>客户 ' + GZ.esc(p.owner_name || '—') + '</span><span>负责人 ' + GZ.esc(p.manager || '陈工长') + '</span>' +
-      '<span>' + (p.duration_days || 0) + ' 工天</span></div>' +
       '<div class="pj-prog"><div class="l"><span>工期 ' + GZ.md(p.start_on) + ' → ' + GZ.md(p.planned_end_on) + '</span>' +
       '<span class="r">进度 ' + p.nodeDone + '/' + p.nodeTotal + ' · ' + Math.round(pctv * 100) + '%</span></div>' +
       '<div class="bar bar--ticks' + (pctv >= 1 ? ' bar--ok' : '') + '"><i style="width:' + Math.round(pctv * 100) + '%"></i>' + ticks + '</div></div>' +
@@ -115,8 +113,6 @@
       '<div><div class="k">已收 <span class="u-tag">现</span></div><div class="v num plus">¥' + money0(x.income) + '</div></div>' +
       '<div><div class="k">已付 <span class="u-tag">现</span></div><div class="v num minus">¥' + money0(x.expense) + '</div></div>' +
       '<div><div class="k">结余</div><div class="v num">¥' + money0(x.cashNet) + '</div></div></div>' +
-      '<div class="pj-foot">' +
-      '<span>现金口径毛利 ¥' + money0(x.gross) + '（' + (x.margin == null ? '—' : pct(x.margin)) + '）</span>' +
-      '<span class="r"><span class="pj-more">详情</span>' + U.ic('chr-s', 'ic--14') + '</span></div></a>';
+      '</a>';
   }
 })(window);

@@ -69,15 +69,15 @@
         '<p class="t11 muted" style="margin-top:8px;line-height:1.7">含未付结算单 ' + GZ.yuan(rt.billPayable) + ' · 到期节点款 ' +
         GZ.yuan(rt.nodeReceivable) + (rt.nodeFuture ? '；未到期节点 ' + GZ.yuan(rt.nodeFuture) + ' 不计入' : '') + '</p></div></section>';
 
-      html += '<section class="card" style="margin-top:var(--s3);padding:var(--s3) var(--s4)">' +
-        '<div class="row" style="gap:var(--s2)"><span class="t12 muted" style="flex-shrink:0">类型</span>' +
-        '<div class="chips" style="padding:0;overflow:visible">' + typeChip('ALL', '全部', type) +
-        typeChip('WORKER', '工人', type) + typeChip('CREW', '项目负责人', type) + typeChip('SUPPLIER', '供应商', type) + '</div></div>' +
-        '<div class="row" style="gap:var(--s2);margin-top:var(--s2)">' +
-        '<button class="field-in" type="button" data-act="filter-project" style="flex:0 0 138px;min-height:44px;border:1px solid var(--line);background:var(--surface)"><span class="t14 b6" style="flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + GZ.esc(pid ? ((GZ.store.proj(pid) || {}).short || (GZ.store.proj(pid) || {}).name || '全部项目') : '全部项目') + '</span>' +
+      /* UX-309：筛选收进按钮，类型 / 项目 / 搜索只占一行 */
+      var typeLabel = type === 'WORKER' ? '工人' : type === 'CREW' ? '负责人' : type === 'SUPPLIER' ? '供应商' : '全部';
+      html += '<section class="card" style="margin-top:var(--s3);padding:var(--s3) var(--s4)"><div class="row" style="gap:var(--s2)">' +
+        '<button class="field-in" type="button" data-act="filter-type" style="flex:0 0 122px;min-height:44px;border:1px solid var(--line);background:var(--surface)"><span class="t14 b6" style="flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">类型：' + typeLabel + '</span>' +
         U.ic('chd', 'ic--16') + '</button>' +
-        '<div class="field-in" style="flex:1">' + U.ic('search', 'ic--16') + '<input id="rc-search" type="search" value="' +
-        GZ.esc(q.q || '') + '" placeholder="搜单位 / 项目" aria-label="搜索对账"></div></div></section>';
+        '<button class="field-in" type="button" data-act="filter-project" style="flex:0 0 108px;min-height:44px;border:1px solid var(--line);background:var(--surface)"><span class="t14 b6" style="flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + GZ.esc(pid ? ((GZ.store.proj(pid) || {}).short || (GZ.store.proj(pid) || {}).name || '全部项目') : '全部项目') + '</span>' +
+        U.ic('chd', 'ic--16') + '</button>' +
+        '<div class="field-in" style="flex:1;min-width:0">' + U.ic('search', 'ic--16') + '<input id="rc-search" type="search" value="' +
+        GZ.esc(q.q || '') + '" placeholder="搜单位" aria-label="搜索对账"></div></div></section>';
 
       html += partyShown.map(function (g) {
         var p = g.party, total = g.payable + g.receivable;
@@ -236,10 +236,6 @@
     }
   });
 
-  function typeChip(key, label, active) {
-    return '<a class="chip' + (active === key ? ' chip--on' : '') + '" href="#/recon?type=' + key + '">' + label + '</a>';
-  }
-
   GZ.action('cp-more', function (el) {
     var id = el.getAttribute('data-arg');
     rowLimits[id] = (rowLimits[id] || ROW_PAGE) + ROW_STEP;
@@ -397,6 +393,28 @@
     } else if (source === 'bill') {
       GZ.go('settlement/' + key.replace('bill-', ''));
     }
+  });
+
+  GZ.action('filter-type', function () {
+    var ctx = GZ.parse();
+    var q = ctx.query || {};
+    var base = 'recon' + (ctx.seg[1] === 'todo' ? '/todo' : '');
+    var extra = [];
+    if (q.project) extra.push('project=' + encodeURIComponent(q.project));
+    if (q.q) extra.push('q=' + encodeURIComponent(q.q));
+    var opts = [['ALL', '全部'], ['WORKER', '工人'], ['CREW', '项目负责人'], ['SUPPLIER', '供应商']];
+    U.sheet({
+      title: '按类型筛选',
+      desc: '只看这一类的往来单位与待办',
+      body: '<div class="sheet-pick">' + opts.map(function (o) {
+        return '<button type="button" data-sheet-act="type:' + o[0] + '">' + o[1] + '</button>';
+      }).join('') + '</div>',
+      actions: [],
+      onAction: function (key) {
+        if (key.indexOf('type:') !== 0) return;
+        GZ.go(base + '?type=' + key.slice(5) + (extra.length ? '&' + extra.join('&') : ''), true);
+      }
+    });
   });
 
   GZ.action('filter-project', function () {

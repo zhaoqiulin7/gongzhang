@@ -179,7 +179,7 @@
       }
 
       /* ── 汇总卡 ── */
-      html += '<section class="card only-data"><div class="monthbar">' +
+      html += '<section class="card only-data lgr-sum" id="lgr-sum"><div class="monthbar">' +
         '<span class="t">' + (view === 'year' ? year + ' 年全年总汇' : (view === 'month' ? '当月收支总汇' : '所选区间收支')) + '</span>' +
         '<span class="v num ' + (summary.net >= 0 ? '' : 'minus') + '">结余 ' + (summary.net >= 0 ? '+' : '-') + GZ.money(Math.abs(summary.net)) + '</span></div>' +
         '<div class="monthbar-2"><div class="c"><span class="k"><i class="ic ic--14 ic-arr" style="transform:rotate(45deg)"></i>总收入</span>' +
@@ -255,7 +255,7 @@
         title: '流水明细'
       };
     },
-    mount: function () { bindSwipe(); }
+    mount: function () { bindSwipe(); initLgrSum(); }
   });
 
   GZ.action('ledger-more', function () {
@@ -303,6 +303,22 @@
       GZ.signed(t.amount_cents, t.type) + '</span></div>' +
       '<div class="flow-bot"><span class="flow-pj">' + GZ.esc(pj) + '</span>' +
       '<span class="flow-s">' + GZ.esc(s) + '</span>' + U.txnBadge(t) + '</div></a></div>';
+  }
+
+  /* UX-308：汇总卡吸顶，滚过自身后收成只留结余的细条 */
+  function initLgrSum() {
+    var el = document.getElementById('lgr-sum');
+    if (!el) return;
+    if (GZ._lgrOff) { GZ._lgrOff(); GZ._lgrOff = null; }
+    var top = document.querySelector('.top');
+    var h = top ? Math.round(top.getBoundingClientRect().height) : 56;
+    document.documentElement.style.setProperty('--lg-top', h + 'px');
+    function onScroll() {
+      el.classList.toggle('is-stuck', el.getBoundingClientRect().top <= h + 1 && (window.pageYOffset || 0) > 0);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    GZ._lgrOff = function () { window.removeEventListener('scroll', onScroll); };
   }
 
   function bindSwipe() {

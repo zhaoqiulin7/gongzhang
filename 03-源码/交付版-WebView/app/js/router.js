@@ -221,8 +221,8 @@
     GZ.render();
   });
 
-  /* GZ-RB-047：悬浮「记一笔」向下滚动时收起，向上滚动或回到顶部时恢复，
-     避免遮挡金额与月份行；回滚：删除本段与 app.css 的 .fab--away。 */
+  /* UX-306：悬浮「记一笔」向下滚动时缩成 44px，向上或回顶恢复；
+     仍避免遮挡内容，但不再整体消失。回滚：把 .fab--sm 换回 .fab--away。 */
   var _fabLastY = 0;
   window.addEventListener('scroll', function () {
     var fab = document.querySelector('.fab');
@@ -231,8 +231,8 @@
     var dy = y - _fabLastY;
     if (Math.abs(dy) < 4) return;
     _fabLastY = y;
-    if (y <= 4 || dy < 0) fab.classList.remove('fab--away');
-    else fab.classList.add('fab--away');
+    if (y <= 4 || dy < 0) fab.classList.remove('fab--sm');
+    else fab.classList.add('fab--sm');
   }, { passive: true });
 
   document.addEventListener('click', function (e) {

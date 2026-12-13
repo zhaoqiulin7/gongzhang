@@ -29,7 +29,7 @@ function getJSON(p) {
 }
 
 (async () => {
-  const profile = path.join(require('os').tmpdir(), 'gz-routes-profile');
+  const profile = path.join(require('os').tmpdir(), 'gz-routes-profile-' + process.pid);
   const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--remote-debugging-port=' + PORT, '--user-data-dir=' + profile, '--window-size=400,890', 'about:blank'], { stdio: 'ignore' });
   let tabs;
@@ -162,7 +162,55 @@ function getJSON(p) {
   if (!cntOk) failed++;
   console.log((cntOk ? 'PASS' : 'FAIL') + '  count-inuse-total       ' + JSON.stringify(cntV));
 
+  // 行为断言：FAB 下滚缩成 44px（UX-306）
+  await send('Runtime.evaluate', { expression: `location.hash = '#/home'` });
+  await sleep(250);
+  const fab = await send('Runtime.evaluate', {
+    expression: `new Promise(function(r){window.scrollTo(0,600);setTimeout(function(){var f=document.querySelector('.fab');r({sm:!!(f&&f.classList.contains('fab--sm')),w:f?Math.round(f.getBoundingClientRect().width):0});},200);})`,
+    awaitPromise: true, returnByValue: true
+  });
+  const fabV = fab.result.value || {};
+  const fabOk = fabV.sm && fabV.w === 44;
+  if (!fabOk) failed++;
+  console.log((fabOk ? 'PASS' : 'FAIL') + '  fab-shrink-44           ' + JSON.stringify(fabV));
+
+  // 行为断言：流水汇总卡吸顶并收成细条（UX-308）
+  await send('Runtime.evaluate', { expression: `GZ.go('ledger', true)` });
+  await sleep(400);
+  const lgr = await send('Runtime.evaluate', {
+    expression: `new Promise(function(r){var el=document.getElementById('lgr-sum');var h0=el?el.offsetHeight:0;window.scrollTo(0,650);setTimeout(function(){r({stuck:!!(el&&el.classList.contains('is-stuck')),h0:h0,h1:el?el.offsetHeight:0,sub:(document.querySelector('.lgr-sum .monthbar-2')?getComputedStyle(document.querySelector('.lgr-sum .monthbar-2')).display:'')});},350);})`,
+    awaitPromise: true, returnByValue: true
+  });
+  const lgrV = lgr.result.value || {};
+  const lgrOk = lgrV.stuck && lgrV.h1 < lgrV.h0 && lgrV.sub === 'none';
+  if (!lgrOk) failed++;
+  console.log((lgrOk ? 'PASS' : 'FAIL') + '  ledger-sum-sticky      ' + JSON.stringify(lgrV));
+
+  // 行为断言：对账筛选收进一行（UX-309）
+  await send('Runtime.evaluate', { expression: `location.hash = '#/recon'` });
+  await sleep(250);
+  const rcf = await send('Runtime.evaluate', {
+    expression: `(function(){var b=document.querySelector('[data-act="filter-type"]');var card=b?b.closest('.card'):null;return {typeBtn:!!b,chips:card?card.querySelectorAll('.chips').length:0,h:card?Math.round(card.offsetHeight):0};})()`,
+    returnByValue: true
+  });
+  const rcfV = rcf.result.value || {};
+  const rcfOk = rcfV.typeBtn && rcfV.chips === 0 && rcfV.h > 0 && rcfV.h <= 90;
+  if (!rcfOk) failed++;
+  console.log((rcfOk ? 'PASS' : 'FAIL') + '  recon-filter-one-row   ' + JSON.stringify(rcfV));
+
+  // 行为断言：项目卡高度 ≤150dp（Q2）
+  await send('Runtime.evaluate', { expression: `location.hash = '#/projects'` });
+  await sleep(250);
+  const pj = await send('Runtime.evaluate', {
+    expression: `(function(){var a=Array.from(document.querySelectorAll('.pj')).map(function(x){return Math.round(x.getBoundingClientRect().height);});return {n:a.length,max:Math.max.apply(null,a.concat([0]))};})()`,
+    returnByValue: true
+  });
+  const pjV = pj.result.value || {};
+  const pjOk = pjV.n > 0 && pjV.max <= 150;
+  if (!pjOk) failed++;
+  console.log((pjOk ? 'PASS' : 'FAIL') + '  project-card-150       ' + JSON.stringify(pjV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 7 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 11 项行为'));
   process.exit(failed ? 1 : 0);
 })();
