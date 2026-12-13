@@ -78,7 +78,31 @@ function getJSON(p) {
   if (!quickOk) failed++;
   console.log((quickOk ? 'PASS' : 'FAIL') + '  quick-500                ' + JSON.stringify(q));
 
+  // 行为断言：收付款待办内容可见（曾被对账容器嵌套导致整页空白）
+  await send('Runtime.evaluate', { expression: `location.hash = '#/recon/todo'` });
+  await sleep(220);
+  const td = await send('Runtime.evaluate', {
+    expression: `(function(){var t=document.querySelector('.only-todo');return {h:t?t.offsetHeight:0,rows:document.querySelectorAll('.tk').length,nested:!!(t&&t.closest('.only-default'))};})()`,
+    returnByValue: true
+  });
+  const tdV = td.result.value || {};
+  const tdOk = tdV.h > 0 && tdV.rows > 0 && !tdV.nested;
+  if (!tdOk) failed++;
+  console.log((tdOk ? 'PASS' : 'FAIL') + '  recon-todo-visible      ' + JSON.stringify(tdV));
+
+  // 行为断言：新建项目负责人默认本机账号
+  await send('Runtime.evaluate', { expression: `location.hash = '#/project-form/new'` });
+  await sleep(220);
+  const mgr = await send('Runtime.evaluate', {
+    expression: `(function(){var el=document.getElementById('f-manager');var n=el&&el.tagName==='SELECT'?((el.options[el.selectedIndex]||{}).getAttribute('data-name')||''):(el?el.value:'');return {tag:el?el.tagName:'',manager:n,profile:GZ.store.get().profile.name};})()`,
+    returnByValue: true
+  });
+  const mgrV = mgr.result.value || {};
+  const mgrOk = !!mgrV.profile && mgrV.manager === mgrV.profile;
+  if (!mgrOk) failed++;
+  console.log((mgrOk ? 'PASS' : 'FAIL') + '  project-manager-default ' + JSON.stringify(mgrV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 2 项行为'));
   process.exit(failed ? 1 : 0);
 })();

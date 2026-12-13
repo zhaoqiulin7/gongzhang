@@ -46,6 +46,16 @@
       var crews = GZ.store.get().parties.filter(function (x) { return x.type === 'CREW' && !x.deleted_at; });
       var curManager = p ? (p.manager || '') : '';
       var curManagerId = p ? (p.manager_party_id || '') : '';
+      /* 新建项目时负责人默认本机账号；账号名若已登记为项目负责人对象，则直接选中该对象 */
+      var profileName = (GZ.store.get().profile || {}).name || '';
+      var defManager = curManager || (p ? '' : profileName);
+      var defManagerId = curManagerId;
+      if (!defManagerId && defManager) {
+        var matchedCrew = crews.filter(function (c) { return c.name === defManager; })[0];
+        if (matchedCrew) defManagerId = matchedCrew.id;
+      }
+      var managerInCrews = crews.some(function (c) { return c.name === defManager; });
+      var managerIsProfile = !p && !!profileName && defManager === profileName;
       var title = editing ? '编辑项目档案' : '新建项目建档';
       var status = p ? p.status : 'ACTIVE';
       statusSel = status;
@@ -77,8 +87,12 @@
         '<div class="field"><label class="field-lb" for="f-manager">项目负责人</label>' +
         (crews.length
           ? '<div class="field-in"><select id="f-manager" class="inp">' +
+            (defManager && !managerInCrews
+              ? '<option value="" data-name="' + GZ.esc(defManager) + '" selected>' +
+                GZ.esc(defManager) + (managerIsProfile ? '（本机账号）' : '') + '</option>'
+              : '') +
             crews.map(function (c) {
-              return '<option value="' + c.id + '" data-name="' + GZ.esc(c.name) + '"' + ((curManagerId && curManagerId === c.id) || (!curManagerId && curManager === c.name) ? ' selected' : '') + '>' +
+              return '<option value="' + c.id + '" data-name="' + GZ.esc(c.name) + '"' + ((defManagerId && defManagerId === c.id) || (!defManagerId && defManager === c.name) ? ' selected' : '') + '>' +
                 GZ.esc(c.name) + (c.trade_id ? '（' + GZ.esc((GZ.store.trade(c.trade_id) || {}).name || '') + '）' : '') + '</option>';
             }).join('') + '</select></div>' +
             '<div class="field-hint">来自往来对象中的项目负责人，建档后可调整。</div>'

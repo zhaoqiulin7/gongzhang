@@ -140,8 +140,9 @@
           U.ic('bell', 'ic--16') + ' 一键催收 ' + ownerUnpaid.length + ' 家业主（待收 ' +
           GZ.yuan(ownerUnpaid.reduce(function (s, g) { return s + g.receivable; }, 0)) + '）</button>';
       }
-      html += '<p class="t11 muted" style="text-align:center;padding:var(--s2) 0 var(--s1)">对账含未结清流水、未付结算单与到期节点款 · 转账与已结清款项不参与</p></div>';
+      html += '<p class="t11 muted" style="text-align:center;padding:var(--s2) 0 var(--s1)">对账含未结清流水、未付结算单与到期节点款 · 转账与已结清款项不参与</p>';
       }
+      html += '</div>';
 
       /* 收付款待办 */
       html += '<div class="only-todo">';

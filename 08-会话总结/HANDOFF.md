@@ -44,6 +44,8 @@
 
 真机（Mi 10，Android 13）已验：冷启动正常、无崩溃；首页「今日三件事」10 项待办、现场记事 2 条（P1-17 种子生效）；`#/reminder-help` 5 个机型按钮完整不换行，默认命中「小米」并显示 HyperOS / MIUI 4 步；「打开系统设置」跳到 `com.miui.securitycenter/ApplicationsDetailsActivity`（应用详情页），返回正常。真机还暴露并修掉两点：小米 WebView 的 UA 不含 MIUI，新增原生 `deviceBrand()`（厂商+品牌+型号）供机型判断；白名单页改用 `main--withtab` 补底部留白，避免说明文字被底栏压住。
 
+2026-12-13 下午补修：`#/recon/todo` 整页空白——`.only-default` 的闭合 `</div>` 写在 `if (tab === 'party')` 内，切到待办时外层未闭合，待办块被嵌进 `display:none` 的对账容器；已把闭合移出条件。新建项目负责人默认本机账号（`profile.name`，同名项目负责人对象则直接选中，否则给「本机账号」选项）。`routes.test.js` 增加两条行为断言：待办块高度/行数/未被对账容器嵌套；项目负责人等于 `profile.name`。Mi 10 实测待办 10 行可见、负责人默认「陈工长」。
+
 ---
 
 ## 零、2026-12-12 会话交接（最新）
