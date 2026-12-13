@@ -37,7 +37,7 @@ ul{margin:0;padding:0;list-style:none}
 /* 数字：等宽数字 + 紧凑字距，账本口径 */
 .num{font-family:var(--num);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;letter-spacing:-.01em}
 .minus{color:var(--accent)}
-.plus{color:var(--ok)}
+.plus{color:var(--money-in)}
 .zero{color:var(--muted)}
 
 /* ── 顶部：状态栏 + 应用栏 ─────────────────────── */
@@ -263,7 +263,7 @@ ul{margin:0;padding:0;list-style:none}
 .monthbar .t{font-size:var(--t-14);color:var(--ink-2);font-weight:600}
 .monthbar .t .badge{margin-left:6px}
 /* GZ-RB-029：全年汇总金额位数更多，字号随宽度收缩，避免右侧被截断 */
-.monthbar .v{font-size:clamp(13px,4vw,14.5px);font-weight:700;color:var(--ok);white-space:nowrap;flex-shrink:0}
+.monthbar .v{font-size:clamp(13px,4vw,14.5px);font-weight:700;color:var(--money-in);white-space:nowrap;flex-shrink:0}
 .monthbar-2{display:grid;grid-template-columns:1fr 1fr;padding:0 var(--s4) 12px}
 .monthbar-2 .c{display:flex;align-items:baseline;gap:var(--s2);min-width:0}
 .monthbar-2 .c + .c{padding-left:var(--s3);border-left:1px solid var(--line-soft)}
@@ -463,10 +463,10 @@ ul{margin:0;padding:0;list-style:none}
 .stat--out .v{color:var(--accent-700)}
 .stat--in{background:var(--ok-50);border-color:var(--ok-100)}
 .stat--in .v{color:var(--ok-700)}
-.stat--key{background:var(--world-800);border-color:var(--link)}
-.stat--key .k{color:var(--on-green-2)}
-.stat--key .v{color:var(--on-green)}
-.stat--key .k .tag{background:rgba(253,250,243,.12);border-color:var(--line-cream);color:var(--on-green-2)}
+.stat--key{background:var(--money-in-50);border-color:rgba(14,124,79,.18)}
+.stat--key .k{color:#2C6A4A}
+.stat--key .v{color:var(--money-in)}
+.stat--key .k .tag{background:rgba(14,124,79,.08);border-color:rgba(14,124,79,.18);color:#2C6A4A}
 
 /* ── 空状态 ────────────────────────────────── */
 .empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--s8) var(--s5)}
@@ -483,19 +483,16 @@ ul{margin:0;padding:0;list-style:none}
   width:auto;max-width:none;z-index:40;
 }
 .fab{
-  position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);
-  width:var(--fab);height:var(--fab);border-radius:50%;z-index:46;
+  /* UX-306：默认 44px，固定在右下角底栏上方，减少遮挡 */
+  position:absolute;right:calc(var(--pad) + 2px);bottom:calc(100% + 12px);
+  width:44px;height:44px;border-radius:50%;z-index:46;
   display:grid;place-items:center;background:var(--world-800);color:var(--on-green);
   border:1px solid var(--world-700);
-  box-shadow:0 12px 28px -8px rgba(22,56,40,.55),0 2px 8px rgba(22,56,40,.25);
-  transition:transform .16s var(--ease),box-shadow .16s var(--ease),width .16s var(--ease),height .16s var(--ease);
+  box-shadow:0 10px 24px -8px rgba(22,56,40,.5),0 2px 8px rgba(22,56,40,.22);
+  transition:transform .16s var(--ease),box-shadow .16s var(--ease);
 }
-/* UX-306：向下滚动时缩成 44px 圆形，不再整体隐藏（保留 .fab--away 作为回滚开关，不再使用） */
-.fab--sm{width:44px;height:44px;box-shadow:0 6px 16px -6px rgba(22,56,40,.45)}
-.fab--sm .ic{width:20px;height:20px}
-.fab--away{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(16px)}
-.fab:active{transform:translateX(-50%) scale(.94)}
-.fab .ic{width:24px;height:24px;background:currentColor}
+.fab:active{transform:scale(.94)}
+.fab .ic{width:20px;height:20px;background:currentColor}
 .tabbar{
   position:relative;
   display:grid;grid-template-columns:repeat(5,1fr);

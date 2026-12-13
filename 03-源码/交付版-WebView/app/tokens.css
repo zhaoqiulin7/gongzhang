@@ -31,7 +31,9 @@
   --accent-100:#F4DBD4;
   --accent-50:#FAEAE6;
 
-  --ok:#1F6B4C;          /* 收入 / 已结清 */
+  --ok:#1F6B4C;          /* 成功 / 已结清（操作与状态） */
+  --money-in:#0E7C4F;    /* 财务正数：与品牌深绿拉开区分 */
+  --money-in-50:#E7F4EC;
   --ok-700:#175540;
   --ok-100:#D8E8DE;
   --ok-50:#EAF3ED;
@@ -161,6 +163,8 @@ html[data-theme="dark"]{
   --accent-50:#2C1714;
 
   --ok:#5AC795;
+  --money-in:#63D6A0;
+  --money-in-50:#16352A;
   --ok-700:#84DDB4;
   --ok-100:#1D4634;
   --ok-50:#0F2A1F;

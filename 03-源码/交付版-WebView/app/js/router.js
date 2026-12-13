@@ -154,7 +154,7 @@
       if (mn) {
         /* 底部留白要盖住 tabbar，有悬挂“记一笔”按钮时再加 66px，避免遮挡末行 */
         var padBottom = app.querySelector('.dock') ? 166 : 86;
-        if (gbar.querySelector('.fab')) padBottom += 66;
+        if (gbar.querySelector('.fab')) padBottom += 54;
         mn.style.paddingBottom = 'calc(' + padBottom + 'px + var(--safe-bottom))';
       }
     }
@@ -225,20 +225,6 @@
     GZ.ui.closeSheet();
     GZ.render();
   });
-
-  /* UX-306：悬浮「记一笔」向下滚动时缩成 44px，向上或回顶恢复；
-     仍避免遮挡内容，但不再整体消失。回滚：把 .fab--sm 换回 .fab--away。 */
-  var _fabLastY = 0;
-  window.addEventListener('scroll', function () {
-    var fab = document.querySelector('.fab');
-    if (!fab) return;
-    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
-    var dy = y - _fabLastY;
-    if (Math.abs(dy) < 4) return;
-    _fabLastY = y;
-    if (y <= 4 || dy < 0) fab.classList.remove('fab--sm');
-    else fab.classList.add('fab--sm');
-  }, { passive: true });
 
   document.addEventListener('click', function (e) {
     var navA = e.target.closest('a[href^="#/"]');

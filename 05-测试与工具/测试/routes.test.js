@@ -166,13 +166,13 @@ function getJSON(p) {
   await send('Runtime.evaluate', { expression: `location.hash = '#/home'` });
   await sleep(250);
   const fab = await send('Runtime.evaluate', {
-    expression: `new Promise(function(r){window.scrollTo(0,600);setTimeout(function(){var f=document.querySelector('.fab');r({sm:!!(f&&f.classList.contains('fab--sm')),w:f?Math.round(f.getBoundingClientRect().width):0});},200);})`,
+    expression: `new Promise(function(r){window.scrollTo(0,600);setTimeout(function(){var f=document.querySelector('.fab');var b=f?f.getBoundingClientRect():null;r({w:b?Math.round(b.width):0,right:b?Math.round(window.innerWidth-b.right):-1,h:b?Math.round(b.height):0});},200);})`,
     awaitPromise: true, returnByValue: true
   });
   const fabV = fab.result.value || {};
-  const fabOk = fabV.sm && fabV.w === 44;
+  const fabOk = fabV.w === 44 && fabV.h === 44 && fabV.right >= 8 && fabV.right <= 32;
   if (!fabOk) failed++;
-  console.log((fabOk ? 'PASS' : 'FAIL') + '  fab-shrink-44           ' + JSON.stringify(fabV));
+  console.log((fabOk ? 'PASS' : 'FAIL') + '  fab-44-right            ' + JSON.stringify(fabV));
 
   // 行为断言：流水汇总卡吸顶并收成细条（UX-308）
   await send('Runtime.evaluate', { expression: `GZ.go('ledger', true)` });
@@ -361,7 +361,19 @@ function getJSON(p) {
   if (!crOk) failed++;
   console.log((crOk ? 'PASS' : 'FAIL') + '  category-density        ' + JSON.stringify(crV));
 
+  // 行为断言：金额正数用财务绿，深绿只做操作（UX-401）
+  await send('Runtime.evaluate', { expression: `GZ.go('home', true)` });
+  await sleep(250);
+  const col = await send('Runtime.evaluate', {
+    expression: `(function(){var p=document.querySelector('.plus');var k=document.querySelector('.stat--key');return {plus:p?getComputedStyle(p).color:'',keyBg:k?getComputedStyle(k).backgroundColor:'',brand:getComputedStyle(document.documentElement).getPropertyValue('--world-800').trim()};})()`,
+    returnByValue: true
+  });
+  const colV = col.result.value || {};
+  const colOk = !!colV.plus && colV.plus !== 'rgb(30, 74, 56)' && (!colV.keyBg || colV.keyBg !== 'rgb(30, 74, 56)');
+  if (!colOk) failed++;
+  console.log((colOk ? 'PASS' : 'FAIL') + '  money-color             ' + JSON.stringify(colV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 25 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 26 项行为'));
   process.exit(failed ? 1 : 0);
 })();

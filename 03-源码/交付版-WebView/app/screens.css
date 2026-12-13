@@ -138,7 +138,7 @@ html.no-anim .card .flow{animation:none !important}
 .node-t .badge{margin-left:auto}
 .node-s{font-size:var(--t-12);color:var(--muted);margin-top:3px}
 .node-s .sep{margin:0 5px;color:var(--muted)}
-.node-ok{color:var(--ok);font-weight:600}
+.node-ok{color:var(--money-in);font-weight:600}
 /* GZ-RB-021 工程进度：节点操作区与行内编辑表单 */
 .node-act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
 .node-edit{padding:2px 0 4px}
@@ -262,7 +262,7 @@ html.no-anim .card .flow{animation:none !important}
   background:var(--ok);color:#fff;font-size:var(--t-11);font-weight:700;opacity:0;transform:translateY(4px);
   transition:opacity .18s var(--ease),transform .22s var(--ease-spring);pointer-events:none}
 .amtbox.is-saved .ok-flash{opacity:1;transform:none}
-.amtbox.is-saved .amount .int,.amtbox.is-saved .amount .dec{color:var(--ok)}
+.amtbox.is-saved .amount .int,.amtbox.is-saved .amount .dec{color:var(--money-in)}
 .amtbox{position:relative}
 .shake{animation:shake .28s var(--ease)}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
@@ -348,7 +348,7 @@ html[data-kb="off"] .entry-main{padding-bottom:calc(96px + var(--safe-bottom))}
 [data-state="transfer"] .only-transfer{display:grid}
 [data-state="income"] .inl.only-income{display:inline}
 [data-state="transfer"] .inl.only-transfer{display:inline}
-[data-state="income"] .amount .int,[data-state="income"] .amount .dec{color:var(--ok)}
+[data-state="income"] .amount .int,[data-state="income"] .amount .dec{color:var(--money-in)}
 [data-state="transfer"] .amount .int,[data-state="transfer"] .amount .dec{color:var(--ink)}
 
 /* ── 选择器 ─────────────────────────────── */
