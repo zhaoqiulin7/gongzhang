@@ -3,6 +3,7 @@ package com.gongzhang.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.content.ContentValues;
@@ -208,6 +209,23 @@ public class MainActivity extends Activity {
         }
         web.loadUrl("file:///android_asset/app/index.html");
         openRouteFromIntent(getIntent());
+        requestNotifyOnce();
+    }
+
+    /* Android 13+ 通知权限默认不授予：首次启动就向系统申请一次，
+       否则到点提醒与常驻守护都会被系统静默丢掉。只问一次，拒绝后可去设置里开。 */
+    private void requestNotifyOnce() {
+        if (Build.VERSION.SDK_INT < 33 || TodoNotify.hasPermission(this)) return;
+        SharedPreferences sp = getSharedPreferences("gz_flags", MODE_PRIVATE);
+        if (sp.getBoolean("notifyAsked", false)) return;
+        sp.edit().putBoolean("notifyAsked", true).apply();
+        try {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, REQ_NOTIFY_PERM);
+                }
+            });
+        } catch (Exception ignored) {}
     }
 
     private void openRouteFromIntent(Intent intent) {
@@ -319,6 +337,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (filePathCallback == null) pickingFile = false;
+        /* 提醒守护：有未到点提醒时保持常驻；回来时顺便刷新「下一条」文案 */
+        try { MemoGuardService.sync(this); } catch (Exception ignored) {}
         if (!pickingFile && web != null) {
             web.evaluateJavascript(
                 "(function(){try{if(window.GZ&&GZ.onAppResume)GZ.onAppResume()}catch(e){}})()", null);
@@ -846,6 +866,22 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /* 提醒守护：前台常驻静音通知，系统更不容易把到点闹钟清掉 */
+        @JavascriptInterface
+        public boolean memoGuardGet() {
+            try { return MemoGuardService.enabled(MainActivity.this); } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean memoGuardSet(boolean on) {
+            try { MemoGuardService.setEnabled(MainActivity.this, on); return on; } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void memoGuardRefresh() {
+            try { MemoGuardService.refresh(MainActivity.this); } catch (Exception ignored) {}
         }
 
         /* 事项提醒的「能不能响」自查：权限被拒 / 用户关了本应用通知时，

@@ -481,6 +481,11 @@
         '<div class="grow"><div class="pr-t">精确提醒未授权</div><div class="pr-s">系统可能延迟几分钟才响，点开按步骤开启</div></div>' +
         U.ic('chr-s', 'ic--16') + '</a>';
     }
+    if (st.guardSupported && !st.guard) {
+      out += '<a class="prow" href="#/settings"><span class="pi">' + U.ic('lock', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">提醒守护未开</div><div class="pr-s">常驻通知关着，息屏后更容易被系统清掉提醒</div></div>' +
+        U.ic('chr-s', 'ic--16') + '</a>';
+    }
     return out;
   }
 

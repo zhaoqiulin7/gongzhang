@@ -16,6 +16,7 @@
 - 界面（`screens/memo.js`）：列表与详情显示「系统通知未开启 / 精确提醒未授权」并可一键去开启；详情加「测试提醒」；保存后等权限弹窗返回再复查，不再无条件承诺「到点会通知你」。
 - 验证：`routes.test.js` 40 条路由 + 36 项行为（新增 `memo-remind-inapp`）；Mi 10 真机四路径（前台弹层、后台回来补弹、测试提醒、重启重建 2 条闹钟）全部通过；截图 `35-memo-remind-status.png`～`38-memo-test-notify.png`。
 - 未消除的环境项：ROM 关闭「自启动/后台弹出界面」仍可能清掉闹钟，页面说明与「显示与提醒」白名单页已给步骤。
+- 铃声与常驻（同日追加）：自带 `res/raw/gz_chime.wav` 两声钟声，渠道升级为 `gz_memo_v2` 并用 `USAGE_ALARM`；新增前台服务 `MemoGuardService`（specialUse）在有未到点提醒时常驻一条静音不可滑掉的通知，并顺带重建闹钟；首次启动申请一次 POST_NOTIFICATIONS；「显示与提醒 → 通知权限」改为真实状态。
 
 ---
 

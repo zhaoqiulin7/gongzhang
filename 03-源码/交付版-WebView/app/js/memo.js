@@ -60,6 +60,7 @@
     GZ.store.save();
     M.schedule(m);
     M.startWatch();
+    M.refreshGuard();
     return m;
   };
 
@@ -71,6 +72,7 @@
     GZ.store.save();
     M.schedule(m);
     M.startWatch();
+    M.refreshGuard();
     return m;
   };
 
@@ -83,6 +85,7 @@
     GZ.store.save();
     if (done) M.cancel(id); else M.schedule(m);
     M.startWatch();
+    M.refreshGuard();
     return m;
   };
 
@@ -92,6 +95,7 @@
     GZ.store.save();
     M.cancel(id);
     M.startWatch();
+    M.refreshGuard();
   };
 
   /* ---------- 提醒 ---------- */
@@ -135,12 +139,20 @@
     try { if (b.memoExactAlarmOk) st.exact = !!b.memoExactAlarmOk(); } catch (e) {}
     st.canTest = !!b.memoNotifyTest;
     st.canFix = !!(b.openNotifySettings || b.openAppSettings);
+    st.guardSupported = !!b.memoGuardGet;
+    st.guard = true;
+    if (b.memoGuardGet) { try { st.guard = !!b.memoGuardGet(); } catch (e) { st.guard = true; } }
     return st;
   };
   M.testNotify = function () {
     var b = bridge();
     if (!b || !b.memoNotifyTest) return false;
     try { return !!b.memoNotifyTest(); } catch (e) { return false; }
+  };
+  /* 提醒守护（常驻通知）开着时，增删改记事都让原生刷新「下一条」文案 */
+  M.refreshGuard = function () {
+    var b = bridge();
+    if (b && b.memoGuardRefresh) { try { b.memoGuardRefresh(); } catch (e) {} }
   };
   M.openNotifySettings = function () {
     var b = bridge();
@@ -191,6 +203,11 @@
     var m = M.get(id);
     if (!m || m.status === 'DONE' || m.remind_ms !== at) return false;
     var key = 'gz.memo.watch.' + id + '.' + at;
+    /* 超过 24 小时的旧提醒不再每次开应用都弹（列表里仍显示「已到点」） */
+    if (Date.now() - at > 86400000) {
+      try { sessionStorage.setItem(key, '1'); } catch (e) {}
+      return false;
+    }
     try {
       if (sessionStorage.getItem(key)) return false;
       sessionStorage.setItem(key, '1');

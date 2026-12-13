@@ -128,6 +128,18 @@ public final class MemoAlarms {
         return out;
     }
 
+    /** 最早一条「将来且未完成」的提醒时间；没有返回 0。守护服务用它决定要不要常驻。 */
+    static long nextAt(Context c) {
+        long now = System.currentTimeMillis(), best = 0;
+        for (JSONObject m : all(c)) {
+            if ("DONE".equals(m.optString("status", "OPEN"))) continue;
+            long at = m.optLong("remind_ms", 0);
+            if (at <= now) continue;
+            if (best == 0 || at < best) best = at;
+        }
+        return best;
+    }
+
     /** 开机 / 进应用 / 授权后对齐排程：未来且未完成的排上，已完成或已删除的取消。 */
     static void syncAll(Context c) {
         long now = System.currentTimeMillis();

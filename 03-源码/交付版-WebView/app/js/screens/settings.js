@@ -22,9 +22,9 @@
         '<div class="mins">' + [3, 7, 15].map(function (d) {
           return '<a href="javascript:void 0" data-act="set-remind" data-arg="' + d + '" class="' + (s.remindDays === d ? 'on' : '') + '">' + d + ' 天</a>';
         }).join('') + '</div></div>' +
-        '<div class="sw"><span class="icb">' + U.ic('bell', 'ic--18') + '</span><div class="b"><div class="t">通知权限</div>' +
-        '<div class="s">已允许 · 渠道「款项到期提醒」开启</div></div><span class="badge b-ok">已允许</span></div>' +
+        permissionRow() +
         sw('e-clock', '', '每日记账提醒', '每天 20:30 提醒补记当天支出（默认关闭）', 'toggle-daily', !!s.dailyRemind) +
+        guardRow() +
         '<a class="sw" href="#/reminder-help" style="text-decoration:none"><span class="icb icb--warn">' + U.ic('bell', 'ic--18') + '</span>' +
         '<div class="b"><div class="t">提醒没响？按机型开白名单</div><div class="s">自启动、省电策略、通知权限，按步骤设置一次</div></div>' +
         U.ic('chr-s', 'ic--16') + '</a>' +
@@ -47,6 +47,47 @@
       html += '</main>';
       return { html: html, title: '显示与提醒' };
     }
+  });
+
+  /* 通知权限：之前这里是写死的「已允许」，权限被拒时也是这句，等于骗人；改成按真实状态显示 */
+  function permissionRow() {
+    var st = GZ.memo.notifyState ? GZ.memo.notifyState() : { native: false };
+    if (!st.native) {
+      return '<div class="sw"><span class="icb">' + U.ic('bell', 'ic--18') + '</span>' +
+        '<div class="b"><div class="t">通知权限</div><div class="s">浏览器预览不发系统通知；App 里由系统授予</div></div>' +
+        '<span class="badge b-neutral">预览</span></div>';
+    }
+    if (st.ok) {
+      return '<div class="sw"><span class="icb">' + U.ic('bell', 'ic--18') + '</span>' +
+        '<div class="b"><div class="t">通知权限</div><div class="s">已允许 · 「事项提醒」「今日待办」两个渠道都在用</div></div>' +
+        '<span class="badge b-ok">已允许</span></div>';
+    }
+    return '<a class="sw" href="javascript:void 0" data-act="memo-notify-fix" style="text-decoration:none">' +
+      '<span class="icb icb--warn">' + U.ic('bell', 'ic--18') + '</span>' +
+      '<div class="b"><div class="t">通知权限未开启</div><div class="s">到点不会有系统通知，点这里按步骤开启</div></div>' +
+      '<span class="badge b-accent">未允许</span></a>';
+  }
+
+  /* 提醒守护：前台常驻一条静音通知。开关存在原生 SharedPreferences，浏览器预览不显示。 */
+  function guardRow() {
+    var br = window.AndroidBridge;
+    if (!br || !br.memoGuardGet) return '';
+    var on = true;
+    try { on = !!br.memoGuardGet(); } catch (e) {}
+    return sw('lock', 'icb--warn', '提醒守护（常驻通知）',
+      '有未到点提醒时常驻一条静音通知，息屏 / 清理后台后更不容易被系统清掉',
+      'toggle-memo-guard', on);
+  }
+
+  GZ.action('toggle-memo-guard', function (el) {
+    var br = window.AndroidBridge;
+    if (!br || !br.memoGuardSet) { U.toast('当前环境不支持常驻通知', 'err'); return; }
+    var on = el.getAttribute('aria-checked') !== 'true';
+    var ok = false;
+    try { ok = !!br.memoGuardSet(on); } catch (e) {}
+    if (on && !ok) { U.toast('常驻通知没能开启，请检查通知权限', 'err'); return; }
+    U.toast(on ? '已开启提醒守护：通知栏会常驻一条静音通知' : '已关闭提醒守护');
+    GZ.reload();
   });
 
   function sw(icon, tone, title, sub, act, on) {
