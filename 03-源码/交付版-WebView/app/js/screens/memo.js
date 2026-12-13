@@ -309,6 +309,8 @@
           var p = function (n) { return (n < 10 ? '0' : '') + n; };
           remindInput.value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
         }
+        /* 打开提醒的当下就申请通知权限：等保存时才申请，用户可能已经把时间填完不看了 */
+        if (on) GZ.memo.requestNotify();
         GZ.haptic(8);
       });
       GZ.$$('.m-quick .chip').forEach(function (b) {
