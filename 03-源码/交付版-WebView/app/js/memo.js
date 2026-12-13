@@ -59,6 +59,7 @@
     db.memos.unshift(m);
     GZ.store.save();
     M.schedule(m);
+    M.startWatch();
     return m;
   };
 
@@ -69,6 +70,7 @@
     m.text = String(m.text || '').trim().slice(0, 500);
     GZ.store.save();
     M.schedule(m);
+    M.startWatch();
     return m;
   };
 
@@ -80,6 +82,7 @@
     m.updated_at = stamp();
     GZ.store.save();
     if (done) M.cancel(id); else M.schedule(m);
+    M.startWatch();
     return m;
   };
 
@@ -88,6 +91,7 @@
     db.memos = (db.memos || []).filter(function (m) { return m.id !== id; });
     GZ.store.save();
     M.cancel(id);
+    M.startWatch();
   };
 
   /* ---------- 提醒 ---------- */
@@ -117,6 +121,130 @@
   M.requestNotify = function () {
     var b = bridge();
     if (b && b.todoNotifyRequestPermission) { try { b.todoNotifyRequestPermission(); } catch (e) {} }
+  };
+
+  /* ---------- 提醒能不能真的响：权限 / 通知开关 / 精确闹钟 ----------
+     系统通知被关掉时原生会静默丢弃，用户只会看到「没有任何提醒」。
+     这里把状态暴露给界面，让记事页可以直说原因并给一键去开启。 */
+  M.notifyState = function () {
+    var b = bridge();
+    var st = { native: false, ok: false, exact: true, canTest: false, canFix: false };
+    if (!b || !b.memoAlarmSet) return st;
+    st.native = true;
+    try { if (b.memoNotifyOk) st.ok = !!b.memoNotifyOk(); else st.ok = true; } catch (e) { st.ok = false; }
+    try { if (b.memoExactAlarmOk) st.exact = !!b.memoExactAlarmOk(); } catch (e) {}
+    st.canTest = !!b.memoNotifyTest;
+    st.canFix = !!(b.openNotifySettings || b.openAppSettings);
+    return st;
+  };
+  M.testNotify = function () {
+    var b = bridge();
+    if (!b || !b.memoNotifyTest) return false;
+    try { return !!b.memoNotifyTest(); } catch (e) { return false; }
+  };
+  M.openNotifySettings = function () {
+    var b = bridge();
+    if (!b) return false;
+    try {
+      if (b.openNotifySettings) { b.openNotifySettings(); return true; }
+      if (b.openAppSettings) { b.openAppSettings(); return true; }
+    } catch (e) {}
+    return false;
+  };
+
+  /* 页内提示音：系统通知被 ROM 静音时至少还能听见一声（无手势时可能被浏览器策略拦，静默失败） */
+  M.chime = function () {
+    try {
+      var AC = root.AudioContext || root.webkitAudioContext;
+      if (!AC) return false;
+      var ctx = M._ac || (M._ac = new AC());
+      if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) {} }
+      var t0 = ctx.currentTime + 0.01;
+      [0, 0.26].forEach(function (off) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = off ? 1046.5 : 880;
+        g.gain.setValueAtTime(0.0001, t0 + off);
+        g.gain.exponentialRampToValueAtTime(0.12, t0 + off + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.22);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0 + off); o.stop(t0 + off + 0.24);
+      });
+      return true;
+    } catch (e) { return false; }
+  };
+
+  /* 下一条待提醒的事项（只算将来、未完成） */
+  M.nextDue = function () {
+    var now = Date.now(), best = null;
+    openList().forEach(function (m) {
+      if (!m || m.status === 'DONE' || !m.remind_ms || m.remind_ms <= 0) return;
+      if (m.remind_ms <= now) return;
+      if (!best || m.remind_ms < best.remind_ms) best = m;
+    });
+    return best;
+  };
+
+  /* 到点：App 开着时也必须有反馈——弹层 + 震动 + 提示音，
+     不依赖系统通知（国产 ROM 会把前台应用的通知静音）。 */
+  M.fireInApp = function (id, at) {
+    var m = M.get(id);
+    if (!m || m.status === 'DONE' || m.remind_ms !== at) return false;
+    var key = 'gz.memo.watch.' + id + '.' + at;
+    try {
+      if (sessionStorage.getItem(key)) return false;
+      sessionStorage.setItem(key, '1');
+      /* 同时标记「已提示过」，回到前台时不再用 toast 重复提醒 */
+      sessionStorage.setItem('gz.memo.due.' + id + '.' + at, '1');
+    } catch (e) {}
+    try { GZ.haptic(60); } catch (e) {}
+    M.chime();
+    var proj = m.project_id ? GZ.store.proj(m.project_id) : null;
+    var desc = M.fmtRemind(at) + (proj ? ' · ' + (proj.short || proj.name) : '');
+    try {
+      GZ.ui.sheet({
+        title: '事项到点',
+        desc: desc,
+        body: '<div class="memo-ring">' + GZ.esc(m.text) + '</div>',
+        actions: [
+          { key: 'ok', label: '知道了', cls: 'btn--ghost', run: function () {} },
+          { key: 'go', label: '去处理', cls: 'ok', run: function () { GZ.go('memo/' + m.id); } }
+        ]
+      });
+    } catch (e) {}
+    return true;
+  };
+
+  /* 精确到点的页内看门狗：
+     ① 已经到点但还没提示过的事项立刻补提示（息屏 / 后台期间 JS 被冻结，回到前台靠这步补上）；
+     ② 再按最近一条待提醒时间排一次定时器，到点后重跑本函数就落进 ①。 */
+  var watchTimer = null;
+  M.startWatch = function () {
+    if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
+    var now = Date.now(), next = null, due = null;
+    openList().forEach(function (m) {
+      if (!m || m.status === 'DONE' || !m.remind_ms || m.remind_ms <= 0) return;
+      var key = 'gz.memo.watch.' + m.id + '.' + m.remind_ms, seen = false;
+      try { seen = !!sessionStorage.getItem(key); } catch (e) {}
+      if (m.remind_ms <= now) {
+        if (!seen && (!due || m.remind_ms < due.remind_ms)) due = m;
+        return;
+      }
+      if (!next || m.remind_ms < next.remind_ms) next = m;
+    });
+    if (due) {
+      try { M.fireInApp(due.id, due.remind_ms); } catch (e) {}
+      /* 可能还有别的错过事项：隔一会儿再弹一张，别一次糊满屏幕 */
+      watchTimer = setTimeout(function () { watchTimer = null; M.startWatch(); }, 1500);
+      return;
+    }
+    if (!next) return;
+    var wait = next.remind_ms - Date.now();
+    if (wait < 0) wait = 0;
+    watchTimer = setTimeout(function () {
+      watchTimer = null;
+      M.startWatch();
+    }, Math.min(wait + 120, 2000000000));
   };
 
   M.fmtRemind = function (ms) {
@@ -165,22 +293,6 @@
     });
   };
 
-  /* 浏览器预览：无原生桥时每 20 秒检查一次，只提示一次（真机走原生通知） */
-  var fallbackTimer = null;
-  M.startFallback = function () {
-    if (fallbackTimer || (bridge() && bridge().memoAlarmSet)) return;
-    fallbackTimer = setInterval(function () {
-      M.open().forEach(function (m) {
-        if (!M.isDue(m)) return;
-        var key = 'gz.memo.fired.' + m.id + '.' + m.remind_ms;
-        try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) {}
-        try { GZ.ui.toast('事项提醒：' + String(m.text || '').slice(0, 24), 'err'); } catch (e) {}
-        try {
-          if (root.Notification && Notification.permission === 'granted') {
-            new Notification('工账 · 事项提醒', { body: m.text, tag: 'gz-memo-' + m.id });
-          }
-        } catch (e) {}
-      });
-    }, 20000);
-  };
+  /* 旧入口保留：浏览器与真机统一走页内看门狗（真机另有系统通知兜底） */
+  M.startFallback = function () { M.startWatch(); };
 })(window);

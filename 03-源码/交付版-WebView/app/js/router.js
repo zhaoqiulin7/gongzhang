@@ -257,7 +257,13 @@
     try { sessionStorage.setItem('gz.hiddenAt', String(Date.now())); } catch (e) {}
   };
   GZ.onAppResume = function () {
-    if (GZ.memo) { try { GZ.memo.sync(); } catch (e) {} }
+    if (GZ.memo) {
+      /* 回到前台：原生按账本重新对齐闹钟（被 ROM 清掉 / 改过时间的都能补上），
+         页内看门狗也重排，并把后台期间错过的到点事项提示一次 */
+      try { GZ.memo.sync(); } catch (e) {}
+      try { GZ.memo.startWatch(); } catch (e) {}
+      try { GZ.memo.noticeDue(); } catch (e) {}
+    }
     try {
       var st = GZ.store.get().settings || {};
       if (!st.lock) return;

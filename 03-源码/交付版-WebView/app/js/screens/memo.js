@@ -33,6 +33,17 @@
       chip('#/memo?filter=done', '已完成', all.length - open, filter === 'done') +
       '</div>';
 
+    /* 系统通知关着 / 精确闹钟没授权：先直说，不然到点只会静默丢掉 */
+    var nst = GZ.memo.notifyState();
+    if (nst.native && (!nst.ok || !nst.exact) && remained) {
+      html += '<section class="card" style="margin:var(--s3) var(--s4) 0"><div class="prow">' +
+        '<span class="pi pi--warn">' + U.ic('bell', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">' + (nst.ok ? '精确提醒未授权' : '系统通知未开启') + '</div>' +
+        '<div class="pr-s">' + (nst.ok ? '系统可能延迟几分钟才响，可在「显示与提醒」里按步骤开启' : '到点只在 App 内弹窗，锁屏收不到通知') + '</div></div>' +
+        '<button class="btn btn--sm btn--ghost" type="button" data-act="' +
+        (nst.ok ? 'memo-exact-guide' : 'memo-notify-fix') + '">去开启</button></div></section>';
+    }
+
     html += '<div class="sec-hd" style="margin-top:var(--s3)"><div class="sec-t">事项清单' +
       '<span class="n">' + items.length + ' 条</span></div>' +
       '<span class="sec-meta">' + (remained ? remained + ' 个待提醒' : '未设提醒') + '</span></div>';
@@ -120,6 +131,7 @@
           (done ? '已结束' : due ? '已到点' : '待提醒') + '</span></div>'
         : '<div class="prow"><span class="pi">' + U.ic('bell', 'ic--18') + '</span>' +
           '<div class="grow"><div class="pr-t">未设置提醒</div><div class="pr-s">编辑事项可以补一个到点提醒</div></div></div>') +
+      notifyRows(m, done) +
       (proj
         ? '<a class="prow" href="#/project/' + GZ.esc(proj.id) + '"><span class="pi">' + U.ic('e-project', 'ic--18') + '</span>' +
           '<div class="grow"><div class="pr-t">' + GZ.esc(proj.short || proj.name) + '</div><div class="pr-s">关联项目 · 点开项目详情</div></div>' +
@@ -369,9 +381,16 @@
           }
           memo = GZ.memo.update(memo.id, patch);
         }
-        if (remindOn) GZ.memo.requestNotify();
+        if (remindOn) {
+          GZ.memo.requestNotify();
+          /* 权限弹窗是异步的：等用户答完再看系统通知到底开没开 */
+          setTimeout(function () {
+            var nst = GZ.memo.notifyState();
+            if (nst.native && !nst.ok) notifyGuideSheet();
+          }, 1600);
+        }
         GZ.haptic(18);
-        U.toast(remindOn ? '已保存 · 到点会通知你' : '已保存事项');
+        U.toast(remindOn ? '已保存 · 到点提醒已排上' : '已保存事项');
         GZ.go('memo/' + memo.id, true);
       } catch (e) {
         console.error(e);
@@ -435,6 +454,69 @@
       U.toast('记事已删除');
       GZ.go('memo', true);
     });
+  });
+
+  /* 提醒能否真的响：权限/通知开关/精确闹钟三件事都摆在详情里，并给一条测试提醒 */
+  function notifyRows(m, done) {
+    if (!m.remind_ms || done) return '';
+    var st = GZ.memo.notifyState();
+    if (!st.native) {
+      return '<div class="prow"><span class="pi">' + U.ic('bell', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">浏览器预览</div><div class="pr-s">网页版没有系统通知；App 打开时会弹窗提醒</div></div></div>';
+    }
+    var out = '';
+    if (!st.ok) {
+      out += '<div class="prow"><span class="pi pi--warn">' + U.ic('bell', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">系统通知被关闭</div><div class="pr-s">到点只在 App 内弹窗，锁屏收不到通知</div></div>' +
+        '<button class="btn btn--sm btn--ghost" type="button" data-act="memo-notify-fix">去开启</button></div>';
+    } else {
+      out += '<div class="prow"><span class="pi">' + U.ic('check-circle', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">通知已开启</div><div class="pr-s">发一条测试提醒，确认能听到声音</div></div>' +
+        '<button class="btn btn--sm btn--ghost" type="button" data-act="memo-notify-test">测试提醒</button></div>';
+    }
+    if (!st.exact) {
+      out += '<a class="prow" href="#/reminder-help"><span class="pi pi--warn">' + U.ic('clock', 'ic--18') + '</span>' +
+        '<div class="grow"><div class="pr-t">精确提醒未授权</div><div class="pr-s">系统可能延迟几分钟才响，点开按步骤开启</div></div>' +
+        U.ic('chr-s', 'ic--16') + '</a>';
+    }
+    return out;
+  }
+
+  function notifyGuideSheet() {
+    U.sheet({
+      title: '系统通知没开',
+      desc: '通知被关掉后，到点不会有系统通知和声音，只会在 App 里弹窗。',
+      body: '<ol class="notify-steps">' +
+        '<li>点下面「去开启」，进到「工账」的通知设置</li>' +
+        '<li>打开「允许通知」，并确认「事项提醒」这一栏没被静音</li>' +
+        '<li>小米 / 华为 / OPPO / vivo 还要允许「自启动」与「后台弹出界面」，否则息屏后系统会清掉提醒</li>' +
+        '</ol>',
+      actions: [
+        { key: 'no', label: '知道了', cls: 'btn--ghost', run: function () {} },
+        {
+          key: 'go', label: '去开启', cls: 'ok', run: function () {
+            if (!GZ.memo.openNotifySettings()) U.toast('请到系统设置 → 应用 → 工账 → 通知里允许', 'err');
+          }
+        }
+      ]
+    });
+  }
+
+  GZ.action('memo-notify-fix', function () { notifyGuideSheet(); });
+
+  GZ.action('memo-exact-guide', function () { GZ.go('reminder-help'); });
+
+  GZ.action('memo-notify-test', function () {
+    var st = GZ.memo.notifyState();
+    if (!st.ok) { notifyGuideSheet(); return; }
+    if (!GZ.memo.testNotify()) {
+      U.toast('发不出去：系统把工账的通知关掉了', 'err');
+      notifyGuideSheet();
+      return;
+    }
+    /* 同时放一声页内提示音：系统音被 ROM 静音时也能听出区别 */
+    GZ.memo.chime();
+    U.toast('已发出测试提醒：看通知栏、听提示音');
   });
 
   /* 首页紧凑入口：有事项显示前两条，无事项显示一句引导 */

@@ -541,7 +541,30 @@ function getJSON(p) {
   if (!rtOk) failed++;
   console.log((rtOk ? 'PASS' : 'FAIL') + '  stl-io-roundtrip        ' + JSON.stringify(rtV));
 
+  // 行为断言：事项到点，App 开着也弹层提醒（不依赖系统通知）
+  await send('Runtime.evaluate', { expression: `GZ.go('memo', true)` });
+  await sleep(250);
+  const memoWatch = await send('Runtime.evaluate', {
+    expression: `new Promise(function(res){
+      var m=GZ.memo.insert({text:'到点提醒测试事项', remind_ms:Date.now()+450});
+      setTimeout(function(){
+        var sh=document.getElementById('gz-sheet');
+        var open=!!(sh && !sh.hidden);
+        var t=(document.querySelector('#gz-sheet .gz-sheet h3')||{}).textContent||'';
+        var body=((document.querySelector('#gz-sheet .memo-ring')||{}).textContent||'');
+        if(open){var b=document.querySelector('[data-sheet-act="ok"]'); if(b)b.click();}
+        GZ.memo.remove(m.id);
+        res({open:open,title:t,body:body,watch:!!GZ.memo.nextDue()});
+      }, 1200);
+    })`,
+    awaitPromise: true, returnByValue: true
+  });
+  const memoV = memoWatch.result.value || {};
+  const memoOk = memoV.open === true && memoV.title === '事项到点' && memoV.body.indexOf('到点提醒测试事项') >= 0;
+  if (!memoOk) failed++;
+  console.log((memoOk ? 'PASS' : 'FAIL') + '  memo-remind-inapp       ' + JSON.stringify(memoV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 35 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 36 项行为'));
   process.exit(failed ? 1 : 0);
 })();

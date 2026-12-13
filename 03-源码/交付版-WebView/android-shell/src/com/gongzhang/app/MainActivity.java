@@ -800,6 +800,8 @@ public class MainActivity extends Activity {
                 long at = o.optLong("at", 0);
                 String text = o.optString("text", "");
                 String project = o.optString("project", "");
+                /* 先把渠道建出来：通知设置里才有「事项提醒」这一栏可调 */
+                MemoNotify.ensureChannel(MainActivity.this);
                 return MemoAlarms.set(MainActivity.this, id, at, text, project);
             } catch (Exception e) { return false; }
         }
@@ -834,6 +836,46 @@ public class MainActivity extends Activity {
                     try {
                         Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                                 Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Exception e) {
+                        try {
+                            Intent i2 = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:" + getPackageName()));
+                            startActivity(i2);
+                        } catch (Exception ignored) {}
+                    }
+                }
+            });
+        }
+
+        /* 事项提醒的「能不能响」自查：权限被拒 / 用户关了本应用通知时，
+           JS 侧据此在记事页直接提示，而不是让提醒静默丢掉。 */
+        @JavascriptInterface
+        public boolean memoNotifyOk() {
+            try { return MemoNotify.canNotify(MainActivity.this); } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean memoNotifyTest() {
+            try { return MemoNotify.showTest(MainActivity.this); } catch (Exception e) { return false; }
+        }
+
+        /* 通知被关掉时直接跳到本应用的通知设置页（各 ROM 的深层页面不一，失败退到应用详情） */
+        @JavascriptInterface
+        public void openNotifySettings() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        /* 优先落到「事项提醒」渠道页：整应用通知开着、只有渠道被静音的情况也能修 */
+                        if (Build.VERSION.SDK_INT >= 26) {
+                            Intent ch = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS);
+                            ch.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                            ch.putExtra(Settings.EXTRA_CHANNEL_ID, MemoNotify.CHANNEL);
+                            startActivity(ch);
+                            return;
+                        }
+                        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                        i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
                         startActivity(i);
                     } catch (Exception e) {
                         try {

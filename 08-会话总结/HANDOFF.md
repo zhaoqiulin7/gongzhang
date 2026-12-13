@@ -8,6 +8,17 @@
 
 ---
 
+## 零之零、2026-12-13 记事到点提醒修复
+
+- 复现结论：闹钟排程与广播都准时（`GZMemo: set exact=true` → `notify ok`，`dumpsys alarm` 有 `MEMO_ALARM`），问题在「通知被关后原生静默丢弃」与「前台/息屏时 ROM 不弹不响」「息屏后 WebView JS 冻结导致页内提示不触发」。
+- 新增页内到点弹层（`js/memo.js` 的 `fireInApp` / `startWatch`）：到点弹「事项到点」+ 震动 + 双音；已到点未提示的事项在回到前台时补弹，多条依次弹；`GZ.onAppResume` 同时按账本重建原生闹钟。
+- 原生（`MemoNotify` / `MainActivity`）：通知改 `CATEGORY_ALARM`、排程时先建渠道、检查 POST_NOTIFICATIONS + 应用通知开关 + 渠道静音；新增桥 `memoNotifyOk` / `memoNotifyTest` / `openNotifySettings`（直达渠道设置）。
+- 界面（`screens/memo.js`）：列表与详情显示「系统通知未开启 / 精确提醒未授权」并可一键去开启；详情加「测试提醒」；保存后等权限弹窗返回再复查，不再无条件承诺「到点会通知你」。
+- 验证：`routes.test.js` 40 条路由 + 36 项行为（新增 `memo-remind-inapp`）；Mi 10 真机四路径（前台弹层、后台回来补弹、测试提醒、重启重建 2 条闹钟）全部通过；截图 `35-memo-remind-status.png`～`38-memo-test-notify.png`。
+- 未消除的环境项：ROM 关闭「自启动/后台弹出界面」仍可能清掉闹钟，页面说明与「显示与提醒」白名单页已给步骤。
+
+---
+
 ## 零、2026-12-13 结算单批量导入导出（本轮）
 
 - 新模块 `app/js/settlement-io.js`：13 列表头（`COLUMNS`）＝ `settlements` + `settlement_lines` 字段；模板、导出、导入共用同一套表头，导出文件可直接改完再导回。
