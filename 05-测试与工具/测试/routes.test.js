@@ -649,7 +649,79 @@ function getJSON(p) {
   if (!stlListOk) failed++;
   console.log((stlListOk ? 'PASS' : 'FAIL') + '  settlements-filter      ' + JSON.stringify(stlListV));
 
+  // 行为断言：结算单按月分组 + 长按/右滑快捷动作（付款 / 确认）
+  const gestSetup = await send('Runtime.evaluate', {
+    expression: `(function(){
+      var db=GZ.store.get();
+      var p=db.projects[0], party=db.parties.filter(function(x){return x.type==='WORKER';})[0];
+      function mk(id,date,total,status){
+        db.settlements.push({id:id,project_id:p.id,party_id:party.id,title:'结算单',subtotal_cents:total,adjustment_cents:0,total_cents:total,status:status,issued_on:date,note:'',deleted_at:null,serial_no:'JS-'+id});
+        db.settlementLines.push({id:id+'-l',settlement_id:id,seq:1,zone:'现场',name:'项',unit:'项',qty_milli:1000,unit_price_cents:total,amount_cents:total,note:'',visible:true,price_item_id:null});
+      }
+      mk('act-draft','2026-12-12',50000,'DRAFT');
+      mk('act-conf','2026-11-05',100000,'CONFIRMED');
+      GZ.go('settlements', true);
+      return {months:Array.from(document.querySelectorAll('.stl-month')).map(function(d){
+          var s=d.querySelector('summary');
+          return {m:d.getAttribute('data-m'),open:d.open,t:s?s.textContent.replace(/\s+/g,' ').trim():''};
+        }),
+        hasDraft:!!document.querySelector('.accrow[data-arg="act-draft"]'),
+        hasConf:!!document.querySelector('.accrow[data-arg="act-conf"]')};
+    })()`,
+    returnByValue: true
+  });
+  const draftRowExpr = `document.querySelector('.accrow[data-arg="act-draft"]')`;
+  const confRowExpr = `document.querySelector('.accrow[data-arg="act-conf"]')`;
+  const pressExpr = n => `(function(){var r=${n};if(!r)return 'no-row';r.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:120,clientY:300,pointerType:'touch',isPrimary:true}));return 'ok';})()`;
+  const swipeExpr = n => `(function(){var r=${n};if(!r)return 'no-row';r.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:100,clientY:300,pointerType:'touch',isPrimary:true}));r.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:186,clientY:302,pointerType:'touch',isPrimary:true}));return 'ok';})()`;
+  const readSheetExpr = `(function(){var el=document.getElementById('gz-sheet');var open=!!(el&&!el.hidden);var t=((document.querySelector('#gz-sheet .gz-sheet')||{}).textContent||'');GZ.ui.closeSheet();return {open:open,text:t};})()`;
+
+  await sleep(120);
+  await send('Runtime.evaluate', { expression: pressExpr(draftRowExpr), returnByValue: true });
+  await sleep(700);
+  const longRes = await send('Runtime.evaluate', { expression: readSheetExpr, returnByValue: true });
+  const longV = longRes.result.value || {};
+  await send('Runtime.evaluate', { expression: swipeExpr(confRowExpr), returnByValue: true });
+  await sleep(220);
+  const swipeRes = await send('Runtime.evaluate', { expression: readSheetExpr, returnByValue: true });
+  const swipeV = swipeRes.result.value || {};
+
+  /* 长按 → 确认这条草稿，验证动作真的落库 */
+  await send('Runtime.evaluate', { expression: pressExpr(draftRowExpr), returnByValue: true });
+  await sleep(700);
+  await send('Runtime.evaluate', { expression: `(function(){var b=document.querySelector('[data-sheet-act="confirm"]');if(b)b.click();return !!b;})()`, returnByValue: true });
+  await sleep(260);
+  await send('Runtime.evaluate', { expression: `(function(){var b=document.querySelector('[data-sheet-act="yes"]');if(b)b.click();return !!b;})()`, returnByValue: true });
+  await sleep(420);
+  const gestDone = await send('Runtime.evaluate', {
+    expression: `(function(){
+      var db=GZ.store.get();
+      var status=GZ.store.stl('act-draft')?GZ.store.stl('act-draft').status:'gone';
+      db.settlements=db.settlements.filter(function(x){return x.id!=='act-draft'&&x.id!=='act-conf';});
+      db.settlementLines=db.settlementLines.filter(function(x){return x.settlement_id!=='act-draft'&&x.settlement_id!=='act-conf';});
+      GZ.go('settlements', true);
+      return {status:status};
+    })()`,
+    returnByValue: true
+  });
+  const gestSetupV = gestSetup.result.value || {};
+  const gestV = {
+    months: gestSetupV.months || [],
+    hasDraft: gestSetupV.hasDraft, hasConf: gestSetupV.hasConf,
+    longOpen: longV.open, longHasConfirm: String(longV.text || '').indexOf('确认结算单') >= 0,
+    swipeOpen: swipeV.open, swipeHasPay: String(swipeV.text || '').indexOf('继续付款') >= 0,
+    status: (gestDone.result.value || {}).status
+  };
+  const monthsOk = gestV.months.length >= 2
+    && gestV.months.some(function (m) { return m.m === '2026-12' && m.t.indexOf('张') >= 0; })
+    && gestV.months.some(function (m) { return m.m === '2026-11'; });
+  const gestOk = monthsOk && gestV.hasDraft && gestV.hasConf
+    && gestV.longOpen && gestV.longHasConfirm && gestV.swipeOpen && gestV.swipeHasPay
+    && gestV.status === 'CONFIRMED';
+  if (!gestOk) failed++;
+  console.log((gestOk ? 'PASS' : 'FAIL') + '  settlements-gesture     ' + JSON.stringify(gestV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 39 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 40 项行为'));
   process.exit(failed ? 1 : 0);
 })();

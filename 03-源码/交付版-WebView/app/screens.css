@@ -1025,3 +1025,16 @@ html[data-native] .lk-top{padding-top:12px}
   .rc-shortcut{padding:0 10px;min-width:46px}
   .rc-shortcut span{display:none}
 }
+
+/* ── 结算单列表：按月分组 + 长按/右滑手势 ───────── */
+.stl-month{border-top:1px solid var(--line-soft)}
+.stl-month:first-of-type{border-top:0}
+.stl-month-hd{display:flex;align-items:center;gap:8px;padding:10px var(--s4);list-style:none;
+  cursor:pointer;background:var(--surface-2);border-bottom:1px solid var(--line-soft)}
+.stl-month-hd::-webkit-details-marker{display:none}
+.stl-month-hd b{font-size:var(--t-12);font-weight:700;color:var(--ink)}
+.stl-month-hd .c{font-size:var(--t-11);color:var(--muted)}
+.stl-month-hd .u{margin-left:auto;font-size:var(--t-11);font-weight:600;font-variant-numeric:tabular-nums}
+.stl-month-hd .ic{color:var(--muted-2);transition:transform .2s var(--ease-out)}
+.stl-month[open] .stl-month-hd .ic{transform:rotate(180deg)}
+.stl-month-bd .accrow{touch-action:pan-y;-webkit-user-select:none;user-select:none}

@@ -6,6 +6,17 @@
   var GZ = root.GZ, U = GZ.ui;
   var PAGE = 30, STEP = 30;
   var sig = '', limit = PAGE;
+  var collapsed = {};   /* 月份折叠状态，本次会话内记住 */
+
+  function monthOf(iso) { return String(iso || '').slice(0, 7); }
+  function monthLabel(key) {
+    if (!/^\d{4}-\d{2}$/.test(key)) return '未填日期';
+    return key.slice(0, 4) + ' 年 ' + String(parseInt(key.slice(5), 10)) + ' 月';
+  }
+  function serialOf(st) {
+    return st.serial_no || ('JS-' + String(st.issued_on || '').replace(/-/g, '') + '-' +
+      String(st.id || '').slice(-4).toUpperCase());
+  }
 
   var TYPE_LABEL = { ALL: '全部对象', WORKER: '工人', CREW: '项目负责人', SUPPLIER: '供应商' };
   var STATUS_LABEL = { ALL: '全部', unpaid: '待付', paid: '已付清', draft: '草稿' };
@@ -89,21 +100,38 @@
             U.btn('新建结算单', { href: '#/settlement-form/new' + (pid ? '?project=' + encodeURIComponent(pid) : ''), primary: true, icon: 'plus' })) +
           '</section>';
       } else {
-        html += '<section class="card" style="margin-top:var(--s3)">' +
+        /* 按开单月份分组折叠：单量上百后先按月收，找单更快 */
+        var groups = [], byMonth = {};
+        shown.forEach(function (v) {
+          var k = monthOf(v.issued_on);
+          if (!byMonth[k]) { byMonth[k] = { key: k, rows: [], unpaid: 0 }; groups.push(byMonth[k]); }
+          byMonth[k].rows.push(v);
+          byMonth[k].unpaid += v.status === 'DRAFT' ? 0 : v.unpaid;
+        });
+        html += '<section class="card" style="margin-top:var(--s3)" id="stl-groups">' +
           '<div class="card-hd"><h2>' + U.ic('template', 'ic--18') + '结算单</h2>' +
-          '<span class="r">按开单日期倒序</span></div>' +
-          shown.map(function (v, i) {
-            var party = GZ.store.party(v.party_id);
-            var p = GZ.store.proj(v.project_id);
-            var paid = v.status2 === 'PAID' || v.unpaid <= 0;
-            var draft = v.status === 'DRAFT';
-            var badge = paid ? U.badge('已付清', 'b-ok') : draft ? U.badge('草稿', 'b-neutral') : U.badge('待付 ¥' + GZ.money0(v.unpaid), 'b-warn');
-            return '<a class="accrow" href="#/settlement/' + GZ.esc(v.id) + '">' +
-              '<span class="idx">' + (i + 1) + '</span>' +
-              '<div class="grow"><div class="t">' + GZ.esc(party ? party.name : '项目负责人') + '</div>' +
-              '<div class="s">' + GZ.esc(p ? (p.short || p.name) : '') + ' · ' + GZ.md(v.issued_on) +
-              ' · ' + v.lineCount + ' 项' + (v.note ? ' · ' + GZ.esc(String(v.note).slice(0, 12)) : '') + '</div></div>' +
-              '<div class="v"><div class="a num">¥' + GZ.money(v.total_cents) + '</div>' + badge + '</div></a>';
+          '<span class="r">按开单月份分组</span></div>' +
+          groups.map(function (g) {
+            var open = !collapsed[g.key];
+            return '<details class="stl-month" data-m="' + GZ.esc(g.key) + '"' + (open ? ' open' : '') + '>' +
+              '<summary class="stl-month-hd"><b>' + monthLabel(g.key) + '</b>' +
+              '<span class="c">' + g.rows.length + ' 张</span>' +
+              '<span class="u num' + (g.unpaid ? ' minus' : ' muted') + '">' +
+              (g.unpaid ? '待付 ¥' + GZ.money(g.unpaid) : '无待付') + '</span>' +
+              U.ic('chd', 'ic--16') + '</summary><div class="stl-month-bd">' +
+              g.rows.map(function (v, i) {
+                var party = GZ.store.party(v.party_id);
+                var p = GZ.store.proj(v.project_id);
+                var paid = v.status2 === 'PAID' || v.unpaid <= 0;
+                var draft = v.status === 'DRAFT';
+                var badge = paid ? U.badge('已付清', 'b-ok') : draft ? U.badge('草稿', 'b-neutral') : U.badge('待付 ¥' + GZ.money0(v.unpaid), 'b-warn');
+                return '<a class="accrow" href="#/settlement/' + GZ.esc(v.id) + '" data-arg="' + GZ.esc(v.id) + '">' +
+                  '<span class="idx">' + (i + 1) + '</span>' +
+                  '<div class="grow"><div class="t">' + GZ.esc(party ? party.name : '项目负责人') + '</div>' +
+                  '<div class="s">' + GZ.esc(p ? (p.short || p.name) : '') + ' · ' + GZ.md(v.issued_on) +
+                  ' · ' + v.lineCount + ' 项' + (v.note ? ' · ' + GZ.esc(String(v.note).slice(0, 12)) : '') + '</div></div>' +
+                  '<div class="v"><div class="a num">¥' + GZ.money(v.total_cents) + '</div>' + badge + '</div></a>';
+              }).join('') + '</div></details>';
           }).join('') +
           (rows.length > limit
             ? '<button class="more" type="button" data-act="stl-list-more" style="width:100%;border:0;background:none">再看 ' +
@@ -113,9 +141,62 @@
           '</section>';
       }
 
-      html += '<p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s2);line-height:1.8">点任意一行直接进单据，付款仍在单据里继续</p>';
+      html += '<p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s2);line-height:1.8">点一行进单据；长按或右滑一行可直接付款 / 确认</p>';
       html += '</main>';
       return { html: html, title: title };
+    },
+    /* 长按 / 右滑一行：直接付款或确认，少进一次详情；月份头的折叠状态也在这里记住 */
+    mount: function () {
+      var box = document.getElementById('stl-groups');
+      if (!box) return;
+      var timer = null, start = null, fired = false, moved = false;
+
+      function clearPress() { if (timer) { clearTimeout(timer); timer = null; } }
+      function openFor(row) {
+        if (!row) return;
+        fired = true;
+        try { GZ.haptic(16); } catch (e) {}
+        showRowActions(row.getAttribute('data-arg'));
+      }
+
+      box.addEventListener('pointerdown', function (e) {
+        var row = e.target.closest ? e.target.closest('.accrow[data-arg]') : null;
+        if (!row) return;
+        start = { x: e.clientX, y: e.clientY };
+        moved = false; fired = false;
+        clearPress();
+        timer = setTimeout(function () { if (!moved) openFor(row); }, 460);
+      }, { passive: true });
+
+      box.addEventListener('pointermove', function (e) {
+        if (!start) return;
+        if (Math.abs(e.clientX - start.x) > 10 || Math.abs(e.clientY - start.y) > 10) {
+          moved = true;
+          clearPress();
+        }
+      }, { passive: true });
+
+      box.addEventListener('pointerup', function (e) {
+        clearPress();
+        if (!start) return;
+        var dx = e.clientX - start.x, dy = e.clientY - start.y;
+        start = null;
+        if (!fired && dx > 56 && Math.abs(dy) < 40) openFor(e.target.closest ? e.target.closest('.accrow[data-arg]') : null);
+      });
+      box.addEventListener('pointercancel', function () { clearPress(); start = null; });
+      /* 长按/滑动已经弹层，就别让这次 click 再跳详情 */
+      box.addEventListener('click', function (e) {
+        if (!fired) return;
+        fired = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }, true);
+
+      GZ.$$('.stl-month', box).forEach(function (d) {
+        d.addEventListener('toggle', function () {
+          collapsed[d.getAttribute('data-m')] = !d.open;
+        });
+      });
     }
   });
 
@@ -156,4 +237,57 @@
     GZ._keepScrollNext = true;
     GZ.reload();
   });
+
+  /* 一行的快捷动作：继续付款 / 确认结算单 / 查看明细 */
+  function showRowActions(id) {
+    var st = GZ.store.stl(id);
+    if (!st) return;
+    var v = GZ.domain.settlementView(st);
+    var party = GZ.store.party(v.party_id);
+    var p = GZ.store.proj(v.project_id);
+    var draft = st.status === 'DRAFT';
+    var payable = v.unpaid > 0 && !draft;
+    var opts = [];
+    if (payable) opts.push('<button type="button" data-sheet-act="pay">继续付款 · 待付 ¥' + GZ.money(v.unpaid) + '</button>');
+    if (draft) opts.push('<button type="button" data-sheet-act="confirm">确认结算单</button>');
+    opts.push('<button type="button" data-sheet-act="open">查看明细</button>');
+    U.sheet({
+      title: party ? party.name : '结算单',
+      desc: (p ? (p.short || p.name) : '') + ' · ' + GZ.md(v.issued_on) + ' · ' +
+        (payable ? '待付 ¥' + GZ.money(v.unpaid) : draft ? '草稿未确认' : '已付清'),
+      body: '<div class="sheet-pick">' + opts.join('') + '</div>',
+      actions: [],
+      onAction: function (key) {
+        if (key === 'pay') goPay(st, v, party, p);
+        else if (key === 'confirm') confirmSettlement(st);
+        else GZ.go('settlement/' + st.id);
+      }
+    });
+  }
+
+  /* 与结算单详情页「继续付款」同参数：预填对象 / 项目 / 账户 / 金额 / 单号 */
+  function goPay(st, v, party, p) {
+    GZ.go('entry?type=expense&cat=' + encodeURIComponent('工人工费') +
+      '&party=' + encodeURIComponent(party ? party.name : '') +
+      '&proj=' + encodeURIComponent(p ? p.name.split(' ').slice(0, 2).join(' ') : '') +
+      '&acct=' + encodeURIComponent('建设银行卡') +
+      '&amt=' + (v.unpaid / 100) +
+      '&bill=' + encodeURIComponent(serialOf(st)) + '&settlement=' + st.id);
+  }
+
+  function confirmSettlement(st) {
+    var n = GZ.store.get().settlementLines.filter(function (l) { return l.settlement_id === st.id; }).length;
+    if (!n) { U.toast('这张单还没有明细，先补明细再确认', 'err'); return; }
+    U.confirm({
+      title: '确认结算单？',
+      desc: '确认后进入待付款，可继续付款；如需修改可撤销确认。',
+      ok: '确认'
+    }).then(function (ok) {
+      if (!ok) return;
+      st.status = 'CONFIRMED';
+      GZ.store.save();
+      U.toast('结算单已确认');
+      GZ.reload();
+    });
+  }
 })(window);
