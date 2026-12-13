@@ -164,10 +164,12 @@
           '<span class="lbl">' + rangeText + '</span>' +
           (nextHref ? '<a class="swbtn" href="' + nextHref + '" aria-label="下一' + (view === 'year' ? '年' : '月') + '">' + U.ic('chr', 'ic--18') + '</a>'
             : '<span class="swbtn off">' + U.ic('chr', 'ic--18') + '</span>') +
+          '<button class="swbtn" type="button" data-act="ledger-filter" aria-label="按项目筛选">' + U.ic('tags', 'ic--18') + '</button>' +
           '</div>';
       } else {
         html += '<div class="lgrange"><span class="lbl">' + rangeText + '</span>' +
-          '<a class="btn btn--sm btn--ghost" href="' + hrefFor({ from: null, to: null, year: curYear }) + '">回到全年</a></div>';
+          '<a class="btn btn--sm btn--ghost" href="' + hrefFor({ from: null, to: null, year: curYear }) + '">回到全年</a>' +
+          '<button class="swbtn" type="button" data-act="ledger-filter" aria-label="按项目筛选">' + U.ic('tags', 'ic--18') + '</button></div>';
       }
 
       /* 项目过滤提示（GZ-RB-010） */
@@ -302,7 +304,8 @@
       '<span class="flow-amt num ' + (t.type === 'INCOME' ? 'plus' : t.type === 'EXPENSE' ? 'minus' : '') + '">' +
       GZ.signed(t.amount_cents, t.type) + '</span></div>' +
       '<div class="flow-bot"><span class="flow-pj">' + GZ.esc(pj) + '</span>' +
-      '<span class="flow-s">' + GZ.esc(s) + '</span>' + U.txnBadge(t) + '</div></a></div>';
+      '<span class="flow-s">' + GZ.esc(s) + '</span>' + U.txnBadge(t) + '</div></a>' +
+      '<button class="flow-more" type="button" data-act="flow-more" data-arg="' + t.id + '" aria-label="更多操作">⋯</button></div>';
   }
 
   /* UX-308：汇总卡吸顶，滚过自身后收成只留结余的细条 */
@@ -368,6 +371,62 @@
             GZ.go('ledger?from=' + f + '&to=' + t);
           }
         }
+      ]
+    });
+  });
+
+  /* UX-307：按项目筛选，保留当前视图与日期范围 */
+  GZ.action('ledger-filter', function () {
+    var q = GZ.parse().query || {};
+    var ps = GZ.store.get().projects.filter(function (p) { return !p.deleted_at; });
+    U.sheet({
+      title: '按项目筛选',
+      desc: '只影响当前流水的汇总与列表',
+      body: '<div class="sheet-pick"><button type="button" data-sheet-act="p:">全部项目</button>' +
+        ps.map(function (p) {
+          return '<button type="button" data-sheet-act="p:' + p.id + '">' + GZ.esc(p.name) + '</button>';
+        }).join('') + '</div>',
+      actions: [],
+      onAction: function (key) {
+        if (key.indexOf('p:') !== 0) return;
+        var id = key.slice(2);
+        var parts = [];
+        ['filter', 'year', 'month', 'from', 'to'].forEach(function (k) {
+          if (q[k]) parts.push(k + '=' + encodeURIComponent(q[k]));
+        });
+        if (id) parts.push('project=' + encodeURIComponent(id));
+        GZ.go('ledger' + (parts.length ? '?' + parts.join('&') : ''), true);
+      }
+    });
+  });
+
+  /* UX-319：左滑之外的常驻「⋯」，键盘与触屏都能发现 */
+  GZ.action('flow-more', function (el) {
+    var id = el.getAttribute('data-arg');
+    var t = GZ.store.txn(id);
+    if (!t) return;
+    U.sheet({
+      title: '流水操作',
+      desc: (GZ.store.cat(t.category_id) || {}).name || '',
+      actions: [
+        { key: 'open', label: '查看详情', cls: 'btn--ghost', run: function () { GZ.go('txn/' + id, true); } },
+        { key: 'settle', label: t.settle_state === 'SETTLED' ? '已结清' : '标记结清', cls: 'btn--ghost', run: function () {
+          if (t.settle_state === 'SETTLED') { U.toast('这笔已经结清'); return; }
+          GZ.store.updateTxn(id, { settle_state: 'SETTLED', settled_on: GZ.store.today() });
+          U.toast('已结清 ¥' + GZ.money(t.amount_cents));
+          GZ._keepScrollNext = true;
+          GZ.reload();
+        } },
+        { key: 'copy', label: '复制为草稿', cls: 'btn--ghost', run: function () { GZ.go('entry?from=' + id, true); } },
+        { key: 'del', label: '删除', cls: 'btn--danger', run: function () {
+          U.confirm({ title: '移入回收站？', desc: '30 天内可恢复；余额与月结立即重算。', ok: '移入回收站', danger: true }).then(function (ok) {
+            if (!ok) return;
+            GZ.store.softDeleteTxn(id);
+            U.toast('已移入回收站');
+            GZ._keepScrollNext = true;
+            GZ.reload();
+          });
+        } }
       ]
     });
   });

@@ -7,6 +7,8 @@
   /* 版本号单一来源（前端侧）：必须与 android-shell/AndroidManifest.xml 的 versionName 一致，
      由 05-测试与工具/测试/smoke-ui.js 校验，禁止在页面里另写死版本。 */
   GZ.VERSION = '1.24.1';
+  /* 回收站保留天数：文案与清理逻辑共用，避免两处写法漂移 */
+  GZ.TRASH_DAYS = 30;
 
   /* ---------- DOM ---------- */
   GZ.$ = function (s, r) { return (r || document).querySelector(s); };

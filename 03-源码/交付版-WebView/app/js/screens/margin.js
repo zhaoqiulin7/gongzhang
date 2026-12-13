@@ -79,7 +79,7 @@
         '<div class="stat"><div class="k">合同额</div><div class="v num">' + GZ.yuan(m.contract) + '</div></div>' +
         '<div class="stat"><div class="k">预算成本</div><div class="v num">' + GZ.yuan(m.budgetCost) + '</div></div>' +
         '<div class="stat stat--out"><div class="k">发生成本</div><div class="v num">' + GZ.yuan(m.incurredCost) + '</div></div>' +
-        '<div class="stat stat--key"><div class="k">执行毛利率</div><div class="v num">' + pct1(m.actualMargin) + '</div></div>' +
+        '<div class="stat stat--key"><div class="k">成本执行率</div><div class="v num">' + (m.budgetCost > 0 ? pct1(m.incurredCost / m.budgetCost) : '—') + '</div></div>' +
         '</div></div></section>';
 
       /* 三层切换：屏名以 project- 开头，router 自动高亮「项目」tab */

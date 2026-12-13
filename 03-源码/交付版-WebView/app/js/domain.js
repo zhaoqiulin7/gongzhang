@@ -678,7 +678,7 @@
 
   function dueBadge(t) {
     var today = GZ.store.today();
-    if (t.review_state === 'PENDING') return { text: '待确认', cls: 'b-warn' };
+    if (t.review_state === 'PENDING') return { text: '待确认', cls: 'b-pending' };
     if (t.due_on && t.due_on < today) {
       var d = GZ.diffDays(today, t.due_on);
       if (d >= 2) return { text: '已逾期', cls: 'b-accent' };

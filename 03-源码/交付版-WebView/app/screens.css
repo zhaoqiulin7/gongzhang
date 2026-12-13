@@ -407,10 +407,10 @@ html[data-kb="off"] .entry-main{padding-bottom:calc(96px + var(--safe-bottom))}
 .sc-head{padding:var(--s4) var(--s4) 0}
 .sc-party{display:flex;align-items:center;gap:6px;font-size:var(--t-17);font-weight:800;letter-spacing:-.01em}
 .sc-sub{font-size:var(--t-12);color:var(--muted);margin-top:4px}
-.sc-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);padding:var(--s3) var(--s4) var(--s4);
+.sc-meta{display:grid;grid-template-columns:1.35fr .95fr .7fr;gap:var(--s2);padding:var(--s3) var(--s4) var(--s4);
   margin-top:var(--s3);border-top:1px solid var(--line-soft)}
 .sc-meta .k{font-size:var(--t-11);color:var(--muted)}
-.sc-meta .v{font-size:var(--t-12);font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.sc-meta .v{font-size:var(--t-11);font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
 .tbl-hd{display:grid;grid-template-columns:1.55fr .52fr .58fr .85fr;gap:6px;padding:0 var(--s4) 6px;
   font-size:var(--t-11);color:var(--muted);font-weight:600}
 .tbl-hd span:not(:first-child){text-align:right}
@@ -426,9 +426,11 @@ html[data-kb="off"] .entry-main{padding-bottom:calc(96px + var(--safe-bottom))}
 .tp{color:var(--muted)}
 .ta{font-weight:700}
 .more{display:flex;align-items:center;justify-content:center;min-height:44px;padding:12px;font-size:var(--t-12);color:var(--world-800);font-weight:600}
-.sum-bar{display:flex;align-items:baseline;gap:var(--s2);padding:10px var(--s4) 6px;background:var(--surface);border-top:1px solid var(--line)}
+.sum-bar{display:flex;align-items:baseline;gap:var(--s2);padding:2px var(--s4) 0;background:var(--surface);border-top:1px solid var(--line)}
+.sc-prog{padding:2px var(--s4) 10px}
+.sc-prog .l{display:flex;justify-content:space-between;font-size:var(--t-11);color:var(--muted);margin-bottom:4px}
 .sum-k{font-size:var(--t-12);color:var(--muted)}
-.sum-v{margin-left:auto;font-size:var(--t-19);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.sum-v{margin-left:auto;font-size:var(--t-17);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .sum-v small{font-size:var(--t-11);font-weight:600;color:var(--muted);margin-right:4px}
 .locknote{display:block;margin:var(--s3) var(--s4) 0;padding:10px var(--s3);border-radius:var(--r-sm);
   background:var(--ok-50);border:1px solid var(--ok-100);font-size:var(--t-11);color:var(--ok-700);line-height:1.6}

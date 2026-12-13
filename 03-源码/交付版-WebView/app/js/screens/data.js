@@ -254,7 +254,7 @@
     render: function (ctx) {
       var db = GZ.store.get();
       var state = ctx.query.state === 'failed' ? 'failed' : 'default';
-      var html = U.top({ title: '数据与备份', back: true }).replace('</h1>', '</h1><span class="badge b-neutral b-lg">本地优先</span>');
+      var html = U.top({ title: '导出与分享', back: true }).replace('</h1>', '</h1><span class="badge b-neutral b-lg">本地优先</span>');
       html += '<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">';
       html += '<section class="card"><div class="blk"><div class="blk-h">' + U.ic('export', 'ic--18') + '导出账表<span class="tag badge b-ok">默认</span></div>' +
         '<div class="blk-s">生成 Excel，给会计、老板或甲方看。只读表，<b>不能用来恢复数据</b>。</div>' +
@@ -486,7 +486,7 @@
       });
       html += '<main class="main" style="padding-bottom:calc(24px + var(--safe-bottom))">';
       html += '<div class="hint hint--warn">' + U.ic('bell', 'ic--16') +
-        '<span>删除的内容在这里保留 30 天，到期自动彻底删除。彻底删除后无法恢复，账目与汇总会立即重算。</span></div>';
+        '<span>删除的内容在这里保留 ' + GZ.TRASH_DAYS + ' 天，到期自动彻底删除。彻底删除后无法恢复，账目与汇总会立即重算。</span></div>';
       html += '<div class="only-data"><section class="card">' + list.map(function (t) {
         return '<div class="it"><span class="icb">' + U.ic(t.meta === '项目' ? 'e-project' : 'e-book', 'ic--16') + '</span>' +
           '<div class="b"><div class="t"><span class="t-tx">' + GZ.esc(t.title) + '</span>' + U.badge(t.meta, 'b-neutral') + '</div>' +
@@ -496,7 +496,7 @@
           '<button class="act act--del" type="button" data-act="purge-trash" data-arg="' + t.id + '">彻底删除</button></div></div>';
       }).join('') + '</section><p class="t11 muted" style="padding:var(--s3) 0 0;line-height:1.7">被引用过的项目与分类不会进回收站，只能停用或归档——避免账目失去归属。</p></div>';
       html += '<section class="only-empty"><div class="card" style="margin-top:var(--s4)">' +
-        U.empty('e-clear', '回收站是空的', '删除的流水、项目与档案会在这里保留 30 天，可随时恢复。',
+        U.empty('e-clear', '回收站是空的', '删除的流水、项目与档案会在这里保留 ' + GZ.TRASH_DAYS + ' 天，可随时恢复。',
           U.btn('查看流水', { href: '#/ledger', ghost: true })) + '</div></section>';
       html += '</main>';
       return { html: html, state: empty ? 'empty' : 'default', title: '回收站' };

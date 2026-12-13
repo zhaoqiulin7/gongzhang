@@ -94,6 +94,11 @@
       location.replace('#/data-hub');
       return;
     }
+    /* UX-205：display-hub 与「设置」页重复，统一收敛到设置（功能更全） */
+    if (ctx.path === 'display-hub') {
+      location.replace('#/settings');
+      return;
+    }
     var name = ctx.seg[0] || 'home';
     var def = GZ.screens[name] || GZ.screens.home;
     if (!GZ.screens[name]) { ctx.seg = ['home']; name = 'home'; }

@@ -162,6 +162,37 @@
     },
     mount: function (ctx) {
       var amount = document.getElementById('f-amount');
+      /* UX-318：新建项目草稿，输入即存本机；建档成功后清除 */
+      var DKEY = 'gz-pj-draft-v1';
+      var isNew = !ctx.seg[1] || ctx.seg[1] === 'new';
+      var draftFields = ['f-name', 'f-contract-no', 'f-addr', 'f-start', 'f-days', 'f-amount'];
+      if (isNew) {
+        var dd = null;
+        try { dd = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { dd = null; }
+        if (dd && dd.name) {
+          draftFields.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el && dd[id] != null && dd[id] !== '') el.value = dd[id];
+          });
+          U.toast('已恢复上次未保存的草稿');
+        }
+        var persist = function () {
+          var o = {};
+          draftFields.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) o[id] = el.value;
+          });
+          try { localStorage.setItem(DKEY, JSON.stringify(o)); } catch (e) {}
+        };
+        draftFields.forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.addEventListener('input', persist);
+        });
+        if (amount && dd && dd['f-amount']) {
+          var c0 = GZ.parseYuan(amount.value);
+          document.getElementById('f-capital').textContent = c0 ? GZ.capital(c0) : '待填写';
+        }
+      }
       function updateCapital() {
         var c = GZ.parseYuan(amount.value);
         document.getElementById('f-capital').textContent = c ? GZ.capital(c) : '待填写';
@@ -301,6 +332,7 @@
       });
       GZ.store.audit('project', 'CREATE', null, p);
       GZ.store.save();
+      try { localStorage.removeItem('gz-pj-draft-v1'); } catch (e) {}
       GZ.ui.toast('项目已建档');
       GZ.go('project/' + p.id);
     } else {

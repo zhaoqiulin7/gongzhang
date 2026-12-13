@@ -402,7 +402,9 @@
           var pa = GZ.store.party(draft.partyId);
           document.getElementById('sd-title').textContent = '已记为' + (draft.type === 'EXPENSE' ? '支出' : draft.type === 'INCOME' ? '收入' : '调账');
           document.getElementById('sd-amt').textContent = '¥' + GZ.money(cents);
-          document.getElementById('sd-meta').textContent = [c.name, pa ? pa.name : '', p ? p.name.split(' ').slice(0, 2).join(' ') : ''].filter(Boolean).join(' · ');
+          var nd = t && t.project_node_id ? GZ.store.node(t.project_node_id) : null;
+          document.getElementById('sd-meta').textContent = [c.name, pa ? pa.name : '', p ? p.name.split(' ').slice(0, 2).join(' ') : '',
+            nd ? (nd.short || nd.name) + '节点款' : ''].filter(Boolean).join(' · ');
           document.getElementById('sd-tally').textContent = '本次共记 ' + draft.count + ' 笔';
           draft.completed = true;
           document.getElementById('save-done').classList.add('is-on');

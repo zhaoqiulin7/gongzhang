@@ -13,7 +13,7 @@
         sw('sun', 'icb--warn', '户外强光高对比', '纯白底、加深文字与分割线，太阳底下也看得清金额', 'toggle-wall', !!s.wall) +
         sw('moon', '', '深色模式', '跟随系统或手动；强光模式优先', 'toggle-theme', s.theme === 'dark') +
         '<div class="sw"><span class="icb">' + U.ic('font', 'ic--18') + '</span><div class="b"><div class="t">字体大小</div>' +
-        '<div class="s">固定字号，不受系统字体设置影响，金额不会被截断</div></div><span class="fontsize">固定 · 1.0×</span></div>' +
+        '<div class="s">跟随系统「显示大小」缩放；金额用等宽数字，放大后也不截断</div></div><span class="fontsize">跟随系统</span></div>' +
         sw('eye-off', '', '金额隐私', '首页与流水金额默认模糊，点眼睛才显示', 'toggle-privacy', !!s.privacy) +
         '</section>';
       html += '<div class="sec-hd"><div class="sec-t">提醒</div><span class="sec-meta">到期与逾期</span></div>';
@@ -25,6 +25,9 @@
         '<div class="sw"><span class="icb">' + U.ic('bell', 'ic--18') + '</span><div class="b"><div class="t">通知权限</div>' +
         '<div class="s">已允许 · 渠道「款项到期提醒」开启</div></div><span class="badge b-ok">已允许</span></div>' +
         sw('e-clock', '', '每日记账提醒', '每天 20:30 提醒补记当天支出（默认关闭）', 'toggle-daily', !!s.dailyRemind) +
+        '<a class="sw" href="#/reminder-help" style="text-decoration:none"><span class="icb icb--warn">' + U.ic('bell', 'ic--18') + '</span>' +
+        '<div class="b"><div class="t">提醒没响？按机型开白名单</div><div class="s">自启动、省电策略、通知权限，按步骤设置一次</div></div>' +
+        U.ic('chr-s', 'ic--16') + '</a>' +
         '</section>';
 
       /* GZ-RB-028 毛利预警规则：全局默认；项目级覆盖在项目预算页设置 */

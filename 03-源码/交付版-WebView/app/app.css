@@ -56,6 +56,11 @@ ul{margin:0;padding:0;list-style:none}
   padding:0 var(--pad);
 }
 .appbar--tall{height:auto;padding-bottom:12px;align-items:flex-start}
+/* UX-208：品牌页头压缩，给首屏待办让高度 */
+.top--brand .appbar--tall{padding-top:2px;padding-bottom:8px}
+.top--brand .brandmark{width:28px;height:28px}
+.top--brand .apptitle{font-size:var(--t-17)}
+.top--brand .appsub{margin-top:0;font-size:var(--t-11)}
 .appbar-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
 .appbar-r{display:flex;align-items:center;gap:var(--s2);flex-shrink:0}
 .brandmark{width:32px;height:32px;flex-shrink:0}
@@ -155,6 +160,8 @@ ul{margin:0;padding:0;list-style:none}
 .b-ok{background:var(--ok-50);color:var(--ok-700);border-color:var(--ok-100)}
 .b-accent{background:var(--accent-50);color:var(--accent-700);border-color:var(--accent-100)}
 .b-neutral{background:var(--world-50);color:var(--ink-2);border-color:var(--line)}
+/* UX-402：待确认独立色，避免与待付款/进行中同一套琥珀色 */
+.b-pending{background:#EAF1F8;color:#2C5F8A;border-color:#D3E1EF}
 .b-transfer{background:var(--surface-3);color:var(--ink-2);border-color:var(--grid)}
 .b-solid{background:var(--world-800);color:var(--on-green);border-color:var(--link)}
 .b-lg{height:22px;font-size:var(--t-12);padding:0 8px}
@@ -213,7 +220,10 @@ ul{margin:0;padding:0;list-style:none}
 .qbtn .qs{display:block;font-size:var(--t-11);color:var(--muted);margin-top:1px}
 
 /* ── 流水行 ────────────────────────────────── */
-.flow{display:block;padding:11px var(--s4);position:relative}
+.flow{display:block;padding:11px var(--s4);padding-right:40px;position:relative}
+.flow-more{position:absolute;right:4px;bottom:4px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:18px;line-height:1;z-index:3}
+.flow-more:active{background:var(--surface-2)}
+.is-drag .flow-more{display:none}
 .flow + .flow{border-top:1px solid var(--line-soft)}
 .flow-top{display:flex;align-items:baseline;gap:var(--s2)}
 .flow-t{font-size:var(--t-14);font-weight:600;flex:1;min-width:0}
@@ -514,7 +524,7 @@ ul{margin:0;padding:0;list-style:none}
 .actionbar{
   background:var(--surface);
   border-top:1px solid var(--line);
-  padding:10px var(--pad) calc(10px + var(--safe-bottom));
+  padding:6px var(--pad) calc(6px + var(--safe-bottom));
   display:flex;gap:var(--s2);
   box-shadow:0 -6px 20px -12px rgba(22,56,40,.14);
 }

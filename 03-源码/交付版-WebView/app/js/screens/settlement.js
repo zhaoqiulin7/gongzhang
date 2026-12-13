@@ -38,13 +38,16 @@
       }).replace('</h1>', '</h1><span class="badge ' + (paidState ? 'b-ok' : 'b-warn') + ' b-lg">' +
         (paidState ? '已付清' : v.status === 'DRAFT' ? '草稿' : '已确认') + '</span>');
 
-      html += '<main class="main main--withdock" style="padding-bottom:calc(150px + var(--safe-bottom))">';
+      html += '<main class="main main--withdock" style="padding-bottom:calc(120px + var(--safe-bottom))">';
       html += '<section class="card"><div class="sc-head"><div class="sc-party">' + GZ.esc(party ? party.name : '项目负责人') +
         U.badge((party && party.trade_id) ? '泥工' : '项目负责人', 'b-neutral') + '</div>' +
         '<div class="sc-sub">' + GZ.esc(p ? p.name.split(' ').slice(0, 2).join(' ') : '') + ' · 建单 ' + v.issued_on + '</div></div>' +
         '<div class="sc-meta"><div><div class="k">单据编号</div><div class="v">' + GZ.esc(serialOf(st)) + '</div></div>' +
         '<div><div class="k">明细</div><div class="v">' + v.lineCount + ' 项 · ' + v.zoneCount + ' 区域</div></div>' +
-        '<div><div class="k">已付</div><div class="v">' + GZ.yuan(v.paid) + '</div></div></div></section>';
+        '<div><div class="k">已付</div><div class="v">' + GZ.yuan(v.paid) + '</div></div></div>' +
+        '<div class="sc-prog"><div class="l"><span>付款进度</span><span class="num">' +
+        (v.total_cents ? Math.round(v.paid / v.total_cents * 100) : 0) + '%</span></div>' +
+        '<div class="bar"><i style="width:' + (v.total_cents ? Math.min(v.paid / v.total_cents * 100, 100) : 0) + '%"></i></div></div></section>';
 
       html += '<div class="tbl-hd" style="margin-top:var(--s4)"><span>施工项目</span><span>数量</span><span>单价</span><span>小计</span></div>';
       html += '<section class="card tbl"><div class="tbl-note">共 ' + v.lineCount + ' 项 · ' + v.zoneCount + ' 个区域，' +

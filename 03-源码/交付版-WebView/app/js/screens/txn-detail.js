@@ -78,10 +78,11 @@
 
       html += '<p class="t11 muted" style="text-align:center;padding:var(--s4) 0 var(--s1)">修改流水不影响已生成的快照 · 可在回收站 30 天内恢复</p>';
       html += '</main><div class="dock"><div class="actionbar">' +
-        '<button class="btn btn--danger" type="button" data-act="txn-del" data-arg="' + t.id + '" style="flex:0 0 112px">' +
-        U.ic('e-clear', 'ic--18') + '删除</button>' +
         '<a class="btn btn--ghost" href="#/entry?from=' + t.id + '">' + U.ic('copy', 'ic--18') + '复制为草稿</a>' +
-        '<a class="btn btn--primary" href="#/entry?edit=' + t.id + '">' + U.ic('edit', 'ic--18') + '编辑</a></div></div>';
+        '<a class="btn btn--primary" href="#/entry?edit=' + t.id + '">' + U.ic('edit', 'ic--18') + '编辑</a>' +
+        '<button class="btn btn--ghost btn--icon" type="button" data-act="txn-del" data-arg="' + t.id +
+        '" style="color:var(--accent);border-color:transparent" aria-label="删除这笔流水" title="删除">' +
+        U.ic('e-clear', 'ic--18') + '</button></div></div>';
       return { html: html, title: '流水详情' };
     }
   });

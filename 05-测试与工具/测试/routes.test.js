@@ -210,7 +210,94 @@ function getJSON(p) {
   if (!pjOk) failed++;
   console.log((pjOk ? 'PASS' : 'FAIL') + '  project-card-150       ' + JSON.stringify(pjV));
 
+  // 行为断言：首页页头压缩、流水筛选入口、结算进度与底栏、危险操作降权（UX-208/307/313/315/317）
+  await send('Runtime.evaluate', { expression: `location.hash = '#/home'` });
+  await sleep(250);
+  const hd = await send('Runtime.evaluate', { expression: `({h:Math.round(document.querySelector('.top').offsetHeight),bar:Math.round(document.querySelector('.appbar').offsetHeight)})`, returnByValue: true });
+  const hdV = hd.result.value || {};
+  const hdOk = hdV.bar > 0 && hdV.bar <= 56;
+  if (!hdOk) failed++;
+  console.log((hdOk ? 'PASS' : 'FAIL') + '  home-header-56          ' + JSON.stringify(hdV));
+
+  await send('Runtime.evaluate', { expression: `GZ.go('ledger', true)` });
+  await sleep(300);
+  const lgf = await send('Runtime.evaluate', {
+    expression: `(function(){var b=document.querySelector('[data-act="ledger-filter"]');if(b)b.click();return new Promise(function(r){setTimeout(function(){r({btn:!!b,sheet:!!document.querySelector('#gz-sheet .gz-sheet')});},200);});})()`,
+    awaitPromise: true, returnByValue: true
+  });
+  const lgfV = lgf.result.value || {};
+  const lgfOk = lgfV.btn && lgfV.sheet;
+  if (!lgfOk) failed++;
+  console.log((lgfOk ? 'PASS' : 'FAIL') + '  ledger-project-filter   ' + JSON.stringify(lgfV));
+
+  await send('Runtime.evaluate', { expression: `GZ.ui.closeSheet(); GZ.go('settlement/st1', true)` });
+  await sleep(300);
+  const stl = await send('Runtime.evaluate', {
+    expression: `({prog:!!document.querySelector('.sc-prog .bar'),dock:Math.round((document.querySelector('.dock')||{offsetHeight:0}).offsetHeight)})`,
+    returnByValue: true
+  });
+  const stlV = stl.result.value || {};
+  const stlOk = stlV.prog && stlV.dock > 0 && stlV.dock <= 110;
+  if (!stlOk) failed++;
+  console.log((stlOk ? 'PASS' : 'FAIL') + '  settlement-progress     ' + JSON.stringify(stlV));
+
+  await send('Runtime.evaluate', { expression: `GZ.go('txn/t16', true)` });
+  await sleep(300);
+  const del = await send('Runtime.evaluate', {
+    expression: `(function(){var b=document.querySelector('[data-act="txn-del"]');var acts=Array.from(document.querySelectorAll('.actionbar .btn'));return {iconOnly:!!b&&!b.textContent.trim(),last:!!b&&acts[acts.length-1]===b};})()`,
+    returnByValue: true
+  });
+  const delV = del.result.value || {};
+  const delOk = delV.iconOnly && delV.last;
+  if (!delOk) failed++;
+  console.log((delOk ? 'PASS' : 'FAIL') + '  txn-delete-deemph       ' + JSON.stringify(delV));
+
+  // 行为断言：流水行常驻「⋯」菜单（UX-319）
+  await send('Runtime.evaluate', { expression: `GZ.go('ledger?month=2026-12', true)` });
+  await sleep(300);
+  const fm = await send('Runtime.evaluate', {
+    expression: `(function(){var b=document.querySelector('[data-act="flow-more"]');if(!b)return {n:0};b.click();return new Promise(function(r){setTimeout(function(){var s=document.querySelector('#gz-sheet .gz-sheet');r({n:document.querySelectorAll('[data-act="flow-more"]').length,sheet:!!s,hasCopy:!!(s&&s.textContent.indexOf('复制为草稿')>=0)});},200);});})()`,
+    awaitPromise: true, returnByValue: true
+  });
+  const fmV = fm.result.value || {};
+  const fmOk = fmV.n > 0 && fmV.sheet && fmV.hasCopy;
+  if (!fmOk) failed++;
+  console.log((fmOk ? 'PASS' : 'FAIL') + '  flow-more-menu          ' + JSON.stringify(fmV));
+
+  // 行为断言：新建项目草稿恢复（UX-318）
+  await send('Runtime.evaluate', { expression: `GZ.ui.closeSheet(); localStorage.setItem('gz-pj-draft-v1', JSON.stringify({name:'草稿项目', 'f-name':'草稿项目'}))` });
+  await send('Runtime.evaluate', { expression: `GZ.go('project-form/new', true)` });
+  await sleep(300);
+  const dr = await send('Runtime.evaluate', {
+    expression: `(function(){var el=document.getElementById('f-name');var v=el?el.value:'';localStorage.removeItem('gz-pj-draft-v1');return {v:v};})()`,
+    returnByValue: true
+  });
+  const drV = dr.result.value || {};
+  const drOk = drV.v === '草稿项目';
+  if (!drOk) failed++;
+  console.log((drOk ? 'PASS' : 'FAIL') + '  project-draft-restore   ' + JSON.stringify(drV));
+
+  // 行为断言：重复设置页收敛、导出页独立标题（UX-204/205）
+  await send('Runtime.evaluate', { expression: `location.hash = '#/display-hub'` });
+  await sleep(300);
+  const hub = await send('Runtime.evaluate', {
+    expression: `({hash:location.hash,title:(document.querySelector('h1')||{}).textContent})`,
+    returnByValue: true
+  });
+  const hubV = hub.result.value || {};
+  const hubOk = hubV.hash.indexOf('#/settings') >= 0 && hubV.title === '显示与提醒';
+  if (!hubOk) failed++;
+  console.log((hubOk ? 'PASS' : 'FAIL') + '  settings-consolidated   ' + JSON.stringify(hubV));
+
+  await send('Runtime.evaluate', { expression: `GZ.go('export', true)` });
+  await sleep(250);
+  const ex = await send('Runtime.evaluate', { expression: `({title:(document.querySelector('h1')||{}).textContent})`, returnByValue: true });
+  const exV = ex.result.value || {};
+  const exOk = exV.title === '导出与分享';
+  if (!exOk) failed++;
+  console.log((exOk ? 'PASS' : 'FAIL') + '  export-title            ' + JSON.stringify(exV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 11 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 19 项行为'));
   process.exit(failed ? 1 : 0);
 })();

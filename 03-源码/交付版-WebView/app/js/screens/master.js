@@ -66,7 +66,7 @@
           '临时事项、到点通知；关联账目进流水', GZ.memo.openCount() + ' 项') +
         exactAlarmRow() +
         toggleRowTop('eye-off', '', '深色模式', '浅色 / 深色立即切换；夜里核账不刺眼', 'toggle-theme', db.settings.theme === 'dark') +
-        rowTop('#/display-hub', 'gear', '更多显示与提醒', '户外强光、金额隐私、触觉反馈、到期提醒时间', '') +
+        rowTop('#/settings', 'gear', '显示与提醒设置', '户外强光、金额隐私、触觉反馈、到期提醒时间', '') +
         '</div></section>';
 
       var la = GZ.store.lockAuth();
@@ -157,7 +157,7 @@
       html += '<main class="main"><section class="card">' +
         row('#/export', 'export', '导出 / 导入备份', '生成 .gzj 或加密 .gzjx，新机导入恢复', '') +
         row('#/snapshots', 'e-snaps', '账本快照', '保留最多 7 份，可回滚到某个时间点', snaps + ' 份') +
-        row('#/trash', 'e-clear', '回收站（30 天）', '已删除流水可恢复或彻底删除', trash + ' 笔') +
+        row('#/trash', 'e-clear', '回收站（' + GZ.TRASH_DAYS + ' 天）', '已删除流水可恢复或彻底删除', trash + ' 笔') +
         row('#/diagnostics', 'check-circle', '存储自检', '完整性、介质、快照与回退原因', '') +
         '</section>' +
         '<p class="t11 muted" style="text-align:center;padding:var(--s4) var(--s5);line-height:1.8">换机请用「导出 / 导入备份」；<br>导出文件由你自己保管，应用不会上传。</p>' +

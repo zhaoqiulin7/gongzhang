@@ -26,7 +26,7 @@
             GZ.esc((p.code + ' ' + p.name + ' ' + p.owner_name).toLowerCase()) + '">' +
             '<span class="av' + tone + '">' + GZ.esc(p.name.charAt(0)) + '</span>' +
             '<div class="b"><div class="t">' + GZ.esc(p.name) + '</div>' +
-            '<div class="s">' + p.code + ' · ' + GZ.esc(p.owner_name) + ' · ' +
+            '<div class="s">' + GZ.esc(GZ.domain.projectContractNo(p)) + ' · ' + GZ.esc(p.owner_name) + ' · ' +
             (p.status === 'ACTIVE' ? '进行中' : p.status === 'DONE' ? '已完工' : '已结清（只读）') + '</div></div>' +
             '<span class="ck">' + U.ic('check', 'ic--14') + '</span></div>';
         }).join('') + '</div>';
