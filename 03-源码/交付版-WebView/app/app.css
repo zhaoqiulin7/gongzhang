@@ -321,10 +321,10 @@ ul{margin:0;padding:0;list-style:none}
 .pj-prog .l{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-12);color:var(--muted);margin-bottom:5px}
 .pj-prog .l b{color:var(--ink-2);font-weight:600}
 .pj-prog .l .r{margin-left:auto;color:var(--ink-2);font-weight:600}
-.pj-fig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2);margin-top:11px;padding-top:11px;border-top:1px solid var(--line-soft)}
+.pj-fig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-top:11px;padding-top:11px;border-top:1px solid var(--line-soft)}
 .pj-fig .k{font-size:var(--t-11);color:var(--muted);display:flex;align-items:center;gap:2px}
 /* GZ-RB-023 四列金额压缩防溢出；回滚：恢复原 .pj-fig .v */
-.pj-fig .v{font-size:clamp(12px,3.6vw,14px);font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj-fig .v{font-size:clamp(12px,3.5vw,14px);font-weight:700;margin-top:2px;white-space:nowrap;overflow:visible;text-overflow:clip;letter-spacing:-.02em}
 .pj-foot{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:var(--t-12);color:var(--muted)}
 .pj-foot .r{margin-left:auto;color:var(--world-700);font-weight:600;display:flex;align-items:center;gap:2px}
 

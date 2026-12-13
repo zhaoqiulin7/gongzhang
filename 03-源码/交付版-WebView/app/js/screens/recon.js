@@ -15,6 +15,7 @@
     render: function (ctx) {
       var q = ctx.query;
       var tab = (ctx.seg[1] === 'todo' || q.tab === 'todo' || ctx.query.state === 'todo') ? 'todo' : 'party';
+      var pageTitle = tab === 'todo' ? '收付款待办' : '往来对账';
       var type = q.type || 'ALL';
       var kw = (q.q || '').trim().toLowerCase();
       var focus = q.focus || '';
@@ -43,7 +44,7 @@
 
       var html = '<div class="top top--paper"><div class="statusbar" aria-hidden="true"></div>' +
         '<div class="rchd"><img class="brandmark" src="assets/brand/gz-logo-icon-small-reverse.svg" alt="工账" width="34" height="34">' +
-        '<div class="grow"><div class="tt">对账待办</div><div class="st">转账严格不参与对账与损益</div></div>' +
+        '<div class="grow"><div class="tt">' + pageTitle + '</div><div class="st">转账严格不参与对账与损益</div></div>' +
         '</div></div>';
 
       html += '<main class="main main--withtab main--tight">';
@@ -215,7 +216,7 @@
           (diff ? ' · 差额 ¥' + GZ.money(diff) : '') + '</span>' +
           '<button type="button" data-act="batch-settle">结清</button><button type="button" data-act="sel-clear">取消</button></div>';
       }
-      return { html: html, state: empty ? 'empty' : (tab === 'todo' ? 'todo' : 'default'), title: '对账待办' };
+      return { html: html, state: empty ? 'empty' : (tab === 'todo' ? 'todo' : 'default'), title: pageTitle };
     },
     mount: function (ctx) {
       var inp = document.getElementById('rc-search');

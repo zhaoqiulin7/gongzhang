@@ -114,7 +114,55 @@ function getJSON(p) {
   if (!q1Ok) failed++;
   console.log((q1Ok ? 'PASS' : 'FAIL') + '  project-q1-metrics      ' + JSON.stringify(q1V));
 
+  // 行为断言：项目卡与顶部三卡金额不溢出（UX-101）
+  await send('Runtime.evaluate', { expression: `location.hash = '#/projects'` });
+  await sleep(220);
+  const ell = await send('Runtime.evaluate', {
+    expression: `(function(){var vs=Array.from(document.querySelectorAll('.pj-fig .v,.sum3 .v'));return {n:vs.length,over:vs.filter(function(v){return v.scrollWidth>v.clientWidth+1;}).length};})()`,
+    returnByValue: true
+  });
+  const ellV = ell.result.value || {};
+  const ellOk = ellV.n > 0 && ellV.over === 0;
+  if (!ellOk) failed++;
+  console.log((ellOk ? 'PASS' : 'FAIL') + '  amount-no-ellipsis      ' + JSON.stringify(ellV));
+
+  // 行为断言：对账标题随 Tab 切换（UX-209）
+  const titleFor = async h => {
+    await send('Runtime.evaluate', { expression: `location.hash = '${h}'` });
+    await sleep(200);
+    return (await send('Runtime.evaluate', { expression: `({h:(document.querySelector('.rchd .tt')||{}).textContent,t:document.title})`, returnByValue: true })).result.value || {};
+  };
+  const tParty = await titleFor('#/recon');
+  const tTodo = await titleFor('#/recon/todo');
+  const titleOk = tParty.h === '往来对账' && tTodo.h === '收付款待办' && tParty.t.indexOf('往来对账') === 0 && tTodo.t.indexOf('收付款待办') === 0;
+  if (!titleOk) failed++;
+  console.log((titleOk ? 'PASS' : 'FAIL') + '  recon-title-sync        ' + JSON.stringify({ party: tParty, todo: tTodo }));
+
+  // 行为断言：记一笔键盘可收起、两保存按钮同高（UX-301）
+  await send('Runtime.evaluate', { expression: `location.hash = '#/entry?type=expense&fresh=1'` });
+  await sleep(220);
+  const pad = await send('Runtime.evaluate', {
+    expression: `(function(){var b=document.querySelector('[data-act="toggle-pad"]');if(b)b.click();var acts=Array.from(document.querySelectorAll('.pad-act .btn')).map(function(x){return x.offsetHeight;});return {kb:document.documentElement.getAttribute('data-kb'),label:(document.querySelector('.pad-toggle')||{}).textContent,acts:acts};})()`,
+    returnByValue: true
+  });
+  const padV = pad.result.value || {};
+  const padOk = padV.kb === 'off' && padV.label === '展开' && padV.acts.length === 2 && padV.acts[0] === padV.acts[1];
+  if (!padOk) failed++;
+  console.log((padOk ? 'PASS' : 'FAIL') + '  entry-pad-collapse      ' + JSON.stringify(padV));
+
+  // 行为断言：账户/单价计数为「在用 N（共 M）」（Q11）
+  await send('Runtime.evaluate', { expression: `location.hash = '#/profile'` });
+  await sleep(220);
+  const cnt = await send('Runtime.evaluate', {
+    expression: `(function(){var t=Array.from(document.querySelectorAll('.arch .a-n')).map(function(x){return x.textContent.trim();});return {all:t,ok:t.filter(function(s){return /^在用 \\d+（共 \\d+）$/.test(s);}).length};})()`,
+    returnByValue: true
+  });
+  const cntV = cnt.result.value || {};
+  const cntOk = cntV.ok >= 2;
+  if (!cntOk) failed++;
+  console.log((cntOk ? 'PASS' : 'FAIL') + '  count-inuse-total       ' + JSON.stringify(cntV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 3 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 7 项行为'));
   process.exit(failed ? 1 : 0);
 })();

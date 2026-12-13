@@ -20,6 +20,24 @@
 
   function today() { return GZ.store.today(); }
 
+  /* P0 UX-301：键盘可收起，收起后露出备注 / 往来款 / 凭证 */
+  function applyPadState() {
+    var h = document.documentElement;
+    if (draft && draft.padCollapsed) h.setAttribute('data-kb', 'off'); else h.removeAttribute('data-kb');
+    var b = document.querySelector('.pad-toggle');
+    if (b) {
+      b.textContent = draft && draft.padCollapsed ? '展开' : '收起';
+      b.setAttribute('aria-expanded', draft && draft.padCollapsed ? 'false' : 'true');
+    }
+  }
+
+  GZ.action('toggle-pad', function () {
+    if (!draft) return;
+    draft.padCollapsed = !draft.padCollapsed;
+    applyPadState();
+    GZ.haptic(8);
+  });
+
   /* P1-12：分类按最近 5 次使用置顶，其余仍按 sort；只读本地流水，不改账 */
   function recentCatOrder(list) {
     var seen = {}, order = [];
@@ -73,7 +91,7 @@
       partyId: party ? party.id : null, accountId: acc ? acc.id : 'a1', toAccountId: to ? to.id : 'a2',
       date: q.date || dft.date, amountRaw: q.amt ? String(q.amt).replace(/,/g, '') : '',
       note: q.note || '', settled: q.settled === '0' ? false : dft.settled,
-      bill: q.bill || null, settlementId: q.settlement || null, attachments: [], count: 0, total: 0, flashUntil: 0, completed: false
+      bill: q.bill || null, settlementId: q.settlement || null, attachments: [], count: 0, total: 0, flashUntil: 0, padCollapsed: false, completed: false
     };
     if (!proj && q.project) draft.projectId = q.project;
     /* P1-12：从流水复制为草稿——保留类型/分类/项目/对象/账户/备注，金额与日期清空 */
@@ -139,7 +157,7 @@
         '<h1>记一笔</h1><div class="hd-acts"><a class="hd-tpl" href="#/pickers/template?type=' + type + '">' +
         U.ic('copy', 'ic--14') + '模板</a><button class="r" type="button" data-act="entry-clear">' + U.ic('trash', 'ic--14') + '清空</button></div></header></div>';
 
-      html += '<main style="padding-bottom:292px">';
+      html += '<main class="entry-main">';
       html += '<div style="padding:0 var(--pad) var(--s3)"><div class="seg seg-3">' +
         '<a class="seg-i seg-exp" href="#/entry?type=expense">支出</a>' +
         '<a class="seg-i seg-inc" href="#/entry?type=income">收入</a>' +
@@ -198,7 +216,8 @@
       html += '</main>';
 
       /* 键盘 */
-      html += '<div class="pad"><div class="quick-amt" aria-label="常用金额">' +
+      html += '<div class="pad"><button class="pad-toggle" type="button" data-act="toggle-pad" aria-expanded="' + (draft.padCollapsed ? 'false' : 'true') + '">' + (draft.padCollapsed ? '展开' : '收起') + '</button>' +
+        '<div class="quick-amt" aria-label="常用金额">' +
         [500, 1000, 3000].map(function (n) { return '<button type="button" data-quick="' + (n * 100) + '">¥' + GZ.money0(n * 100) + '</button>'; }).join('') +
         '<button type="button" data-quick="' + (last ? last.amount : 530000) + '">上次 ' + GZ.money0(last ? last.amount : 530000) +
         '<small class="u">' + GZ.esc(last ? last.cat : '工费') + '</small></button></div>' +
@@ -224,6 +243,7 @@
       var dir = type === 'INCOME' ? 'IN' : type === 'TRANSFER' ? 'TRANSFER' : 'OUT';
       var cats = db.categories.filter(function (c) { return c.direction === dir && c.active; });
       var pad = GZ.$('.pad');
+      applyPadState();
 
       /* 金额渲染 */
       function renderAmt() {

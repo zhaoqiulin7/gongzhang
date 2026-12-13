@@ -232,7 +232,7 @@
       html += '<main class="main main--withdock">';
       html += '<section class="card"><div class="total"><div class="k">' + U.ic('eye', 'ic--14') + '总可用余额</div>' +
         '<div class="v">' + GZ.yuan(total) + '</div>' +
-        '<div class="n">' + rows.length + ' 个账户（' + closedCount + ' 个已注销）· 合计不含已注销 · 上月末 ' + GZ.money(last) + '</div></div></section>';
+        '<div class="n">在用 ' + open.length + '（共 ' + rows.length + '）· 已注销 ' + closedCount + ' · 合计不含已注销 · 上月末 ' + GZ.money(last) + '</div></div></section>';
       html += '<section class="card" style="margin-top:var(--s3)">' + rows.map(function (a) {
         var kindText = a.kind === 'BANK' ? '银行卡' : a.kind === 'WECHAT' ? '微信' : a.kind === 'CASH' ? '现金' : a.kind === 'ALIPAY' ? '支付宝' : '其他';
         return '<a class="acc' + (a.closed_at ? ' closed' : '') + '" href="#/account-form/' + a.id + '">' +

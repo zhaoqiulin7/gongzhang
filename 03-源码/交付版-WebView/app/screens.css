@@ -101,10 +101,10 @@ html.no-anim .card .flow{animation:none !important}
 .sumcard .hd .t{font-size:var(--t-12);font-weight:700;color:var(--ink-2);display:flex;align-items:center;gap:6px}
 .sumcard .hd .r{margin-left:auto;display:flex;gap:4px}
 .sum3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);padding:10px var(--s4) var(--s4)}
-.sum3 .c{min-width:0;overflow:hidden;padding:9px 10px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line-soft)}
+.sum3 .c{min-width:0;padding:9px 8px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line-soft)}
 .sum3 .k{font-size:var(--t-11);color:var(--muted);white-space:nowrap}
 /* GZ-RB-008 资金总览三列金额溢出；回滚：恢复原 .sum3 .v 规则 */
-.sum3 .v{font-size:clamp(12px,3.6vw,14px);font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum3 .v{font-size:clamp(11px,3.2vw,14px);font-weight:700;margin-top:2px;white-space:nowrap;overflow:visible;text-overflow:clip;letter-spacing:-.02em}
 .sum3 .c--in{background:var(--ok-50);border-color:var(--ok-100)}
 .sum3 .c--out{background:var(--accent-50);border-color:var(--accent-100)}
 .foot-note{font-size:var(--t-11);color:var(--muted);line-height:1.7;text-align:center;padding:var(--s4) var(--s4) 0}
@@ -326,8 +326,17 @@ html[data-ime="1"] .pad{display:none}
 .key:active{background:var(--surface-3)}
 .key--fn{background:transparent}
 .key .ic{background:var(--ink-2)}
-.pad-act{display:grid;grid-template-rows:1fr 1.35fr;gap:6px}
+.pad-act{display:grid;grid-template-rows:1fr 1fr;gap:6px}
 .pad-act .btn{height:100%;min-height:0;font-size:var(--t-14);line-height:1.2;padding:0 4px;text-align:center;border-radius:var(--r-sm)}
+/* P0 UX-301：键盘可收起，收起后露出备注 / 往来款 / 凭证；两保存按钮同高 */
+.pad-toggle{position:absolute;right:14px;top:-30px;height:30px;padding:0 12px;border:1px solid var(--line);border-bottom:0;
+  border-radius:8px 8px 0 0;background:var(--surface);color:var(--muted);font-size:var(--t-11);font-weight:600;z-index:41}
+.entry-main{padding-bottom:292px}
+html[data-kb="off"] .pad .quick-amt,
+html[data-kb="off"] .pad .pad-keys{display:none}
+html[data-kb="off"] .pad{grid-template-columns:1fr;padding-top:8px}
+html[data-kb="off"] .pad-act{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:48px;gap:8px}
+html[data-kb="off"] .entry-main{padding-bottom:calc(96px + var(--safe-bottom))}
 .seg-exp{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}
 [data-state="income"] .seg-exp,[data-state="transfer"] .seg-exp{background:transparent;color:var(--ink-2);box-shadow:none}
 [data-state="income"] .seg-inc,[data-state="transfer"] .seg-tr{background:var(--world-800);color:var(--on-green);box-shadow:var(--shadow-1)}

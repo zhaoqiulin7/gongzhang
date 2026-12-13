@@ -12,8 +12,10 @@
         trades: db.trades.filter(function (t) { return !t.deleted_at; }).length,
         parties: db.parties.filter(function (x) { return !x.deleted_at; }).length,
         categories: db.categories.filter(function (c) { return !c.deleted_at; }).length,
-        accounts: db.accounts.filter(function (a) { return !a.deleted_at && !a.closed_at; }).length,
-        priceItems: db.priceItems.filter(function (i) { return !i.deleted_at; }).length,
+        accountInUse: db.accounts.filter(function (a) { return !a.deleted_at && !a.closed_at; }).length,
+        accountTotal: db.accounts.filter(function (a) { return !a.deleted_at; }).length,
+        priceInUse: db.priceItems.filter(function (i) { return !i.deleted_at && i.active !== 0; }).length,
+        priceTotal: db.priceItems.filter(function (i) { return !i.deleted_at; }).length,
         priceBooks: db.priceBooks.filter(function (b) { return !b.deleted_at; }).length,
         processes: (db.processes || []).filter(function (p) { return p && !p.deleted_at; }).length,
         costTemplates: (db.costTemplates || []).filter(function (t) { return t && !t.deleted_at; }).length,
@@ -50,8 +52,8 @@
         '<a class="sec-meta" href="#/archive-hub">管理与批量 ›</a></div><div class="card"><div class="arch-grid">' +
         arch('#/parties', 'contacts', '往来对象', data.parties + ' 人') +
         arch('#/categories', 'tags', '收支分类', data.categories + ' 项') +
-        arch('#/accounts', 'wallet', '资金账户', data.accounts + ' 个') +
-        arch('#/pricebook', 'e-book', '单价体系', data.priceItems + ' 项') +
+        arch('#/accounts', 'wallet', '资金账户', '在用 ' + data.accountInUse + '（共 ' + data.accountTotal + '）') +
+        arch('#/pricebook', 'e-book', '单价体系', '在用 ' + data.priceInUse + '（共 ' + data.priceTotal + '）') +
         arch('#/trades', 'trade', '工人工种', data.trades + ' 类') +
         arch('#/processes', 'snaps', '工序成本', data.processes + ' 类') +
         '</div></div></section>';
@@ -128,13 +130,17 @@
     render: function () {
       var db = GZ.store.get();
       var n = function (arr) { return (arr || []).filter(function (x) { return x && !x.deleted_at; }).length; };
+      var openAccounts = (db.accounts || []).filter(function (a) { return a && !a.deleted_at && !a.closed_at; }).length;
+      var allAccounts = n(db.accounts);
+      var activePrices = (db.priceItems || []).filter(function (i) { return i && !i.deleted_at && i.active !== 0; }).length;
+      var allPrices = n(db.priceItems);
       var html = U.top({ title: '基础业务档案', back: true });
       html += '<main class="main"><section class="card">' +
         row('#/parties', 'contacts', '往来对象与项目负责人', '工人、项目负责人、供应商、业主，含未结与关联流水', n(db.parties) + ' 人') +
         row('#/trades', 'trade', '往来工人工种库', '木工、瓦工、油漆、水电等分类', n(db.trades) + ' 类') +
         row('#/categories', 'tags', '常用收支分类库', '工人工费、泥工辅材、工程进度款等', n(db.categories) + ' 项') +
-        row('#/accounts', 'wallet', '常用资金结算账户', '微信零钱、银行卡、现金；注销需余额为零', n(db.accounts) + ' 个') +
-        row('#/pricebook', 'e-book', '单价体系与结算标准', '按对象维护体系，结算单自动带价', n(db.priceItems) + ' 项') +
+        row('#/accounts', 'wallet', '常用资金结算账户', '微信零钱、银行卡、现金；注销需余额为零', '在用 ' + openAccounts + '（共 ' + allAccounts + '）') +
+        row('#/pricebook', 'e-book', '单价体系与结算标准', '按对象维护体系，结算单自动带价', '在用 ' + activePrices + '（共 ' + allPrices + '）') +
         row('#/processes', 'snaps', '工序类别与标准成本项', '预算按工序归类，可套用标准成本', n(db.processes) + ' 类') +
         '</section></main>';
       return { html: html, title: '基础业务档案' };
