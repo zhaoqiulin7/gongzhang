@@ -483,16 +483,16 @@ ul{margin:0;padding:0;list-style:none}
   width:auto;max-width:none;z-index:40;
 }
 .fab{
-  /* UX-306：默认 44px，固定在右下角底栏上方，减少遮挡 */
-  position:absolute;right:calc(var(--pad) + 2px);bottom:calc(100% + 12px);
-  width:44px;height:44px;border-radius:50%;z-index:46;
+  /* UX-306：52px 居中悬浮，位于底栏上方 */
+  position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);
+  width:52px;height:52px;border-radius:50%;z-index:46;
   display:grid;place-items:center;background:var(--world-800);color:var(--on-green);
   border:1px solid var(--world-700);
-  box-shadow:0 10px 24px -8px rgba(22,56,40,.5),0 2px 8px rgba(22,56,40,.22);
+  box-shadow:0 12px 28px -8px rgba(22,56,40,.55),0 2px 8px rgba(22,56,40,.25);
   transition:transform .16s var(--ease),box-shadow .16s var(--ease);
 }
-.fab:active{transform:scale(.94)}
-.fab .ic{width:20px;height:20px;background:currentColor}
+.fab:active{transform:translateX(-50%) scale(.94)}
+.fab .ic{width:22px;height:22px;background:currentColor}
 .tabbar{
   position:relative;
   display:grid;grid-template-columns:repeat(5,1fr);

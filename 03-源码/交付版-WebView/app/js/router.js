@@ -154,7 +154,7 @@
       if (mn) {
         /* 底部留白要盖住 tabbar，有悬挂“记一笔”按钮时再加 66px，避免遮挡末行 */
         var padBottom = app.querySelector('.dock') ? 166 : 86;
-        if (gbar.querySelector('.fab')) padBottom += 54;
+        if (gbar.querySelector('.fab')) padBottom += 62;
         mn.style.paddingBottom = 'calc(' + padBottom + 'px + var(--safe-bottom))';
       }
     }

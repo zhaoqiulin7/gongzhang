@@ -51,10 +51,10 @@
   "hashes": {
     "index.html": "5ff71162de95034cbfe4131724a1fd2d9446245119ddbd57a94afd2cc5d3064c",
     "tokens.css": "d857a673ad1cf12a499ffda7e81a9b945492cf6f6bd828a3843df2e725bf42e6",
-    "app.css": "73bc7e85ada2558b5ee457f105233fa5d2e7138eb33381ee03be6b1be6092684",
+    "app.css": "42efc02c00cf5221a1d7a93d4b70e9ee1fbbde596b8ea8857ef76027cb462235",
     "screens.css": "6f338471beab3d988621a495e06a1f66ad6d340b7c17807a2f63fe0c05f10510",
     "js/domain.js": "f83bc0ef9e410955ae61e5e1c43c0d03ce076c17ccc051647769747db3689cce",
-    "js/router.js": "f3335058af7b001e678010de4a65016d76bbeb8bced194aa48ec043c4e66e5b8",
+    "js/router.js": "3e06f0b1359588df4f63d2edbf32b4344fe220dcd0cdb6460fd83620da9b1fdb",
     "js/store.js": "8c91b7fe885273d3beceaa4735adbe2fb81ba7063f7360df441257a1c3c6001e",
     "js/db.js": "715135796ff33d26ed21f89d3180dc200adf346912ec86eb06278666e25caf01"
   }
