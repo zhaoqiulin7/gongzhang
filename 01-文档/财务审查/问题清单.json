@@ -1,0 +1,328 @@
+{
+  "schema": "gongzhang.finance-audit/1",
+  "doc_id": "GZ-FIN-2026-12-13",
+  "date": "2026-12-13",
+  "scope": "03-源码/交付版-WebView/app/js（1.24.0）",
+  "method": "读代码 + 以 GZ.seed.build('2026-12-13') 注入只读 store 桩，直接调用 GZ.domain 复算 + 边界用例",
+  "human_report": "./金额逻辑财务审查-2026-12-13.md",
+  "benchmark": {
+    "projects": 4,
+    "txns": 16,
+    "nodes": 14,
+    "settlements": 1
+  },
+  "verdict": {
+    "cash_ledger_core": "valid",
+    "management_accounting": "mostly_valid",
+    "reconciliation": "invalid",
+    "document_lifecycle": "invalid",
+    "statutory_tax_accounting": "invalid"
+  },
+  "verified_ok": [
+    "整数分存储，金额不接受浮点（导入强制整数）",
+    "方向由 type 决定，amount_cents 非负，无双负号",
+    "转账不进损益，仅账户间加减",
+    "余额恒等式成立：期初 + 已收 - 已付（含已付待确认）= 可用余额，实测差 0 分",
+    "行金额逐行 HALF_UP 到分，合计等于行和，无二次舍入",
+    "软删除排除在所有口径之外",
+    "有付款后结算单锁定金额"
+  ],
+  "issues": [
+    {
+      "id": "FIN-01",
+      "severity": "high",
+      "area": "对账",
+      "title": "对账只统计未结清流水，漏未付结算单与节点应收",
+      "evidence": [
+        "app/js/domain.js:708-714 reconTotals",
+        "app/js/domain.js:695-706 partyRows",
+        "app/js/domain.js:778-784 结算单只进待办"
+      ],
+      "measured": "对账应付 2,055,000 分，另有 billUnpaid 1,924,660 分未计（少 48.4%）；节点未收 48,700,000 分（DONE）/26,700,000 分（未到期），对账应收 0",
+      "impact": "应付漏记、应收漏记，对账页与项目页/毛利页三处数字不可勾稽",
+      "recommendation": "未付结算单并入应付与单位分组；节点未收按到期日并入应收；页头标注口径",
+      "expected": "应付=未结清流水+未付结算单；应收=未结清收入+节点未收"
+    },
+    {
+      "id": "FIN-02",
+      "severity": "high",
+      "area": "单据生命周期",
+      "title": "撤销确认使未付结算单从成本与应付中消失",
+      "evidence": [
+        "app/js/screens/settlement.js:104-122 部分付款时仍显示撤销确认，改回 DRAFT 且保留付款",
+        "app/js/domain.js:457-460 只认 CONFIRMED",
+        "app/js/domain.js:732-734 待办只认 CONFIRMED"
+      ],
+      "measured": "st1 已付 422,755 分、未付 1,924,660 分；撤销后 incurred 从 4,727,415 降至 2,802,755，毛利率虚增约 5.1pp",
+      "impact": "已承诺分包成本被抹掉，毛利虚增，无提示",
+      "recommendation": "有付款的单据禁止撤销；或撤销时生成应付暂估并保留在待办",
+      "expected": "撤销只影响可编辑性，不改变成本与应付"
+    },
+    {
+      "id": "FIN-03",
+      "severity": "high",
+      "area": "单据生命周期",
+      "title": "无作废/红冲，付款后错单无法更正",
+      "evidence": [
+        "全仓无 status='VOID' 赋值",
+        "app/js/screens/settlement.js:72 文案称可作废重开",
+        "app/js/screens/settlement-form.js:243 提示作废重开"
+      ],
+      "measured": "VOID 仅被读取，无入口",
+      "impact": "错单只能改流水，单据与流水脱钩，审计无更正轨迹",
+      "recommendation": "实现 VOID + 红字回冲，强制填写原因",
+      "expected": "原单与红冲单成对可追溯"
+    },
+    {
+      "id": "FIN-04",
+      "severity": "high",
+      "area": "重复计账",
+      "title": "结算付款与未结清人工可重复计账，无核销",
+      "evidence": [
+        "app/js/screens/entry.js:291-315 付款生成新 EXPENSE",
+        "app/js/domain.js:438-465 costOf 同时累加 unsettled 与 billUnpaid"
+      ],
+      "measured": "同一 5,000 元人工，先记未结清再走结算付款，incurred=10,000",
+      "impact": "成本翻倍、毛利虚低、税务成本多列",
+      "recommendation": "付款可冲抵已有未结清流水；同对象重复录入提示；结算确认生成应付凭证",
+      "expected": "同一工作量只计一次"
+    },
+    {
+      "id": "FIN-05",
+      "severity": "high",
+      "area": "口径一致性",
+      "title": "项目筛选用权责口径，全局用现金口径",
+      "evidence": [
+        "app/js/domain.js:48-56 monthSummary 用 cash()",
+        "app/js/domain.js:105-116 monthAgg(projId) 用 counted 含未结清"
+      ],
+      "measured": "2026-12 pj1 现金支出 707,755 分，同页项目筛选月汇总 2,017,755 分，差 1,310,000 分（两笔未结清）",
+      "impact": "月报随筛选漂移，与银行流水/税务不符",
+      "recommendation": "默认统一现金口径；权责口径改为显式开关并标注含应付金额",
+      "expected": "任一筛选下已收/已付与余额恒等式一致"
+    },
+    {
+      "id": "FIN-06",
+      "severity": "medium",
+      "area": "节点/应收",
+      "title": "节点已收与项目收入脱钩，进度款台账失真",
+      "evidence": [
+        "app/js/domain.js:238-253 nodeView 只认 project_node_id",
+        "app/js/screens/entry.js:307-310 仅新建/编辑时挂最早节点"
+      ],
+      "measured": "节点已收合计 9,900,000 分 vs 项目已收 32,200,000 分；10 个 DONE 节点中 8 个 received=0，DONE 未收 48,700,000 分",
+      "impact": "节点进度、催收、节点毛利失真；同一项目已收有两个答案",
+      "recommendation": "历史收入按节点顺序自动分摊并显示未分配收入；提供手动调整",
+      "expected": "Σ节点已收=项目已收，差额显式列示"
+    },
+    {
+      "id": "FIN-07",
+      "severity": "medium",
+      "area": "成本结构",
+      "title": "同一结算单的已付与未付被拆成两类成本",
+      "evidence": [
+        "app/js/domain.js:441-461 costOf：已付按分类，未付固定 SUBCONTRACT"
+      ],
+      "measured": "st1 已付 422,755 分归 LABOR，未付 1,924,660 分归 SUBCONTRACT",
+      "impact": "人工/分包/材料结构失真，报价复盘用错比例",
+      "recommendation": "结算单落库 cost_type，付款流水继承；未付按单据类型归类",
+      "expected": "成本结构可解释且与单据一致"
+    },
+    {
+      "id": "FIN-08",
+      "severity": "medium",
+      "area": "分摊",
+      "title": "节点金额逐期取整，合计可能≠合同额且无补差",
+      "evidence": [
+        "app/js/screens/project-nodes.js:72,89 Math.round(合同额×bp/10000)",
+        "app/js/screens/project-nodes.js:25 仅提示差 X"
+      ],
+      "measured": "合同 10,001 分 + 33.33/33.33/33.34 → 节点合计 10,000 分，差 1 分",
+      "impact": "节点合计≠合同额，按节点收款永远差一分",
+      "recommendation": "尾差计入最后一期",
+      "expected": "任意比例下节点合计=合同额"
+    },
+    {
+      "id": "FIN-09",
+      "severity": "medium",
+      "area": "分摊",
+      "title": "节点成本分摊有残差；无预算时成本整体归零",
+      "evidence": [
+        "app/js/domain.js:478-494 按预算占比逐节点 round，无未分摊行",
+        "totalBudget=0 → ratio=0"
+      ],
+      "measured": "无",
+      "impact": "节点成本合计≠项目成本；无预算项目节点看不到成本",
+      "recommendation": "增加未分摊成本行；无预算时按合同额比例或提示先建预算",
+      "expected": "节点成本合计=项目成本"
+    },
+    {
+      "id": "FIN-10",
+      "severity": "medium",
+      "area": "结算",
+      "title": "无整单调整/抹零，只能改单价",
+      "evidence": [
+        "app/js/screens/settlement-form.js:272 adjustment_cents 恒 0",
+        "app/js/screens/settlement.js:96 仅展示 +0.00"
+      ],
+      "measured": "无入口",
+      "impact": "抹零只能改行单价，污染单价体系与量价分析",
+      "recommendation": "增加整单调整项（正负），单独列示，不参与行单价",
+      "expected": "可开含调整的结算单，行单价保持真实"
+    },
+    {
+      "id": "FIN-11",
+      "severity": "medium",
+      "area": "导入/完整性",
+      "title": "导入不校验类型/状态/账户/结算单勾稽，可静默漏账",
+      "evidence": [
+        "app/js/backup.js:96-155 仅校验集合/引用/金额整数/日期"
+      ],
+      "measured": "无",
+      "impact": "导入后可能列表有、余额无；转账转入不存在账户导致钱消失",
+      "recommendation": "补枚举与跨字段校验；counted=0 显式标识",
+      "expected": "导入后流水金额与余额可对平"
+    },
+    {
+      "id": "FIN-12",
+      "severity": "medium",
+      "area": "文书",
+      "title": "大写金额缺零与整",
+      "evidence": [
+        "app/js/util.js:67-100 GZ.capital"
+      ],
+      "measured": "100.05→壹佰元伍分；0→元整；0.50→元伍角；10000.05→壹万元伍分",
+      "impact": "合同额大小写不一致，法律文书风险",
+      "recommendation": "按支付结算办法重写并加边界用例",
+      "expected": "全部边界符合规范"
+    },
+    {
+      "id": "FIN-13",
+      "severity": "medium",
+      "area": "节点",
+      "title": "收入挂节点不拆分且允许单节点超额",
+      "evidence": [
+        "app/js/screens/entry.js:307-310 只挂最早未收满节点",
+        "app/js/domain.js:245 unreceived 截 0"
+      ],
+      "measured": "无",
+      "impact": "后续节点重复催收；节点已收可大于应收",
+      "recommendation": "按节点顺序拆分分配，超额列预收",
+      "expected": "节点已收≤应收，超额进预收"
+    },
+    {
+      "id": "FIN-14",
+      "severity": "low",
+      "area": "输入",
+      "title": "parseYuan 注释 HALF_UP 实际截断，且丢弃负号",
+      "evidence": [
+        "app/js/util.js:40-48"
+      ],
+      "measured": "12.345→12.34；0.005→0.00；-3.5→3.50",
+      "impact": "分位误差；负号仅靠 UI 兜底",
+      "recommendation": "实现真正 HALF_UP 或明确截断；负号直接拒绝",
+      "expected": "口径与注释一致"
+    },
+    {
+      "id": "FIN-15",
+      "severity": "low",
+      "area": "展示",
+      "title": "负数金额格式为 ¥-1,234.56；money 对浮点再舍入",
+      "evidence": [
+        "app/js/util.js:21-28"
+      ],
+      "measured": "无",
+      "impact": "审计观感差，掩盖浮点来源",
+      "recommendation": "统一 -¥1,234.56；只接受整数分",
+      "expected": "展示与账务一致"
+    },
+    {
+      "id": "FIN-16",
+      "severity": "low",
+      "area": "导出",
+      "title": "Excel/CSV 以分/100 浮点写数",
+      "evidence": [
+        "app/js/screens/data.js:229-248",
+        "app/js/xlsx.js:73,125 numFmtId=4"
+      ],
+      "measured": "无",
+      "impact": "大量求和可能有二进制尾差（2 位显示掩盖）",
+      "recommendation": "写 2 位定点或整数分列",
+      "expected": "导出合计与 App 一致"
+    },
+    {
+      "id": "FIN-17",
+      "severity": "low",
+      "area": "计价精度",
+      "title": "单价只到分，数量支持三位小数",
+      "evidence": [
+        "unit_price_cents 整数；qty_milli 千分位"
+      ],
+      "measured": "0.005 元/张无法表达",
+      "impact": "大批量材料系统性偏差",
+      "recommendation": "单价存厘或允许三位小数",
+      "expected": "大批量结算无系统偏差"
+    },
+    {
+      "id": "FIN-18",
+      "severity": "low",
+      "area": "唯一性",
+      "title": "单号无唯一约束/无幂等键",
+      "evidence": [
+        "app/js/store.js:390-394 nextSerial 按条数生成"
+      ],
+      "measured": "无",
+      "impact": "重复提交可能重号或重复记账",
+      "recommendation": "唯一索引 + 提交幂等",
+      "expected": "单号唯一，重复提交可拦截"
+    },
+    {
+      "id": "FIN-19",
+      "severity": "low",
+      "area": "期初",
+      "title": "期初余额与期初前流水可同时存在",
+      "evidence": [
+        "期初字段无 ledger_start 截止校验"
+      ],
+      "measured": "无",
+      "impact": "余额虚增",
+      "recommendation": "按账本起始日限制或提示",
+      "expected": "期初与流水不重叠"
+    },
+    {
+      "id": "FIN-20",
+      "severity": "low",
+      "area": "能力边界",
+      "title": "无多币种/利息手续费/税额发票/凭证号/期间结转",
+      "evidence": [
+        "全仓无 tax/currency/interest 字段"
+      ],
+      "measured": "无",
+      "impact": "不能作为法定报表或报税依据；贷款项目成本不完整",
+      "recommendation": "明确边界；涉外/贷款场景扩展",
+      "expected": "口径声明清晰"
+    },
+    {
+      "id": "FIN-21",
+      "severity": "low",
+      "area": "隐形开关",
+      "title": "counted_in_balance 无 UI 入口但参与全部口径",
+      "evidence": [
+        "app/js/screens/entry.js:299 仅编辑时保留",
+        "app/js/domain.js:11 counted()"
+      ],
+      "measured": "无",
+      "impact": "误导入即静默漏账",
+      "recommendation": "移除或提供显式入口并标识",
+      "expected": "无隐形账"
+    }
+  ],
+  "minimal_fix_order": [
+    "FIN-01 对账并入未付结算单与节点未收",
+    "FIN-02/03 禁止带款撤销 + VOID/红冲",
+    "FIN-04 付款冲抵未结清流水",
+    "FIN-05 统一现金口径，权责显式开关",
+    "FIN-08/09/10 尾差、未分摊行、整单调整",
+    "FIN-11/12/13 导入校验、大写金额、节点分摊"
+  ]
+}
