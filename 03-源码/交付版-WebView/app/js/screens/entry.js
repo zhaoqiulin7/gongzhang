@@ -338,7 +338,33 @@
         return true;
       }
 
+      var saving = false;
       function save(again) {
+        if (saving || !validate()) return;
+        saving = true;
+        var btns = [document.querySelector('[data-save]'), document.querySelector('[data-save-again]')];
+        btns.forEach(function (b) {
+          if (!b) return;
+          b.classList.add('is-saving');
+          b.setAttribute('disabled', '');
+          b.setAttribute('data-old-text', b.textContent);
+          b.textContent = '保存中…';
+        });
+        /* 先让「保存中」上屏，再执行本地写入；写入是同步的，约一帧后完成 */
+        setTimeout(function () {
+          try { doSave(again); } finally {
+            saving = false;
+            btns.forEach(function (b) {
+              if (!b || !b.parentNode) return;
+              b.classList.remove('is-saving');
+              b.removeAttribute('disabled');
+              b.textContent = b.getAttribute('data-old-text') || '保存';
+            });
+          }
+        }, 40);
+      }
+
+      function doSave(again) {
         if (!validate()) return;
         var cents = amtCents();
         var settled = draft.settled;

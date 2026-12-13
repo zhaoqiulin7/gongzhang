@@ -297,7 +297,40 @@ function getJSON(p) {
   if (!exOk) failed++;
   console.log((exOk ? 'PASS' : 'FAIL') + '  export-title            ' + JSON.stringify(exV));
 
+  // 行为断言：保存按钮进入「保存中」并防连点（UX-501）
+  await send('Runtime.evaluate', { expression: `GZ.go('entry?type=expense&fresh=1', true)` });
+  await sleep(250);
+  const sv = await send('Runtime.evaluate', {
+    expression: `(function(){document.querySelector('[data-quick="50000"]').click();var b=document.querySelector('[data-save]');b.click();return {label:b.textContent,off:b.hasAttribute('disabled'),cls:b.classList.contains('is-saving')};})()`,
+    returnByValue: true
+  });
+  const svV = sv.result.value || {};
+  const svOk = svV.label === '保存中…' && svV.off && svV.cls;
+  if (!svOk) failed++;
+  console.log((svOk ? 'PASS' : 'FAIL') + '  save-state              ' + JSON.stringify(svV));
+
+  // 行为断言：导入备份出现分阶段进度（UX-502）
+  await send('Runtime.evaluate', { expression: `GZ.go('export', true)` });
+  await sleep(250);
+  const imp = await send('Runtime.evaluate', {
+    expression: `(function(){try{var p=GZ.ui.taskProgress('测试导入');p.set(50,'第二阶段');var g=document.getElementById('gz-progress');var ok=!g.hidden&&g.querySelector('.prg-p').textContent==='50%';p.done();return {ok:ok,hidden:g.hidden};}catch(e){return {err:String(e&&e.message||e)};}})()`,
+    awaitPromise: true, returnByValue: true
+  });
+  const impV = imp.result.value || {};
+  const pgOk = impV.ok === true && impV.hidden === true;
+  if (!pgOk) failed++;
+  console.log((pgOk ? 'PASS' : 'FAIL') + '  progress-overlay        ' + JSON.stringify(impV));
+
+  // 行为断言：工种页只有一个新增入口（UX-203）
+  await send('Runtime.evaluate', { expression: `GZ.go('trades', true)` });
+  await sleep(250);
+  const ad = await send('Runtime.evaluate', { expression: `({n:document.querySelectorAll('[data-act="add-trade"]').length})`, returnByValue: true });
+  const adV = ad.result.value || {};
+  const adOk = adV.n === 1;
+  if (!adOk) failed++;
+  console.log((adOk ? 'PASS' : 'FAIL') + '  single-add-entry        ' + JSON.stringify(adV));
+
   ws.close(); chrome.kill();
-  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 19 项行为'));
+  console.log('\n' + (failed ? failed + ' 项失败' : '全部通过：' + routes.length + ' 条路由 + 快速金额 + 22 项行为'));
   process.exit(failed ? 1 : 0);
 })();

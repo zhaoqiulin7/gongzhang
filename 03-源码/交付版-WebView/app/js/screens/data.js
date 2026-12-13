@@ -306,9 +306,13 @@
           if ((obj.manifest && obj.manifest.container === 'gzjx') || obj.cipher) {
             U.prompt({ title: '输入备份密码', desc: '这是一份加密备份（.gzjx），密码错误将无法恢复' }).then(function (pwd) {
               if (pwd == null) return;
+              var pg = U.taskProgress('正在解密备份');
+              pg.set(8, '正在解密，请稍候');
               GZ.open(obj.cipher, pwd).then(function (text) {
+                pg.done();
                 finishImport({ manifest: obj.manifest, payload: text });
               }).catch(function (err) {
+                pg.done();
                 U.toast(err && err.message ? err.message : '密码不正确或文件损坏', 'err');
               });
             });
@@ -323,26 +327,52 @@
   });
 
   function finishImport(obj) {
-    var data;
-    try { data = GZ.backup.validate(obj); } catch (e) { U.toast(e.message, 'err'); return; }
-    applyBackup(data);
+    var p = U.taskProgress('正在导入备份');
+    p.set(12, '读取文件完成');
+    /* 先让进度上屏，再执行校验（同步） */
+    requestAnimationFrame(function () {
+      setTimeout(function () {
+        var data;
+        try { data = GZ.backup.validate(obj); } catch (e) { p.done(); U.toast(e.message, 'err'); return; }
+        p.set(32, '备份校验通过，正在还原凭证');
+        setTimeout(function () { applyBackup(data, p); }, 40);
+      }, 40);
+    });
   }
 
-  function applyBackup(data) {
+  function applyBackup(data, p) {
+    p = p || U.taskProgress('正在导入备份');
+    p.set(45, '正在还原凭证');
     var atts = GZ.backup.takeAttachments(data);
     var bridge = window.AndroidBridge, restored = 0, failed = 0;
-    if (Object.keys(atts).length && bridge && typeof bridge.saveAttachment === 'function') {
-      var r = GZ.backup.remapAttachments(data, atts, function (b64, ext) { return bridge.saveAttachment(b64, ext); });
-      restored = r.restored; failed = r.failed;
-    }
-    GZ.store.createSnapshot('自动', '导入前');
-    GZ.store.replace(GZ.backup.normalize(data));
-    GZ.store.save();
-    var n = GZ.store.get().txns.filter(function (t) { return !t.deleted_at; }).length;
-    U.toast('备份已导入 · ' + n + ' 笔流水' + (restored ? ' · 凭证 ' + restored + ' 张' : ''));
-    if (failed) U.toast('有 ' + failed + ' 张凭证未能还原，缩略图仍可查看', 'err');
-    GZ.go('home');
-    GZ.reload();
+    try {
+      if (Object.keys(atts).length && bridge && typeof bridge.saveAttachment === 'function') {
+        var r = GZ.backup.remapAttachments(data, atts, function (b64, ext) { return bridge.saveAttachment(b64, ext); });
+        restored = r.restored; failed = r.failed;
+      }
+    } catch (e) { p.done(); U.toast(e.message || '凭证还原失败，已中止导入', 'err'); return; }
+    p.set(64, '正在保存导入前快照');
+    setTimeout(function () {
+      try {
+        GZ.store.createSnapshot('自动', '导入前');
+        p.set(82, '正在写入账本');
+        setTimeout(function () {
+          try {
+            GZ.store.replace(GZ.backup.normalize(data));
+            GZ.store.save();
+            p.set(100, '导入完成');
+            var n = GZ.store.get().txns.filter(function (t) { return !t.deleted_at; }).length;
+            setTimeout(function () {
+              p.done();
+              U.toast('备份已导入 · ' + n + ' 笔流水' + (restored ? ' · 凭证 ' + restored + ' 张' : ''));
+              if (failed) U.toast('有 ' + failed + ' 张凭证未能还原，缩略图仍可查看', 'err');
+              GZ.go('home');
+              GZ.reload();
+            }, 260);
+          } catch (e) { p.done(); U.toast(e.message || '写入账本失败', 'err'); }
+        }, 40);
+      } catch (e) { p.done(); U.toast(e.message || '保存导入前快照失败', 'err'); }
+    }, 40);
   }
 
   /* GZ-RB-027 导出前置校验：账本上锁时不得导出数据（防深链绕过路由守卫）。

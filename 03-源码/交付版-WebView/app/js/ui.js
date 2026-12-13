@@ -101,6 +101,30 @@
     U._tt = setTimeout(function () { el.className = 'gz-toast' + (kind === 'err' ? ' err' : ''); }, 2200);
   };
 
+  /* UX-502：可复用的进度浮层，供导入备份等长任务分阶段更新 */
+  U.taskProgress = function (title) {
+    var el = document.getElementById('gz-progress');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'gz-progress';
+      el.className = 'prg';
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+    el.innerHTML = '<div class="prg-card" role="dialog" aria-modal="true">' +
+      '<div class="prg-t">' + GZ.esc(title || '处理中') + '</div>' +
+      '<div class="prg-s">请勿退出应用</div>' +
+      '<div class="prg-bar"><i></i></div><div class="prg-p num">0%</div></div>';
+    function set(pct, sub) {
+      var i = el.querySelector('.prg-bar i'), t = el.querySelector('.prg-p'), s2 = el.querySelector('.prg-s');
+      if (i) i.style.width = Math.max(0, Math.min(100, pct)) + '%';
+      if (t) t.textContent = Math.round(pct) + '%';
+      if (s2 && sub) s2.textContent = sub;
+    }
+    set(5);
+    return { set: set, done: function () { el.hidden = true; el.innerHTML = ''; } };
+  };
+
   U.closeSheet = function () {
     var w = document.getElementById('gz-sheet');
     if (w) { w.hidden = true; w.innerHTML = ''; }

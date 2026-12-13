@@ -466,8 +466,6 @@
           '<button type="button" class="switch ' + (t.active ? 'switch--on' : '') + '" role="switch" aria-checked="' + !!t.active +
           '" data-act="toggle-trade" data-arg="' + t.id + '" aria-label="启用' + GZ.esc(t.name) + '"></button></div>';
       }).join('') + '</section>';
-      html += '<a class="card" href="javascript:void 0" data-act="add-trade" style="margin-top:var(--s3);display:flex;align-items:center;gap:var(--s2);padding:14px var(--s4)">' +
-        U.ic('plus', 'ic--18') + '<span class="t14 b6">新增工种</span>' + U.ic('chr-s', 'ic--16') + '</a>';
       html += '<p class="note">长按拖动可调整顺序，顺序会同步到记账和对象里的工种选择。停用只是不再出现在选择器，历史记录不受影响。</p>';
       html += '</main>';
       return { html: html, title: '工种库' };

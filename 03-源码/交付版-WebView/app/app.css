@@ -1112,6 +1112,16 @@ html[data-wall="1"] .appsub{color:var(--ink-2)}
 .it .t{width:100%}
 .it .t .t-tx{flex:1 1 0;width:0}
 
+/* UX-502 导入进度浮层 */
+.prg{position:fixed;inset:0;z-index:90;background:rgba(18,30,24,.38);display:grid;place-items:center;padding:24px}
+.prg[hidden]{display:none}
+.prg-card{width:min(340px,100%);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;box-shadow:var(--shadow-2)}
+.prg-t{font-size:var(--t-16);font-weight:800}
+.prg-s{font-size:var(--t-12);color:var(--muted);margin-top:4px;min-height:18px}
+.prg-bar{height:8px;border-radius:99px;background:var(--surface-3);overflow:hidden;margin-top:12px;border:1px solid var(--line-soft)}
+.prg-bar i{display:block;height:100%;width:0;background:var(--world-800);transition:width .2s var(--ease)}
+.prg-p{font-size:var(--t-12);font-weight:700;color:var(--world-700);text-align:right;margin-top:6px}
+
 /* 控件状态：键盘焦点 / 禁用 / 处理中（视觉层，不改变交互） */
 :where(a,button,input,textarea,select):focus-visible{outline:2px solid var(--world-600);outline-offset:2px}
 .btn[disabled],.btn.is-loading{opacity:.5;pointer-events:none}
