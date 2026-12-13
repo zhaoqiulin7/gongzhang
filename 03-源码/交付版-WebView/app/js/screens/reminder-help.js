@@ -55,10 +55,15 @@
 
   function detectRom() {
     var ua = (navigator.userAgent || '').toLowerCase();
-    if (/miui|xiaomi|hyperos|redmi/.test(ua)) return 'mi';
-    if (/harmony|huawei|honor/.test(ua)) return 'hw';
-    if (/coloros|oppo|realme|oneplus/.test(ua)) return 'oppo';
-    if (/originos|vivo|iqoo/.test(ua)) return 'vivo';
+    var brand = '';
+    try {
+      if (window.AndroidBridge && AndroidBridge.deviceBrand) brand = String(AndroidBridge.deviceBrand()).toLowerCase();
+    } catch (e) {}
+    var s = ua + ' ' + brand;
+    if (/miui|xiaomi|redmi|hyperos|poco/.test(s)) return 'mi';
+    if (/harmony|huawei|honor/.test(s)) return 'hw';
+    if (/coloros|oppo|realme|oneplus/.test(s)) return 'oppo';
+    if (/originos|vivo|iqoo/.test(s)) return 'vivo';
     return 'other';
   }
 
@@ -80,7 +85,7 @@
       if (!curRom) curRom = detectRom();
       var rom = romOf(curRom);
       var html = U.top({ title: '提醒不被拦截', back: true });
-      html += '<main class="main">' +
+      html += '<main class="main main--withtab">' +
         '<p class="note" style="padding-top:var(--s4)">工账的提醒靠系统准时唤醒。国产系统默认会限制后台，' +
         '按下面 3–4 步把工账加入白名单，到期提醒才不会晚到或被吞掉。</p>' +
         '<div class="sec-hd" style="margin-top:var(--s4)"><div class="sec-t">选择你的手机</div></div>' +

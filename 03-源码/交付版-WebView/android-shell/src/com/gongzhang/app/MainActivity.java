@@ -865,6 +865,17 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* P1-16：WebView 的 UA 在国产 ROM 上不一定带品牌（小米 UA 常无 MIUI），
+           白名单页优先用厂商 / 型号判断默认机型。 */
+        @JavascriptInterface
+        public String deviceBrand() {
+            try {
+                return (Build.MANUFACTURER + " " + Build.BRAND + " " + Build.MODEL).toLowerCase();
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public String appVersion() {
             try {

@@ -40,6 +40,10 @@
 
 落盘与出包：代码与测试已提交 `946bf8a`（feat），方案与评审材料提交 `953dac2`（docs）。debug 测试包已出 `05-测试与工具/dist/gongzhang-webview-1.24.0-p1-test.apk`（526,001 B，debug 签名，SHA-256 `c41804bb…26f7a3`），验证 `versionCode 1240000 / 1.24.0`、assets 含 `reminder-help.js`、无 preview 页。Mi 10（`970c4e0a`）当前装的是 `1.24.1-perf-test`（versionCode 1240100），本包因版本降级被拒；要真机验证需先定版本号（升 1.24.1）或经确认卸载现有包（会清本机数据）。
 
+升版 1.24.1（versionCode 1240100）：`AndroidManifest.xml`、`GZ.VERSION`、`build-apk.ps1` 默认包名同步。用户确认已卸载旧包后，用 `adb push` + `pm install -r -d` 装 `05-测试与工具/dist/gongzhang-webview-1.24.1-test.apk`（526,001 B，debug 签名，SHA-256 `dceafc2d…504954`）。
+
+真机（Mi 10，Android 13）已验：冷启动正常、无崩溃；首页「今日三件事」10 项待办、现场记事 2 条（P1-17 种子生效）；`#/reminder-help` 5 个机型按钮完整不换行，默认命中「小米」并显示 HyperOS / MIUI 4 步；「打开系统设置」跳到 `com.miui.securitycenter/ApplicationsDetailsActivity`（应用详情页），返回正常。真机还暴露并修掉两点：小米 WebView 的 UA 不含 MIUI，新增原生 `deviceBrand()`（厂商+品牌+型号）供机型判断；白名单页改用 `main--withtab` 补底部留白，避免说明文字被底栏压住。
+
 ---
 
 ## 零、2026-12-12 会话交接（最新）
