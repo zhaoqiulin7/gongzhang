@@ -38,6 +38,8 @@
 
 未做 / 风险：正式 APK 未重新打包，`openAppSettings` 要下次出包才对旧机型生效；搜索索引内存随流水线性增长，30k 流水基线仍待压测（对应方案 P1-18「待定」条目）。
 
+落盘与出包：代码与测试已提交 `946bf8a`（feat），方案与评审材料提交 `953dac2`（docs）。debug 测试包已出 `05-测试与工具/dist/gongzhang-webview-1.24.0-p1-test.apk`（526,001 B，debug 签名，SHA-256 `c41804bb…26f7a3`），验证 `versionCode 1240000 / 1.24.0`、assets 含 `reminder-help.js`、无 preview 页。Mi 10（`970c4e0a`）当前装的是 `1.24.1-perf-test`（versionCode 1240100），本包因版本降级被拒；要真机验证需先定版本号（升 1.24.1）或经确认卸载现有包（会清本机数据）。
+
 ---
 
 ## 零、2026-12-12 会话交接（最新）
